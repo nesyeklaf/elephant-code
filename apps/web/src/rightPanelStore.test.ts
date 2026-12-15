@@ -42,6 +42,28 @@ async function reloadRightPanelStore() {
 }
 
 describe("rightPanelStore", () => {
+  it("only follows an open Zeitbaum within its environment and never restores it on reload", async () => {
+    const store = useRightPanelStore.getState();
+    const remote = scopeThreadRef("env-2" as EnvironmentId, refA.threadId);
+    const active = (ref: typeof refA) =>
+      selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, ref)?.id;
+
+    store.open(refB, "files");
+    expect(active(refB)).toBe("files");
+    store.open(refA, "zeitbaum");
+    expect(active(refA)).toBe("zeitbaum");
+    store.carryZeitbaum(remote);
+    expect(active(remote)).toBeUndefined();
+    store.carryZeitbaum(refB);
+    expect(active(refB)).toBe("zeitbaum");
+    store.closeSurface(refB, "zeitbaum");
+    expect(active(refB)).toBe("files");
+    expect(useRightPanelStore.getState().zeitbaumHost).toBeNull();
+    await reloadRightPanelStore();
+    expect(active(refA)).not.toBe("zeitbaum");
+    expect(active(refB)).toBe("files");
+  });
+
   it("opens a hosted side chat's panel actions in its parent's panel until unhosted", () => {
     const store = useRightPanelStore.getState();
     const unhost = hostRightPanel(refB, refA);

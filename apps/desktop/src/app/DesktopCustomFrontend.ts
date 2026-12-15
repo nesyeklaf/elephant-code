@@ -15,6 +15,7 @@ import { openDevFrontend, type ProxySource } from "../electron/FrontendServer.ts
 import { m } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
+import { trimmedString } from "./DesktopConfig.ts";
 
 type Selection = DesktopAppSettings.CustomFrontend;
 type FrontendInput = { readonly server: string } | { readonly directory: string };
@@ -143,6 +144,10 @@ const make = Effect.gen(function* () {
   });
 
   const start = Effect.gen(function* () {
+    const bundled = yield* trimmedString("T3CODE_USE_BUNDLED_FRONTEND").pipe(
+      Effect.orElseSucceed(() => Option.none()),
+    );
+    if (Option.contains(bundled, "true")) return;
     const saved = (yield* settings.get).customFrontend;
     if (!saved) return;
     const next = yield* open(saved);

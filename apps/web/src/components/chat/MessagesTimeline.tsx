@@ -268,6 +268,7 @@ interface MessagesTimelineProps {
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
   canOperateThread?: boolean;
   onRespondToApproval?: TimelineRowSharedState["onRespondToApproval"];
+  linkedMessage?: { readonly id: MessageId; readonly key: string } | null;
   citationRequest?: AssistantCitationRequest | null;
   citationHistory?: CitedHistory;
   onCiteAssistantText?: (
@@ -411,6 +412,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   respondingRequestIds = EMPTY_RESPONDING_REQUEST_IDS,
   canOperateThread = false,
   onRespondToApproval,
+  linkedMessage = null,
   citationRequest = null,
   citationHistory = CITED_HISTORY_LOADING,
   onCiteAssistantText,
@@ -528,7 +530,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       ? null
       : listIdentityKey,
   );
-  const restoringThreadPosition = positionedThreadKey !== listIdentityKey;
+  const [positionedLink, setPositionedLink] = useState<string | null>(null);
   const [alignedThreadKey, setAlignedThreadKey] = useState<string | null>(null);
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [settlingListIdentity, setSettlingListIdentity] = useState<string | null>(listIdentityKey);
@@ -657,7 +659,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const toolCallVisibility =
     findActive && preferredToolCallVisibility === "zen" ? "hideAll" : preferredToolCallVisibility;
-  const revealedMessageId = citationRequest?.citation.messageId ?? null;
+  const revealedMessageId = citationRequest?.citation.messageId ?? linkedMessage?.id ?? null;
+  const revealKey = citationRequest?.key ?? linkedMessage?.key ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
     ? timelineTurnFoldRunIdsByEntryId(
@@ -684,28 +687,27 @@ const ConversationTimeline = memo(function ConversationTimeline({
       );
     }
   }
-  // A cited response folded inside a turn opens its fold once per activation;
-  // the user can fold it again. Only a citation that can still land opens one.
+  // Reveal a folded message once per activation so the user can fold it again.
   // The marker stops the O(entries) fold lookup once the entry is found, since
   // the href stays in the URL after the citation settles.
   const [citationExpandedFor, setCitationExpandedFor] = useState<string | null>(null);
   // Back/Forward can restore an earlier activation key, so the marker clears
   // between activations and a revisit opens the fold again.
-  if (!citationRequest && citationExpandedFor !== null) setCitationExpandedFor(null);
+  if (!revealKey && citationExpandedFor !== null) setCitationExpandedFor(null);
   const citedEntry =
-    citationRequest &&
-    citationExpandedFor !== citationRequest.key &&
-    citationHistory._tag !== "failed"
+    revealKey && citationExpandedFor !== revealKey && citationHistory._tag !== "failed"
       ? timelineEntries.find(
           (entry) =>
             (entry.kind === "message" &&
-              entry.message.role === "assistant" &&
-              entry.message.id === citationRequest.citation.messageId) ||
-            ((entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
-              entry.id === citationRequest.citation.messageId),
+              (entry.message.role === "assistant" ||
+                (linkedMessage && entry.message.role === "user")) &&
+              entry.message.id === revealedMessageId) ||
+            (citationRequest &&
+              (entry.kind === "sent-message" || entry.kind === "proposed-plan") &&
+              entry.id === revealedMessageId),
         )
       : undefined;
-  if (citationRequest && citedEntry) {
+  if (revealKey && citedEntry) {
     const citedRunId = (
       findFoldRunIds ??
       timelineTurnFoldRunIdsByEntryId(
@@ -721,7 +723,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
         m,
       )
     ).get(citedEntry.id);
-    setCitationExpandedFor(citationRequest.key);
+    setCitationExpandedFor(revealKey);
     if (citedRunId) {
       setExpandedRunIds((previous) =>
         previous.has(citedRunId) ? previous : new Set(previous).add(citedRunId),
@@ -783,12 +785,32 @@ const ConversationTimeline = memo(function ConversationTimeline({
     revealedMessageId,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
+  const linkedRowId = linkedMessage
+    ? rows.find(
+        (row) =>
+          row.kind === "message" &&
+          row.message.role !== "system" &&
+          row.message.id === linkedMessage.id,
+      )?.id
+    : undefined;
+  const linkKey = linkedRowId !== undefined && linkedMessage ? linkedMessage.key : null;
+  if (!linkedMessage && positionedLink !== null) setPositionedLink(null);
+  // A new history entry can point to the same message after the reader scrolled away.
+  const restoringThreadPosition =
+    positionedThreadKey !== listIdentityKey || (linkKey !== null && linkKey !== positionedLink);
+  const openingPosition =
+    linkedRowId === undefined
+      ? rememberedPosition
+      : {
+          rowId: linkedRowId,
+          offsetWithinRow: -TIMELINE_MINIMAP_TARGET_OFFSET,
+          scrollOffset: 0,
+          atEnd: false,
+        };
   // A long turn can page its user message out; that thread opens at the end like any other.
   const anchorLastUserMessage =
-    openAtLastUserMessage &&
-    rememberedPosition?.atEnd !== false &&
-    lastUserMessageRowIndex(rows) >= 0;
-  const opensAwayFromEnd = rememberedPosition?.atEnd === false || anchorLastUserMessage;
+    openAtLastUserMessage && openingPosition?.atEnd !== false && lastUserMessageRowIndex(rows) >= 0;
+  const opensAwayFromEnd = openingPosition?.atEnd === false || anchorLastUserMessage;
   // A shrinking bottom inset is a layout settle: it can reveal an earlier row whose measured
   // height the animated follow only chases, so the end follows instantly until new rows land.
   const [insetShrink, setInsetShrink] = useState({
@@ -867,7 +889,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const minimapItems = deriveTimelineMinimapItems(rows);
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex = restoringThreadPosition
-    ? (resolveTimelineOpeningTarget(rows, rememberedPosition, anchorLastUserMessage)?.index ?? -1)
+    ? (resolveTimelineOpeningTarget(rows, openingPosition, anchorLastUserMessage)?.index ?? -1)
     : -1;
   const restoringAlwaysRender =
     restoringThreadPosition && restoreRowIndex >= 0 ? { indices: [restoreRowIndex] } : undefined;
@@ -904,6 +926,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     heldOpeningTarget &&
     (heldOpeningTarget.identity !== listIdentityKey ||
       anchorMessageId !== null ||
+      linkKey !== null ||
       citationRequest !== null)
   ) {
     setHeldOpeningTarget(null);
@@ -923,14 +946,17 @@ const ConversationTimeline = memo(function ConversationTimeline({
       viewport,
       listIdentityKey,
       listOpenedOn,
-      rememberedPosition,
+      rememberedPosition: openingPosition,
       anchorLastUserMessage,
       citationPending: citationRequest !== null,
       releaseForFind: findOpenAtOpening,
       onLeftEnd: reportLeftEnd,
       onAnchored: (target) => setHeldOpeningTarget({ identity: listIdentityKey, target }),
       onAligned: () => setAlignedThreadKey(listIdentityKey),
-      onPositioned: setPositionedThreadKey,
+      onPositioned: (key) => {
+        setPositionedThreadKey(key);
+        setPositionedLink(linkKey);
+      },
     });
   }, [
     anchorLastUserMessage,
@@ -940,7 +966,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
     listIdentityKey,
     listOpenedOn,
     listRef,
-    rememberedPosition,
+    linkKey,
+    openingPosition,
     reportLeftEnd,
     restoreReady,
   ]);
@@ -1805,7 +1832,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+          className={cn(
+            "chat-content-lane",
+            item.kind !== "html-render" && "overflow-x-clip",
+            item.id === linkedRowId && "rounded-lg bg-primary/10 ring-2 ring-primary/60 ring-inset",
+          )}
+          data-linked-message={item.id === linkedRowId ? "" : undefined}
           data-timeline-root="true"
         >
           <AudioPreviewUnmountContext value={onAudioUnmount}>
@@ -1817,6 +1849,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   );
   const listExtraData = {
     identity: listIdentityKey,
+    linkedRowId,
     rowCount: rows.length,
     sharedState,
     gapRowsKey,

@@ -1,4 +1,5 @@
 import { mSource, msg, T, useGT, useMessages } from "gt-react";
+import { ZEITBAUM_NAME } from "../rightPanelStore";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
   preloadPullRequestDetailPanel,
@@ -47,6 +48,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  GitFork,
   FileDiff,
   Files,
   Globe2,
@@ -181,6 +183,7 @@ export interface RightPanelTabsProps {
   onAddPullRequests: () => void;
   onAddDevice: () => void;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
+  onAddZeitbaum?: (() => void) | undefined;
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
@@ -363,6 +366,21 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+function zeitbaumAction(onClick: (() => void) | undefined) {
+  return onClick
+    ? [
+        {
+          label: ZEITBAUM_NAME,
+          icon: GitFork,
+          shortcut: "Z",
+          available: true,
+          disabledReason: "",
+          onClick,
+        } as const,
+      ]
+    : [];
+}
+
 function RightPanelEmptyState(props: {
   open: boolean;
   onAddBrowser: () => void;
@@ -375,6 +393,7 @@ function RightPanelEmptyState(props: {
   onAddPullRequests: () => void;
   onAddDevice: () => void;
   /** Absent where subagents are not offered. */
+  onAddZeitbaum?: (() => void) | undefined;
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
@@ -453,6 +472,7 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...zeitbaumAction(props.onAddZeitbaum),
     ...(props.onAddSubagents
       ? [
           {
@@ -595,7 +615,7 @@ function RightPanelEmptyState(props: {
                       action.label === "Browser" && props.browserProfiles.length > 1 && "pr-7",
                     )}
                   >
-                    {messages(action.label)}
+                    {action.label === ZEITBAUM_NAME ? action.label : messages(action.label)}
                   </span>
                   <Kbd>{action.shortcut}</Kbd>
                 </button>
@@ -661,6 +681,8 @@ function surfaceTitle(
   switch (surface.kind) {
     case "diff":
       return resolve(msg("Diff"));
+    case "zeitbaum":
+      return ZEITBAUM_NAME;
     case "files":
       return resolve(msg("Files"));
     case "file":
@@ -757,6 +779,8 @@ function SurfaceIcon({
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
+    case "zeitbaum":
+      return <GitFork className="size-3 shrink-0" />;
     case "files":
       return <Files className="size-3 shrink-0" />;
     case "file":
@@ -1404,6 +1428,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...zeitbaumAction(props.onAddZeitbaum),
     ...(props.onAddSubagents
       ? [
           {
@@ -1891,7 +1916,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                           onClick={action.onClick}
                         >
                           <Icon />
-                          {messages(action.label)}
+                          {action.label === ZEITBAUM_NAME ? action.label : messages(action.label)}
                         </SurfaceMenuItem>
                       );
                     })}
@@ -1969,6 +1994,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             browserProfiles={browserProfiles}
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}
+            onAddZeitbaum={props.onAddZeitbaum}
             onAddFiles={props.onAddFiles}
             onAddPullRequest={props.onAddPullRequest}
             onAddPullRequests={props.onAddPullRequests}

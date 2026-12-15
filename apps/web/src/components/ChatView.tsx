@@ -100,7 +100,7 @@ import {
   type ResponseContextRecord,
   type ChatFileAttachment,
   type EnvironmentId,
-  type MessageId,
+  MessageId,
   type ModelSelection,
   type PreviewAnnotationPayload,
   ProviderInstanceId,
@@ -203,7 +203,8 @@ import {
 import { type LegendListRef } from "@legendapp/list/react";
 import { useWorkspaceRevision } from "../hooks/useWorkspaceRevision";
 import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
-import { buildThreadRouteParams } from "../threadRoutes";
+import { buildThreadRouteParams, isThreadRoutePathname } from "../threadRoutes";
+import { useRawLocationSearch } from "./promptLinks/useRawLocationSearch";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { useTheme } from "../hooks/useTheme";
 import { copyActiveReference } from "../lib/copyThreadReference";
@@ -472,6 +473,7 @@ import {
   makeThreadErrorSetter,
 } from "./ChatView.logic";
 
+const isMessageId = Schema.is(MessageId);
 const EMPTY_PROVIDERS: ServerProvider[] = [];
 const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
   "preparing",
@@ -803,7 +805,6 @@ export default function ChatView(props: ChatViewProps) {
     locationCitation,
     citationActivation,
   );
-  const citationHistory = useCitedHistory(citationRequest);
   const { resolvedTheme } = useTheme();
   const composerRuntimeMode = useComposerDraftStore(
     (store) => store.getComposerDraft(composerDraftTarget)?.runtimeMode ?? null,
@@ -1332,6 +1333,18 @@ export default function ChatView(props: ChatViewProps) {
   if (anchorRunSettled) {
     setTimelineAnchor({ threadKey: activeThreadKey, messageId: null });
   }
+  const treeRef =
+    !embedded &&
+    !poppedOut &&
+    routeKind === "server" &&
+    isElectron &&
+    primaryEnvironment?.environmentId === environmentId
+      ? routeThreadRef
+      : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- carry the window's active tree into the new thread's panel store before proactive offers run
+  useLayoutEffect(() => {
+    if (treeRef) useRightPanelStore.getState().carryZeitbaum(treeRef);
+  }, [treeRef]);
   const storedRightPanelState = useRightPanelStore((state) =>
     selectThreadRightPanelState(state.byThreadKey, activeThreadRef),
   );
@@ -1948,6 +1961,29 @@ export default function ChatView(props: ChatViewProps) {
   );
   const displayedTimelineKey = activeThreadKey ?? routeThreadKey;
   const displayedThreadRef = parseScopedThreadKey(displayedTimelineKey);
+  const linkSearch = useRawLocationSearch();
+  const linkKey = useLocation({
+    select: (location) =>
+      treeRef !== null &&
+      displayedTimelineKey === routeThreadKey &&
+      isThreadRoutePathname(location.pathname, routeThreadRef)
+        ? (location.state.__TSR_key ?? location.href)
+        : null,
+  });
+  const linkedId =
+    linkKey && !locationCitation ? new URLSearchParams(linkSearch).get("message") : null;
+  const linkedMessage = linkKey && isMessageId(linkedId) ? { id: linkedId, key: linkKey } : null;
+  const citationHistory = useCitedHistory(
+    citationRequest,
+    linkedMessage
+      ? {
+          key: linkedMessage.key,
+          environmentId,
+          threadId,
+          messageId: linkedMessage.id,
+        }
+      : null,
+  );
   const {
     worktreeSetup,
     isPreparingWorktree,
@@ -4166,6 +4202,7 @@ export default function ChatView(props: ChatViewProps) {
                   activeThreadKey={activeThreadKey}
                   syncing={threadSyncPhase !== null}
                   detailLoading={threadDetailLoading}
+                  linkedMessage={citationHistory._tag === "failed" ? null : linkedMessage}
                   citationRequest={citationRequest}
                   citationHistory={citationHistory}
                   onCiteAssistantText={citeAssistantTextStable}
@@ -4815,6 +4852,9 @@ export default function ChatView(props: ChatViewProps) {
           onDuplicateBrowser={duplicateBrowserSurfaceStable}
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
+          onAddZeitbaum={
+            treeRef ? () => useRightPanelStore.getState().open(treeRef, "zeitbaum") : undefined
+          }
           onAddFiles={addFilesSurfaceStable}
           onAddPullRequest={addPullRequestSurfaceStable}
           onAddPullRequests={addPullRequestsSurfaceStable}

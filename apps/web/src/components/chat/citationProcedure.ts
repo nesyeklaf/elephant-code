@@ -23,7 +23,7 @@ export type CitationPhase =
   | { readonly _tag: "failed" };
 
 export interface CitedThreadSnapshot {
-  readonly message: "assistant" | "other" | null;
+  readonly message: "assistant" | "user" | "other" | null;
   readonly hasMoreHistory: boolean;
   /** Loaded deferred turn folds; a page that opens one made progress toward the response. */
   readonly deferredTurnFolds: number;
@@ -74,7 +74,7 @@ export async function loadCitedHistory(input: {
     const thread = await input.readThread();
     if (thread === null || input.signal.aborted) return { _tag: "aborted" };
     if (thread.loadFailed) return COULD_NOT_LOAD;
-    if (thread.message === "assistant") return { _tag: "found" };
+    if (thread.message === "assistant" || thread.message === "user") return { _tag: "found" };
     if (thread.message === "other") {
       return {
         _tag: "failed",
@@ -139,6 +139,7 @@ export function citedThreadSnapshot(input: {
   readonly status: ThreadDetail<"statusAtom">;
   readonly error: ThreadDetail<"errorAtom">;
   readonly messageId: string;
+  readonly messageLink?: boolean;
 }): CitedThreadSnapshot | null {
   if (input.history.loading) return null;
   if (input.thread === null) {
@@ -163,7 +164,16 @@ export function citedThreadSnapshot(input: {
     (row) => row.item.deferredWork?.deferredTurn === true,
   ).length;
   return {
-    message: item === undefined ? null : item.type === "user_message" ? "other" : "assistant",
+    message:
+      item === undefined
+        ? null
+        : item.type === "user_message"
+          ? input.messageLink
+            ? "user"
+            : "other"
+          : input.messageLink && item.type !== "assistant_message"
+            ? "other"
+            : "assistant",
     // A message the thread lacks can also sit in a gap a jump left or inside a deferred turn fold.
     hasMoreHistory:
       input.history.hasMoreHistory ||
@@ -212,7 +222,13 @@ function waitForSettledThread(
  * Plain-object keys compare structurally, so one activation is one procedure.
  */
 const citedHistoryAtom = Atom.family(
-  ({ key, environmentId, threadId, messageId }: CitedHistoryKey) => {
+  ({
+    key,
+    environmentId,
+    threadId,
+    messageId,
+    messageLink = false,
+  }: CitedHistoryKey & { readonly messageLink?: boolean }) => {
     const ref = { environmentId, threadId };
     const threadAtom = environmentThreadDetails.quietThreadAtom(ref);
     const historyAtom = environmentThreadDetails.historyAtom(ref);
@@ -225,6 +241,7 @@ const citedHistoryAtom = Atom.family(
         status: get(statusAtom),
         error: get(errorAtom),
         messageId,
+        messageLink,
       }),
     );
     return Atom.make((get): CitedHistory => {
@@ -251,8 +268,9 @@ const citedHistoryAtom = Atom.family(
           if (controller.signal.aborted) return;
           toastManager.add({
             type: "warning",
-            title: m(outcome.title),
-            description: m(outcome.description),
+            ...(messageLink
+              ? { title: m(msg("Could not open the link")) }
+              : { title: m(outcome.title), description: m(outcome.description) }),
           });
         }
         get.setSelf({ _tag: outcome._tag });
@@ -264,15 +282,20 @@ const citedHistoryAtom = Atom.family(
 
 const NO_CITED_HISTORY_ATOM = Atom.make<CitedHistory>({ _tag: "loading" });
 
-export function useCitedHistory(request: AssistantCitationRequest | null): CitedHistory {
+export function useCitedHistory(
+  request: AssistantCitationRequest | null,
+  link: CitedHistoryKey | null = null,
+): CitedHistory {
   return useAtomValue(
-    request === null
-      ? NO_CITED_HISTORY_ATOM
-      : citedHistoryAtom({
-          key: request.key,
-          environmentId: request.citation.environmentId,
-          threadId: request.citation.threadId,
-          messageId: request.citation.messageId,
-        }),
+    link
+      ? citedHistoryAtom({ ...link, messageLink: true })
+      : request === null
+        ? NO_CITED_HISTORY_ATOM
+        : citedHistoryAtom({
+            key: request.key,
+            environmentId: request.citation.environmentId,
+            threadId: request.citation.threadId,
+            messageId: request.citation.messageId,
+          }),
   );
 }

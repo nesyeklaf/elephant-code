@@ -19,8 +19,11 @@ import {
 import type { ThreadPanelPresentation } from "./rightPanelLayout";
 import type { ChatFileAttachment } from "./types";
 
+export const ZEITBAUM_NAME = "Zeitbaum";
+
 const RIGHT_PANEL_KINDS = [
   "diff",
+  "zeitbaum",
   "files",
   "file",
   "preview",
@@ -60,6 +63,7 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
+  | { id: "zeitbaum"; kind: "zeitbaum" }
   | {
       id: "files";
       kind: "files";
@@ -182,6 +186,8 @@ export interface ThreadPanelVisibility {
 }
 
 interface RightPanelStoreState {
+  zeitbaumHost: string | null;
+  carryZeitbaum: (ref: ScopedThreadRef) => void;
   byThreadKey: Record<string, ThreadRightPanelState>;
   pendingMaximizeThreadKey: string | null;
   requestMaximize: (ref: ScopedThreadRef) => void;
@@ -353,6 +359,8 @@ const singletonSurface = (
   switch (kind) {
     case "diff":
       return { id: "diff", kind };
+    case "zeitbaum":
+      return { id: "zeitbaum", kind };
     case "files":
       return { id: "files", kind };
     case "pull-requests":
@@ -670,6 +678,10 @@ const userActionOnThread = (
         )
       : updated.threadPanelVisibilityByThreadKey;
   return {
+    ...(state.zeitbaumHost === threadKey &&
+    (!nextThread.isOpen || nextThread.activeSurfaceId !== "zeitbaum")
+      ? { zeitbaumHost: null }
+      : {}),
     byThreadKey: updated.byThreadKey,
     threadPanelVisibilityByThreadKey,
     userActionRevisionByThreadKey: {
@@ -708,6 +720,12 @@ const withoutSurfaces = (
     activeSurfaceId,
   };
 };
+
+const transientSurfaces = new Set(["zeitbaum"]);
+function persistedPanel(current: ThreadRightPanelState) {
+  const panel = withoutSurfaces(current, transientSurfaces);
+  return { ...panel, surfaces: panel.surfaces.map(withoutReveal) };
+}
 
 const withoutTerminal = (
   current: ThreadRightPanelState,
@@ -1024,6 +1042,23 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
   persist(
     (set, get) => ({
       byThreadKey: {},
+      zeitbaumHost: null,
+      carryZeitbaum: (ref) => {
+        const key = scopedThreadKey(ref);
+        const host = get().zeitbaumHost;
+        if (
+          host === null ||
+          host === key ||
+          parseScopedThreadKey(host)?.environmentId !== ref.environmentId
+        )
+          return;
+        set((state) => ({
+          ...automaticUpdate(state, key, (current) =>
+            upsertSurface(current, singletonSurface("zeitbaum")),
+          ),
+          zeitbaumHost: key,
+        }));
+      },
       pendingMaximizeThreadKey: null,
       requestMaximize: (ref) => set({ pendingMaximizeThreadKey: scopedThreadKey(ref) }),
       consumeMaximizeRequest: (ref) => {
@@ -1051,6 +1086,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
         let opened = false;
         set((state) => {
           const threadKey = scopedThreadKey(ref);
+          const following = state.zeitbaumHost === threadKey;
           if (request.kind === "diff") {
             const current = selectThreadRightPanelState(state.byThreadKey, ref);
             if (current.proactiveDiffTurnId === request.turnId) return state;
@@ -1064,7 +1100,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               !pullRequestActive;
             // Record the offer even when refused, so a revisit does not retry this turn.
             return automaticUpdate(state, threadKey, (thread) => ({
-              ...(opened ? upsertSurface(thread, singletonSurface("diff")) : thread),
+              ...(opened ? upsertSurface(thread, singletonSurface("diff"), !following) : thread),
               proactiveDiffTurnId: request.turnId,
             }));
           }
@@ -1094,7 +1130,9 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
                 "thread";
             // Record the union of offered ids even when refused, so an omitted child shrinking the key does not reopen.
             return automaticUpdate(state, threadKey, (thread) => ({
-              ...(opened ? upsertSurface(thread, singletonSurface("subagents"), activate) : thread),
+              ...(opened
+                ? upsertSurface(thread, singletonSurface("subagents"), activate && !following)
+                : thread),
               proactiveSubagentsKey: mergeSubagentsKeys(thread.proactiveSubagentsKey, request.key),
             }));
           }
@@ -1110,22 +1148,23 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             request.kind === "pull-requests" ? { id: request.id, kind: request.kind } : request;
           // Record the offer even when refused, so a revisit does not reopen a closed tab.
           return automaticUpdate(state, threadKey, (thread) => ({
-            ...(opened ? upsertSurface(thread, surface) : thread),
+            ...(opened ? upsertSurface(thread, surface, !following) : thread),
             proactivePullRequestsKey: offerKey,
           }));
         });
         return opened;
       },
       open: (ref, kind) =>
-        set((state) =>
-          userAction(state, scopedThreadKey(ref), (current) => {
+        set((state) => ({
+          ...(kind === "zeitbaum" ? { zeitbaumHost: scopedThreadKey(rightPanelHostRef(ref)) } : {}),
+          ...userAction(state, scopedThreadKey(ref), (current) => {
             if (kind === "preview") {
               const existing = current.surfaces.find((surface) => surface.kind === "preview");
               return upsertSurface(current, existing ?? browserSurface(null));
             }
             return upsertSurface(current, singletonSurface(kind));
           }),
-        ),
+        })),
       openDevice: (ref, target, automatic = false) =>
         set((state) =>
           (automatic ? automaticUpdate : userAction)(state, scopedThreadKey(ref), (current) => {
@@ -1456,9 +1495,12 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
           ),
         ),
       activateSurface: (ref, surfaceId) =>
-        set((state) =>
-          userAction(state, scopedThreadKey(ref), (current) => activated(current, surfaceId)),
-        ),
+        set((state) => ({
+          ...(surfaceId === "zeitbaum"
+            ? { zeitbaumHost: scopedThreadKey(rightPanelHostRef(ref)) }
+            : {}),
+          ...userAction(state, scopedThreadKey(ref), (current) => activated(current, surfaceId)),
+        })),
       revealSurface: (ref, surfaceId) =>
         set((state) =>
           automaticUpdate(state, scopedThreadKey(ref), (current) => activated(current, surfaceId)),
@@ -1750,14 +1792,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
       partialize: (state) => ({
         byThreadKey: Object.fromEntries(
           Object.entries(state.byThreadKey).flatMap(([threadKey, threadState]) =>
-            isPullRequestsPanelKey(threadKey)
-              ? []
-              : [
-                  [
-                    threadKey,
-                    { ...threadState, surfaces: threadState.surfaces.map(withoutReveal) },
-                  ],
-                ],
+            isPullRequestsPanelKey(threadKey) ? [] : [[threadKey, persistedPanel(threadState)]],
           ),
         ),
         threadPanelVisibilityByThreadKey: Object.fromEntries(
@@ -1813,7 +1848,9 @@ useRightPanelStore.subscribe((next, previous) => {
 });
 
 function isConversationSurface(surface: RightPanelSurface) {
-  return surface.kind === "thread" || surface.kind === "linked-thread";
+  return (
+    surface.kind === "thread" || surface.kind === "linked-thread" || surface.kind === "zeitbaum"
+  );
 }
 
 /**

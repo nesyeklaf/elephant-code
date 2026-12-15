@@ -13,6 +13,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
+import * as DesktopConfig from "./DesktopConfig.ts";
 import * as DesktopCustomFrontend from "./DesktopCustomFrontend.ts";
 
 const unused = Effect.die("unused");
@@ -48,7 +49,10 @@ describe("DesktopCustomFrontend", () => {
               watch: (watched, options) =>
                 options?.recursive ? Stream.fromQueue(events) : Stream.never,
             }),
-            DesktopAppSettings.layerTest(),
+            DesktopAppSettings.layerTest({
+              ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+              customFrontend: { directory: dist },
+            }),
             Layer.succeed(ElectronDialog.ElectronDialog, {
               pickFolder: () => unused,
               pickFiles: () => unused,
@@ -68,6 +72,11 @@ describe("DesktopCustomFrontend", () => {
 
       yield* Effect.gen(function* () {
         const frontend = yield* DesktopCustomFrontend.DesktopCustomFrontend;
+        yield* frontend.start.pipe(
+          Effect.provide(DesktopConfig.layerTest({ T3CODE_USE_BUNDLED_FRONTEND: "true" })),
+        );
+        assert.strictEqual(frontend.current(), undefined);
+        assert.strictEqual(yield* Ref.get(reloads), 0);
         const error = yield* frontend.choose({ directory: dist }, () => Effect.succeed(true));
         assert.strictEqual(error, undefined);
         assert.strictEqual(yield* Ref.get(reloads), 1);
