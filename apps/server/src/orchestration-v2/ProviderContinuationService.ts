@@ -4,6 +4,10 @@ import {
   type OrchestrationV2ThreadProjection,
   type ThreadId,
 } from "@t3tools/contracts";
+import * as Cache from "effect/Cache";
+import * as Clock from "effect/Clock";
+import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -59,13 +63,41 @@ function delegatedCompletionRetryKey(
   return `${request.threadId}:${completion.parentRunId}:${completion.generation}:${completion.messageId}`;
 }
 
-export const layer = Layer.effectDiscard(
+export class ProviderContinuationService extends Context.Service<
+  ProviderContinuationService,
+  { readonly reportTyping: (threadId: ThreadId) => Effect.Effect<void> }
+>()("t3/orchestration-v2/ProviderContinuationService") {}
+
+const TYPING_IDLE_MS = 1_500;
+
+export const layer = Layer.effect(
+  ProviderContinuationService,
   Effect.gen(function* () {
     const ids = yield* IdAllocator.IdAllocatorV2;
     const requests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
     const threads = yield* ThreadManagementService.ThreadManagementService;
     const retryAttempts = yield* Ref.make(new Map<string, number>());
     const continuations = yield* KeyedLock.makeRunner<ThreadId>();
+    const typing = yield* Cache.make({
+      capacity: 1_024,
+      timeToLive: Duration.millis(TYPING_IDLE_MS),
+      lookup: (_threadId: ThreadId) => Clock.currentTimeMillis,
+    });
+    const waiting = new Set<string>();
+
+    const waitForChat = Effect.fnUntraced(function* (threadId: ThreadId) {
+      const deadline = (yield* Clock.currentTimeMillis) + 5_000;
+      // Let concurrent sends and sibling results reach the parent before reading the delivery.
+      yield* Effect.sleep("120 millis");
+      for (;;) {
+        const last = yield* Cache.getOption(typing, threadId);
+        if (Option.isNone(last)) return;
+        const remaining =
+          Math.min(deadline, last.value + TYPING_IDLE_MS) - (yield* Clock.currentTimeMillis);
+        if (remaining <= 0) return;
+        yield* Effect.sleep(Duration.millis(remaining));
+      }
+    });
 
     const clearRetryAttempt = (key: string) =>
       Ref.update(retryAttempts, (current) => {
@@ -343,15 +375,41 @@ export const layer = Layer.effectDiscard(
               }
             }),
           ),
-          // A dispatch can wait on its parent's lock, so only its own thread's later requests queue behind it.
           (handled) =>
-            continuations
-              .run(request.threadId, handled)
-              .pipe(Effect.ensuring(Effect.sync(release))),
+            Effect.gen(function* () {
+              const dispatch = continuations.run(request.threadId, handled);
+              const key =
+                request.delegatedCompletion === undefined
+                  ? undefined
+                  : delegatedCompletionRetryKey(request, request.delegatedCompletion);
+              if (key === undefined || (yield* Ref.get(retryAttempts)).has(key)) {
+                return yield* dispatch.pipe(Effect.ensuring(Effect.sync(release)));
+              }
+              // Each sibling re-offers the same durable delivery. One timer covers them all,
+              // outside the thread lock so unrelated wakes still run.
+              if (waiting.has(key)) return release();
+              waiting.add(key);
+              yield* waitForChat(request.threadId).pipe(
+                Effect.andThen(dispatch),
+                Effect.ensuring(
+                  Effect.sync(() => {
+                    waiting.delete(key);
+                    release();
+                  }),
+                ),
+                Effect.forkScoped,
+              );
+            }),
         ),
       ),
       Effect.forever,
       Effect.forkScoped,
     );
+
+    return ProviderContinuationService.of({
+      reportTyping: Effect.fn("ProviderContinuationService.reportTyping")((threadId) =>
+        Cache.refresh(typing, threadId).pipe(Effect.asVoid),
+      ),
+    });
   }),
 );

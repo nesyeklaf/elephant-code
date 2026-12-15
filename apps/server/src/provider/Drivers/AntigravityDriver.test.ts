@@ -160,8 +160,16 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const requestLog = path.join(root, "requests.jsonl");
   const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
   const profileDirectory = directories.profile;
+  const hasHomeOverride = options.environment?.some((variable) => {
+    const upper = variable.name.toUpperCase();
+    return upper === "HOME" || upper === "USERPROFILE";
+  });
+  const defaultHome = path.join(root, "home");
   // Ends with the vendor CLI folder, so the driver appends nothing whatever the host PATH holds.
-  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)}/.local/bin`;
+  const effectiveHome = hasHomeOverride
+    ? baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)
+    : defaultHome;
+  const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${effectiveHome}/.local/bin`;
 
   const agentExecutables = new Set<string>();
   const makeExecutable = Effect.fn("AntigravityDriverTest.makeExecutable")(function* (
@@ -335,6 +343,12 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     ...(options.usageAccess !== undefined ? { usageAccess: options.usageAccess } : {}),
     config: { ...AntigravityDriver.defaultConfig(), ...options.config },
     environment: [
+      ...(hasHomeOverride
+        ? []
+        : [
+            { name: "HOME", value: defaultHome },
+            ...(windowsHost ? [{ name: "USERPROFILE", value: defaultHome }] : []),
+          ]),
       { name: "PATH", value: instancePath },
       { name: "T3_ACP_ANTIGRAVITY", value: "1" },
       { name: "T3_ACP_REQUEST_LOG_PATH", value: requestLog },

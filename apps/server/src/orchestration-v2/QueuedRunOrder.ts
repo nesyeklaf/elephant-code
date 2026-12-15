@@ -16,7 +16,7 @@ function queueLane(
   return message.notification === undefined ? "message" : "notification";
 }
 
-/** A delegated completion or wake notification: delivered in request order, never moved by hand. */
+/** A delegated completion or wake notification, never moved by hand. */
 export function isAutomaticCompletionRun(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
   run: OrchestrationV2Run,
@@ -29,9 +29,11 @@ export function isAutomaticCompletionRun(
 export function queuedRunsInDeliveryOrder(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
 ): ReadonlyArray<OrchestrationV2Run> {
-  const laneByMessageId = new Map(
-    projection.messages.map((message) => [message.id, queueLane(message)]),
-  );
+  const byId = new Map(projection.messages.map((message) => [message.id, message]));
+  const laneOf = (run: OrchestrationV2Run) => {
+    const message = byId.get(run.userMessageId);
+    return message === undefined ? "message" : queueLane(message);
+  };
   const queued = projection.runs
     .filter((run) => run.status === "queued")
     .toSorted(
@@ -40,7 +42,7 @@ export function queuedRunsInDeliveryOrder(
         left.ordinal - right.ordinal,
     );
   const lanes = LANES.map((lane) => ({
-    runs: queued.filter((run) => (laneByMessageId.get(run.userMessageId) ?? "message") === lane),
+    runs: queued.filter((run) => laneOf(run) === lane),
     index: 0,
   }));
   // Each lane keeps its queue order and the lanes interleave by request time, so no kind can
@@ -61,7 +63,26 @@ export function queuedRunsInDeliveryOrder(
       }
     }
     if (next === undefined) return ordered;
-    ordered.push(next.run);
+    // Only cross adjacent, recent agent results. A notification or another message is a barrier.
+    const message = byId.get(next.run.userMessageId);
+    let index = ordered.length;
+    if (
+      message?.createdBy === "user" &&
+      message.scheduledTaskId === undefined &&
+      queueLane(message) === "message"
+    ) {
+      const cutoff = DateTime.toEpochMillis(next.run.requestedAt) - 5_000;
+      while (index > 0) {
+        const previous = ordered[index - 1]!;
+        if (
+          laneOf(previous) !== "completion" ||
+          DateTime.toEpochMillis(previous.requestedAt) < cutoff
+        )
+          break;
+        index--;
+      }
+    }
+    ordered.splice(index, 0, next.run);
     next.lane.index += 1;
   }
 }

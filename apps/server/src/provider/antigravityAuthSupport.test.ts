@@ -517,6 +517,56 @@ it.layer(NodeServices.layer)("Antigravity profile preparation", (it) => {
       }),
   );
 
+  it.effect.skipIf(!symlinksSupported)(
+    "links global Antigravity customization directories and manifests from ~/.gemini",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const temporaryDirectory = yield* fs.makeTempDirectoryScoped();
+        const userHome = path.join(temporaryDirectory, "home");
+        const profileDirectory = path.join(temporaryDirectory, "profile");
+        const userGemini = path.join(userHome, ".gemini");
+
+        const directories = [
+          ["skills"],
+          ["config", "plugins"],
+          ["config", "plugin-data"],
+          ["config", "rules"],
+          ["config", "agents"],
+          ["config", "sidecars"],
+        ] as const;
+        const files = [
+          ["config", "config.json"],
+          ["config", "hooks.json"],
+          ["config", "rules.json"],
+          ["config", "agents.json"],
+          ["config", "plugins.json"],
+        ] as const;
+
+        for (const segments of directories) {
+          yield* fs.makeDirectory(path.join(userGemini, ...segments), { recursive: true });
+        }
+        for (const segments of files) {
+          yield* fs.writeFileString(path.join(userGemini, ...segments), "{}");
+        }
+
+        yield* prepareAntigravityProfile({ profileDirectory, userHome });
+
+        for (const segments of [...directories, ...files]) {
+          expect(yield* fs.readLink(path.join(profileDirectory, ...segments))).toBe(
+            path.join(userGemini, ...segments),
+          );
+        }
+
+        yield* fs.remove(path.join(userGemini, "config", "plugins"), { recursive: true });
+        yield* fs.remove(path.join(userGemini, "config", "hooks.json"));
+        yield* prepareAntigravityProfile({ profileDirectory, userHome });
+        expect(yield* fs.exists(path.join(profileDirectory, "config", "plugins"))).toBe(false);
+        expect(yield* fs.exists(path.join(profileDirectory, "config", "hooks.json"))).toBe(false);
+      }),
+  );
+
   it.effect("copies the user's global rule files on Windows and keeps the profile's own", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;

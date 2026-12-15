@@ -29,6 +29,7 @@ import * as ProviderContinuationRequests from "@t3tools/provider-core/server/Pro
 import { CodexProviderCapabilities } from "./Adapters/CodexAdapter.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import { ProviderContinuationService } from "./ProviderContinuationService.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
@@ -237,6 +238,7 @@ describe("ProviderContinuationService", () => {
             messageId: delegatedMessageId,
           },
         });
+        yield* TestClock.adjust("120 millis");
         yield* Deferred.await(cleared);
 
         // Adjusting time must never retry the disposed delegated completion.
@@ -371,7 +373,8 @@ describe("ProviderContinuationService", () => {
           event.payload.userMessageId === delegatedMessageId,
       );
       const requests = yield* ProviderContinuationRequests.ProviderContinuationRequests;
-      yield* requests.offer({
+      const continuation = yield* ProviderContinuationService;
+      const offer = requests.offer({
         threadId,
         providerThreadId,
         driver,
@@ -379,6 +382,16 @@ describe("ProviderContinuationService", () => {
         delivery: "message_text",
         delegatedCompletion: { parentRunId, generation: 1, messageId: delegatedMessageId },
       });
+      yield* continuation.reportTyping(threadId);
+      yield* offer;
+      for (let second = 1; second <= 4; second++) {
+        yield* TestClock.adjust("1 second");
+        yield* continuation.reportTyping(threadId);
+        yield* offer;
+      }
+      yield* TestClock.adjust("999 millis");
+      assert.isUndefined(redelivered.pollUnsafe());
+      yield* TestClock.adjust("1 millis");
       yield* Fiber.join(redelivered);
 
       const after = yield* orchestrator.getThreadProjection(threadId);

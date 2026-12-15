@@ -17,6 +17,37 @@ const notification = {
 
 describe("queued run delivery order", () => {
   it.each([
+    ["CCU", 5_000, "UCC"],
+    ["CU", 5_001, "CU"],
+    ["CNU", 100, "CNU"],
+    ["CS", 100, "CS"],
+    ["CA", 100, "CA"],
+    ["CM", 100, "MC"],
+    ["CUU", 100, "UUC"],
+  ] as const)("orders %s with a %i ms gap", (sequence, gap, expected) => {
+    const kinds = {
+      C: { delegatedCompletion },
+      N: { notification },
+      S: { createdBy: "user", scheduledTaskId: "task" },
+      A: { createdBy: "agent" },
+      M: { createdBy: "user", creationSource: "mobile" },
+      U: { createdBy: "user", creationSource: "web" },
+    };
+    const messages = Array.from(sequence, (kind, index) => ({
+      id: kind + index,
+      ...kinds[kind as keyof typeof kinds],
+    }));
+    const runs = messages.map(({ id }, ordinal) => ({
+      ordinal,
+      userMessageId: id,
+      requestedAt: DateTime.makeUnsafe(id.startsWith("C") ? 0 : gap),
+      status: "queued",
+    }));
+    const ordered = queuedRunsInDeliveryOrder({ messages, runs } as never);
+    expect(ordered.map((run) => run.userMessageId[0]).join("")).toBe(expected);
+  });
+
+  it.each([
     ["completions", { delegatedCompletion }],
     ["wake notifications", { notification }],
   ])("delivers %s and queued messages in request order, keeping manual queue order", (_, kind) => {

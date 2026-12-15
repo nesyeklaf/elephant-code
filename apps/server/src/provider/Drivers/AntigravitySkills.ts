@@ -295,10 +295,8 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
 > {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const [configSkills, cliSkills] = antigravityUserSkillDirectories(
-    path,
-    path.join(input.userHome, ".gemini"),
-  );
+  const userGemini = path.join(input.userHome, ".gemini");
+  const [configSkills, cliSkills] = antigravityUserSkillDirectories(path, userGemini);
   const [profileConfigSkills, profileCliSkills] = antigravityUserSkillDirectories(
     path,
     input.profileDirectory,
@@ -317,6 +315,7 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     { directory: yield* userSkillRoot(profileConfigSkills, configSkills), scope: "user" },
     { directory: path.resolve(input.cwd, ".gemini", "skills"), scope: "project" },
     { directory: yield* userSkillRoot(profileCliSkills, cliSkills), scope: "user" },
+    { directory: path.join(userGemini, "skills"), scope: "user" },
     { directory: path.resolve(input.cwd, ".agents", "skills"), scope: "project", agentRoot: true },
     { directory: path.resolve(input.cwd, ".agent", "skills"), scope: "project", agentRoot: true },
   ];
@@ -541,27 +540,47 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     return undefined;
   });
 
-  const pluginsDirectory = path.join(input.profileDirectory, "config", "plugins");
-  const plugins = yield* readIfPresent(
-    fileSystem.readDirectoryEntries(pluginsDirectory),
-    pluginsDirectory,
-  );
-  if (plugins !== undefined && plugins.length > 0) {
-    const configPath = path.join(input.profileDirectory, "config", "config.json");
+  const readPluginPreferences = Effect.fn("readAntigravityPluginPreferences")(function* (
+    geminiDirectory: string,
+  ): Effect.fn.Return<
+    Record<string, { readonly enabled?: boolean | undefined }> | undefined,
+    AntigravitySkillsProbeError,
+    FileSystem.FileSystem
+  > {
+    const configPath = path.join(geminiDirectory, "config", "config.json");
     const configInfo = yield* readIfPresent(fileSystem.stat(configPath), configPath);
-    if (configInfo?.type === "File" && configInfo.size > BigInt(MAX_SKILL_BYTES)) {
+    if (configInfo?.type !== "File") return undefined;
+    if (configInfo.size > BigInt(MAX_SKILL_BYTES)) {
       return yield* new AntigravitySkillsProbeError({
         reason: "scan-budget-exhausted",
         path: configPath,
       });
     }
-    const config =
-      configInfo?.type === "File"
-        ? yield* readIfPresent(fileSystem.readFileString(configPath), configPath)
-        : undefined;
-    const preferences = config === undefined ? undefined : decodePluginPreferences(config);
-    const pluginPreferences = preferences?._tag === "Some" ? preferences.value.plugins : undefined;
+    const config = yield* readIfPresent(fileSystem.readFileString(configPath), configPath);
+    if (config === undefined) return undefined;
+    const preferences = decodePluginPreferences(config);
+    return preferences._tag === "Some" ? preferences.value.plugins : undefined;
+  });
+
+  const seenPlugins = new Set<string>();
+  const pluginRoots = [path.resolve(input.profileDirectory), path.resolve(userGemini)].filter(
+    (root, index, all) => all.indexOf(root) === index,
+  );
+  const userPluginPreferences = yield* readPluginPreferences(userGemini);
+  for (const geminiRoot of pluginRoots) {
+    const pluginsDirectory = path.join(geminiRoot, "config", "plugins");
+    const plugins = yield* readIfPresent(
+      fileSystem.readDirectoryEntries(pluginsDirectory),
+      pluginsDirectory,
+    );
+    if (plugins === undefined || plugins.length === 0) continue;
+    const pluginPreferences =
+      geminiRoot === path.resolve(userGemini)
+        ? userPluginPreferences
+        : ((yield* readPluginPreferences(geminiRoot)) ?? userPluginPreferences);
     for (const { name: plugin, type } of plugins.toSorted(compareEntryNames)) {
+      if (seenPlugins.has(plugin)) continue;
+      seenPlugins.add(plugin);
       const enabled = pluginPreferences?.[plugin]?.enabled;
       if (enabled === false) continue;
       const pluginDirectory = path.join(pluginsDirectory, plugin);

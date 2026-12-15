@@ -442,6 +442,7 @@ import {
   readPreparedConnection,
   usePreparedConnection,
 } from "../state/session";
+import { reportThreadTyping } from "../state/orchestration";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
@@ -2403,6 +2404,24 @@ export default function ChatView(props: ChatViewProps) {
     runningSubagentCount: activeThreadShell?.runningSubagentCount ?? 0,
     childSubagentShells,
     reopenedRemoteTaskIds: reopenedRemoteTasks,
+  });
+  const reportTyping = useAtomCommand(reportThreadTyping, { reportFailure: false });
+  const canReportTyping = useAtomValue(reportThreadTyping.permissionAtom(environmentId));
+  const lastTyping = useRef<{ key: string; at: number } | null>(null);
+  const onThreadTyping = useStableCallback(() => {
+    if (
+      !hasActiveSubagents ||
+      !isServerThread ||
+      !activeThreadId ||
+      !activeThreadKey ||
+      !canReportTyping ||
+      serverConfig?.environment.capabilities.threadTyping !== true
+    )
+      return;
+    const now = performance.now();
+    if (lastTyping.current?.key === activeThreadKey && now - lastTyping.current.at < 500) return;
+    lastTyping.current = { key: activeThreadKey, at: now };
+    void reportTyping({ environmentId, input: { threadId: activeThreadId } });
   });
   const subagentsSurfaceAvailable =
     isServerThread &&
@@ -4368,6 +4387,7 @@ export default function ChatView(props: ChatViewProps) {
                                 draftId={draftId}
                                 activeThreadId={activeThreadId}
                                 activeThread={activeThread}
+                                onThreadTyping={onThreadTyping}
                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
                                 readPromptHistory={readPromptHistoryStable}
                                 forceExpandedOnMobile={

@@ -160,6 +160,60 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
     }),
   );
 
+  it.effect(
+    "discovers skills from ~/.gemini/skills and ~/.gemini/config/plugins before launch",
+    () =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const input = yield* makeWorkspace();
+        const userGemini = path.join(input.userHome, ".gemini");
+        const cliSkillPath = yield* writeSkill(
+          path.join(userGemini, "skills", "global-cli"),
+          "---\nname: global-cli\ndescription: From ~/.gemini/skills.\n---\n",
+        );
+        const plugins = path.join(userGemini, "config", "plugins");
+        const onSkillPath = yield* writeSkill(
+          path.join(plugins, "codemode", "skills", "codemode"),
+          "---\nname: codemode\ndescription: CodeMode skill.\n---\n",
+        );
+        yield* fileSystem.writeFileString(
+          path.join(plugins, "codemode", "plugin.json"),
+          JSON.stringify({ name: "codemode" }),
+        );
+        yield* writeSkill(
+          path.join(plugins, "muted", "skills", "muted-skill"),
+          "---\nname: muted-skill\n---\n",
+        );
+        yield* fileSystem.writeFileString(
+          path.join(plugins, "muted", "plugin.json"),
+          JSON.stringify({ name: "muted" }),
+        );
+        yield* fileSystem.writeFileString(
+          path.join(userGemini, "config", "config.json"),
+          JSON.stringify({ plugins: { muted: { enabled: false } } }),
+        );
+
+        assert.deepEqual(yield* discoverAntigravitySkills(input), [
+          {
+            name: "codemode",
+            displayName: "codemode:codemode",
+            description: "CodeMode skill.",
+            path: onSkillPath,
+            scope: "user",
+            enabled: true,
+          },
+          {
+            name: "global-cli",
+            description: "From ~/.gemini/skills.",
+            path: cliSkillPath,
+            scope: "user",
+            enabled: true,
+          },
+        ]);
+      }),
+  );
+
   it.effect.skipIf(!symlinksSupported)(
     "follows directory symlinks used to install shared skills",
     () =>

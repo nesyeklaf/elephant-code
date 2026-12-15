@@ -1,4 +1,4 @@
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts";
+import { ORCHESTRATION_V2_WS_METHODS, WS_METHODS } from "@t3tools/contracts";
 import { createOrchestrationEnvironmentAtoms } from "@t3tools/client-runtime/state/orchestration";
 import { createEnvironmentRpcCommand } from "@t3tools/client-runtime/state/runtime";
 
@@ -7,6 +7,15 @@ import { environmentShell } from "./shell";
 
 export const orchestrationEnvironment = createOrchestrationEnvironmentAtoms(connectionAtomRuntime, {
   shellState: environmentShell.stateValueAtom,
+});
+
+export const reportThreadTyping = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:orchestration:report-thread-typing",
+  tag: WS_METHODS.serverReportThreadTyping,
+  concurrency: {
+    mode: "singleFlight",
+    key: ({ environmentId, input }) => JSON.stringify([environmentId, input.threadId]),
+  },
 });
 
 export const threadTitlesRead = createEnvironmentRpcCommand(connectionAtomRuntime, {
