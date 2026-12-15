@@ -273,6 +273,8 @@ import {
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
+import { Button } from "./ui/button";
+import { SidebarTagFilter, ThreadTagsDialog } from "./sidebar/SidebarTags";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
@@ -1191,11 +1193,23 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
+  const [tagScope, setTagScope] = useState<readonly string[]>([]);
+  const [tagTarget, setTagTarget] = useState<string | null>(null);
+  const editingTags =
+    tagTarget === null ? undefined : threads.find((thread) => threadShellKey(thread) === tagTarget);
+  const changeTagScope = useStableCallback((tags: readonly string[]) => {
+    clearSelection();
+    setTagScope(tags);
+  });
+  const scopedThreads =
+    tagScope.length === 0
+      ? threads
+      : threads.filter((thread) => thread.source.tags?.some((tag) => tagScope.includes(tag)));
   const promotingDraftThreadKeys = usePromotingDraftThreadKeys();
   const listedThreads =
     promotingDraftThreadKeys.length === 0
-      ? threads
-      : threads.map((thread) =>
+      ? scopedThreads
+      : scopedThreads.map((thread) =>
           promotingDraftThreadKeys.includes(threadShellKey(thread))
             ? asLaunchingThread(thread)
             : thread,
@@ -1434,7 +1448,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         : scopedProjectGroups
       : null,
     keepEmptyFolders: (group) =>
-      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),
+      tagScope.length === 0 &&
+      (scopedProjectGroups.length > 0 || (group.pinned && !group.archived)),
   });
 
   const setThreadGroups = useSetThreadGroups();
@@ -1568,11 +1583,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const settledThreadKeysRef = useRef(settledThreadKeys);
   const snoozedThreadKeysRef = useRef(snoozedThreadKeys);
 
-  const { draftIds, routeDraftComposer } = useSidebarDrafts(
+  const { draftIds: allDraftIds, routeDraftComposer } = useSidebarDrafts(
     scopedProjectKeys,
     routeDraftIdForRows,
     draftTerminalLabels,
   );
+  const draftIds = tagScope.length > 0 ? EMPTY_DRAFT_IDS : allDraftIds;
   // Draft rows sit above the threads, so jumps and traversal reach them first.
   // Search hides them, so they drop out while it is open.
   const listedDraftIds = isSearchingThreads ? EMPTY_DRAFT_IDS : draftIds;
@@ -2344,14 +2360,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const showEmptyState = useComposerDraftStore(
     (store) =>
       canShowEmptyState &&
-      !Object.entries(store.draftThreadsByThreadKey).some(
-        ([draftKey, session]) =>
-          session.promotedTo == null &&
-          (scopedProjectKeys === null ||
-            scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
-          (draftTerminalLabel(session, draftTerminalLabels) !== null ||
-            composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
-      ),
+      (tagScope.length > 0 ||
+        !Object.entries(store.draftThreadsByThreadKey).some(
+          ([draftKey, session]) =>
+            session.promotedTo == null &&
+            (scopedProjectKeys === null ||
+              scopedProjectKeys.has(`${session.environmentId}:${session.projectId}`)) &&
+            (draftTerminalLabel(session, draftTerminalLabels) !== null ||
+              composerDraftHasUserContent(store.draftsByThreadKey[draftKey])),
+        )),
   );
   const sidebarListItemsFresh = ((): readonly SidebarListItem[] => {
     const rowsOf = (
@@ -3322,6 +3339,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           return;
         }
         switch (clicked.value) {
+          case "tags":
+            setTagTarget(threadKey);
+            return;
           case "group":
             openThreadGroupDialog({ kind: "add", threads: [thread] });
             return;
@@ -3624,19 +3644,26 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
-                <SidebarProjectScopeMenu
-                  scopeGroups={scopeGroups}
-                  scopedProjectGroups={scopedProjectGroups}
-                  projectScopeKeys={projectScopeKeys}
-                  showProjectEnvironments={showProjectEnvironments}
-                  primaryEnvironmentId={primaryEnvironmentId}
-                  environmentMachineById={environmentMachineById}
-                  keybindings={keybindings}
-                  onSetProjectScopeKeys={setProjectScopeKeys}
-                  onToggleProjectScopeKey={toggleProjectScopeKey}
-                  onOpenProjectSettings={openProjectSettings}
-                  onOpenAddProject={openAddProjectCommandPalette}
-                />
+                <>
+                  <SidebarProjectScopeMenu
+                    scopeGroups={scopeGroups}
+                    scopedProjectGroups={scopedProjectGroups}
+                    projectScopeKeys={projectScopeKeys}
+                    showProjectEnvironments={showProjectEnvironments}
+                    primaryEnvironmentId={primaryEnvironmentId}
+                    environmentMachineById={environmentMachineById}
+                    keybindings={keybindings}
+                    onSetProjectScopeKeys={setProjectScopeKeys}
+                    onToggleProjectScopeKey={toggleProjectScopeKey}
+                    onOpenProjectSettings={openProjectSettings}
+                    onOpenAddProject={openAddProjectCommandPalette}
+                  />
+                  <SidebarTagFilter
+                    threads={threads}
+                    selected={tagScope}
+                    onChange={changeTagScope}
+                  />
+                </>
               }
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
@@ -3766,6 +3793,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     <PlusIcon className="-mx-0.5 size-3" />
                     <T>Add project</T>
                   </button>
+                </>
+              ) : tagScope.length > 0 ? (
+                <>
+                  <span>{gt`No threads match these tags`}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => changeTagScope([])}
+                  >{gt`Clear filter`}</Button>
                 </>
               ) : scopedProjectGroups.length > 0 ? (
                 <>
@@ -4294,6 +4330,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           ) : null}
         </SidebarGroup>
       </SidebarContent>
+      {editingTags ? (
+        <ThreadTagsDialog
+          key={tagTarget}
+          thread={editingTags}
+          threads={threads}
+          onClose={() => setTagTarget(null)}
+        />
+      ) : null}
       <SidebarChromeFooter isElectron={isElectron} />
     </SidebarFolderDrop>
   );

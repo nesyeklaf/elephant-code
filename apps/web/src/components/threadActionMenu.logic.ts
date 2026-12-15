@@ -22,6 +22,7 @@ export type ThreadActionMenuId =
   | "unsnooze"
   | GroupMenuId
   | "rename"
+  | "tags"
   | "regenerate-title"
   | "mark-unread"
   | "organize"
@@ -464,6 +465,7 @@ export function buildSidebarThreadMenuItems(
         label: resolve(msg("Rename…")),
         disabled: state.canRename === false,
       },
+      { id: "tags", label: resolve(msg("Tags…")) },
       ...(state.supports.titleRegeneration
         ? [
             {

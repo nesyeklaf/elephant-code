@@ -58,6 +58,7 @@ import {
   PinIcon,
   PinOffIcon,
   SquarePenIcon,
+  TagIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
@@ -1421,6 +1422,22 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     </span>
   );
 
+  const tagIndicator = thread.source.tags?.length ? (
+    <SharedTooltipTrigger
+      render={
+        <span
+          className="inline-flex shrink-0"
+          role="img"
+          aria-label={thread.source.tags.join(", ")}
+        />
+      }
+      side="top"
+      label={thread.source.tags.join(", ")}
+    >
+      <TagIcon aria-hidden className="size-3 text-icon-muted" />
+    </SharedTooltipTrigger>
+  ) : null;
+
   const prBadgeShape = useSharedThreadPullRequestBadge(
     thread.environmentId,
     thread.projectId,
@@ -1715,6 +1732,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return (
           <>
             {title}
+            {tagIndicator}
             {isRegeneratingTitle ? (
               <span role="status" className="sr-only">
                 <T>Regenerating title</T>
@@ -1963,6 +1981,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline ? projectFavicon : null}
             {draftIndicator}
             {title}
+            {tagIndicator}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
