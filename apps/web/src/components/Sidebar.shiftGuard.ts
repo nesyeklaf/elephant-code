@@ -20,16 +20,6 @@ function editsText(event: KeyboardEvent) {
   return editable && event.key !== "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey;
 }
 
-function readTops(list: HTMLElement) {
-  const tops = new Map<HTMLElement, number>();
-  // Include list.offsetTop so hiding the empty state above the list keeps bottom-aligned rows invariant.
-  const listTop = list.offsetTop;
-  for (const child of list.children) {
-    if (child instanceof HTMLElement) tops.set(child, listTop + child.offsetTop);
-  }
-  return tops;
-}
-
 /**
  * Drops presses on rows that something other than the user just moved, so a
  * thread settling, waking or arriving above the pointer cannot hand its click
@@ -38,7 +28,9 @@ function readTops(list: HTMLElement) {
  */
 export function createSidebarShiftGuard(list: HTMLElement) {
   const view = list.ownerDocument.defaultView;
-  let tops = readTops(list);
+  type Positions = ReadonlyMap<HTMLElement, { top: number; height: number }>;
+  let positions: Positions = new Map();
+  let listTop = 0;
   const movedAt = new WeakMap<Element, number>();
   let lastInputAt = Number.NEGATIVE_INFINITY;
   // Pointers still down on a dropped press. Only their own release or cancel ends the drop, so
@@ -109,22 +101,25 @@ export function createSidebarShiftGuard(list: HTMLElement) {
   }
 
   return {
-    update() {
-      const next = readTops(list);
+    update(next: Positions) {
+      // The list itself moves when the empty state above it disappears.
+      const nextListTop = list.offsetTop;
       const now = performance.now();
       // A list filling from empty slid nothing under the pointer.
-      const ownMove = tops.size === 0 || now - lastInputAt < OWN_INPUT_WINDOW_MS;
-      for (const [row, top] of next) {
-        const previous = tops.get(row);
-        if (previous === top) continue;
+      const ownMove = positions.size === 0 || now - lastInputAt < OWN_INPUT_WINDOW_MS;
+      for (const [row, { top, height }] of next) {
+        const previous = positions.get(row);
+        const delta = previous ? nextListTop + top - (listTop + previous.top) : undefined;
+        if (delta === 0) continue;
         // A nudge of under half a row, such as a header settling, still leaves the row the pointer
         // aimed at under it.
-        if (previous !== undefined && Math.abs(top - previous) * 2 < row.offsetHeight) continue;
+        if (delta !== undefined && Math.abs(delta) * 2 < height) continue;
         // The latest move decides: one the user caused clears an earlier mark.
         if (ownMove) movedAt.delete(row);
         else movedAt.set(row, now);
       }
-      tops = next;
+      positions = next;
+      listTop = nextListTop;
     },
     dispose() {
       view?.removeEventListener("pointerdown", onPointerDown, { capture: true });

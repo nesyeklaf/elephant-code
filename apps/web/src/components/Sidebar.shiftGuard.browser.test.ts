@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../test/render";
-import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
+import { createSidebarListMotion } from "./Sidebar.motion";
 
 function mountList(container: HTMLElement, names: readonly string[]) {
   const list = document.createElement("ul");
@@ -20,14 +20,15 @@ function mountList(container: HTMLElement, names: readonly string[]) {
   };
   for (const name of names) add(name);
   container.append(list);
-  const guard = createSidebarShiftGuard(list);
+  const motion = createSidebarListMotion(list);
+  motion.update(false);
   return {
     pressed,
-    guard,
+    update: () => motion.update(false),
     button: (name: string) => rows.get(name)!.querySelector("button")!,
     add,
     remove: (name: string) => rows.get(name)!.remove(),
-    [Symbol.dispose]: () => guard.dispose(),
+    [Symbol.dispose]: () => motion.dispose(),
   };
 }
 
@@ -49,7 +50,7 @@ describe("sidebar shift guard", () => {
     using clock = manualClock();
 
     list.remove("A");
-    list.guard.update();
+    list.update();
     await userEvent.click(list.button("B"));
     expect(list.pressed).toEqual([]);
 
@@ -65,7 +66,7 @@ describe("sidebar shift guard", () => {
 
     list.remove("C");
     list.button("A").closest("ul")!.style.paddingTop = "2px";
-    list.guard.update();
+    list.update();
     await userEvent.click(list.button("A"));
     await userEvent.click(list.button("B"));
     expect(list.pressed).toEqual(["A", "B"]);
@@ -77,7 +78,7 @@ describe("sidebar shift guard", () => {
     using _clock = manualClock();
     list.button("A").addEventListener("click", () => {
       list.remove("A");
-      list.guard.update();
+      list.update();
     });
 
     await userEvent.click(list.button("A"));

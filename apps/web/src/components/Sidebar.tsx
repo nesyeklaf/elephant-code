@@ -78,7 +78,7 @@ import {
 } from "@t3tools/contracts";
 import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/threads";
 
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { ActivityIcon, ChevronDownIcon, FolderTreeIcon, PlusIcon } from "lucide-react";
 import {
   memo,
   useEffect,
@@ -145,7 +145,7 @@ import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
 import { registerAdvanceToNextThread } from "../advanceToNextThread";
 import { registerSettleAndAdvance, registerSnoozeAndAdvance } from "../settleAndAdvance";
 import { resolveThreadActionProjectRef, startNewThreadFromContext } from "../lib/chatThreadActions";
-import { useClientSettings } from "../hooks/useSettings";
+import { updateClientSettings, useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { useNowMinute } from "../hooks/useNowMinute";
@@ -238,7 +238,6 @@ import {
 } from "./Sidebar.drag";
 import { SidebarPointerSensor } from "./Sidebar.pointer";
 import { createSidebarListMotion } from "./Sidebar.motion";
-import { createSidebarShiftGuard } from "./Sidebar.shiftGuard";
 import {
   pickSnoozePreset,
   resolveSnoozePresets,
@@ -274,8 +273,8 @@ import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrom
 import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { Button } from "./ui/button";
-import { SidebarTagFilter, ThreadTagsDialog } from "./sidebar/SidebarTags";
-import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { SidebarTagColors, SidebarTagFilter, ThreadTagsDialog } from "./sidebar/SidebarTags";
+import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import {
   composerDraftHasUserContent,
@@ -982,7 +981,17 @@ function readRouteThreadKey(router: AnyRouter): string | null {
   return ref === null ? null : scopedThreadKey(ref);
 }
 
-export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReveal }) {
+type SidebarProps = { routeReveal: SidebarRouteReveal };
+
+export default function Sidebar(props: SidebarProps) {
+  return (
+    <SidebarTagColors>
+      <SidebarContents {...props} />
+    </SidebarTagColors>
+  );
+}
+
+function SidebarContents({ routeReveal }: SidebarProps) {
   const gt = useGT();
   const messages = useMessages();
   const {
@@ -1067,6 +1076,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       );
     },
   });
+  const labsWarningAccepted = useClientSettings((settings) => settings.labsWarningAccepted);
   const boringSidebarEnabled = useClientSettings((settings) => settings.boringSidebarEnabled);
   const manualProjectOrder = useClientSettings(
     (settings) => settings.sidebarProjectSortOrder === "manual",
@@ -1131,7 +1141,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const dragLabelOffsetRef = useRef(0);
   const dragCarriedRef = useRef<{ height: number; contentHeight: number } | null>(null);
   const listMotionRef = useRef<ReturnType<typeof createSidebarListMotion> | null>(null);
-  const shiftGuardRef = useRef<ReturnType<typeof createSidebarShiftGuard> | null>(null);
   const [dragState, setDragState] = useState<{
     readonly activeKey: string;
     readonly activeSection: SidebarSection;
@@ -1923,17 +1932,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const motion = createSidebarListMotion(node);
     listMotionRef.current = motion;
     motion.update(false);
-    const shiftGuard = createSidebarShiftGuard(node);
-    shiftGuardRef.current = shiftGuard;
     return () => {
       // Search replaces this list while the Sidebar stays mounted, and a drag
       // whose rows are gone can never drop. The compiler memoizes this callback
       // with no deps (it reads only refs), so the cleanup runs only on unmount.
       dragSensorRef.current?.cancel();
       motion.dispose();
-      shiftGuard.dispose();
       if (listMotionRef.current === motion) listMotionRef.current = null;
-      if (shiftGuardRef.current === shiftGuard) shiftGuardRef.current = null;
       if (threadListRef.current === node) threadListRef.current = null;
     };
   };
@@ -2491,7 +2496,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const previousShelfLayoutKeyRef = useRef(shelfLayoutKey);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- records moved rows and updates list motion after each layout-affecting commit
   useLayoutEffect(() => {
-    shiftGuardRef.current?.update();
     // Expanding a shelf or hiding the empty state shifts offsets even for stationary rows.
     const shelvesUnchanged = previousShelfLayoutKeyRef.current === shelfLayoutKey;
     previousShelfLayoutKeyRef.current = shelfLayoutKey;
@@ -3583,6 +3587,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       )
     : null;
 
+  const switchSidebarView = useStableCallback(() => {
+    if (!labsWarningAccepted) {
+      if (isMobile) setOpenMobile(false);
+      void router.navigate({ to: "/settings/labs", hash: "boring-sidebar" });
+      return;
+    }
+    void updateClientSettings({ boringSidebarEnabled: !boringSidebarEnabled });
+  });
+
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
@@ -3658,6 +3671,18 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     onOpenProjectSettings={openProjectSettings}
                     onOpenAddProject={openAddProjectCommandPalette}
                   />
+                  <SidebarHeaderIconButton
+                    label={
+                      !labsWarningAccepted
+                        ? gt`Open Labs to switch sidebar views`
+                        : boringSidebarEnabled
+                          ? gt`Switch to Activity View`
+                          : gt`Switch to Boring View`
+                    }
+                    onClick={switchSidebarView}
+                  >
+                    {boringSidebarEnabled ? <ActivityIcon /> : <FolderTreeIcon />}
+                  </SidebarHeaderIconButton>
                   <SidebarTagFilter
                     threads={threads}
                     selected={tagScope}
@@ -3875,6 +3900,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       dragState === null || isContextDrag
                         ? undefined
                         : groupOutlines.get(dragState.activeKey);
+                    const listedCount =
+                      sidebarListItems.reduce(
+                        (count, item) =>
+                          count +
+                          Number(
+                            item.kind === "thread" &&
+                              !item.hidden &&
+                              !(projectFolders && item.section === "active"),
+                          ),
+                        0,
+                      ) +
+                      (projectFolders?.reduce(
+                        (count, folder) => count + folder.threads.length,
+                        0,
+                      ) ?? 0);
                     const renderThreadRow = (
                       thread: EnvironmentThreadShell,
                       section: SidebarSection,
@@ -3899,6 +3939,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                       return (
                         <MemoSortableThreadRow
                           key={threadKey}
+                          windowed={listedCount >= 40}
+                          initiallyVisible={listedCount >= 40 && items.length < 18}
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={

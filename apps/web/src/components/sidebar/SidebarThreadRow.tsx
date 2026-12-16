@@ -58,7 +58,6 @@ import {
   PinIcon,
   PinOffIcon,
   SquarePenIcon,
-  TagIcon,
   TerminalIcon,
   Undo2Icon,
   UnplugIcon,
@@ -151,6 +150,7 @@ import { InlineButton } from "../ui/button";
 import { Kbd } from "../ui/kbd";
 import { Menu, MenuItem, MenuItemDetail, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { ThreadTagIndicator } from "./SidebarTags";
 import {
   SidebarThreadHostPressureIcon,
   SidebarThreadHostPressureLine,
@@ -167,6 +167,7 @@ import {
 import { ActivityShimmerOverlay } from "../chat/TimelineRowParts";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { useThreadHasUnsentDraft } from "../../composerDraftStore";
+import { observeIntersection } from "../../lib/observeIntersection";
 import { useThreadIntentPrefetch } from "./useThreadIntentPrefetch";
 
 // The fields thread rows show. Provider status pushes refresh `checkedAt`,
@@ -864,6 +865,8 @@ export function ThreadTopStatusLabel(props: {
 }
 
 type SidebarThreadRowProps = {
+  windowed?: boolean;
+  initiallyVisible?: boolean;
   thread: SidebarThreadSummary;
   // "folder" is a one-line row inside a boring sidebar project folder;
   // "folder-multiline" adds the card's top and bottom line items under it.
@@ -1005,7 +1008,156 @@ const NO_INTENT_PREFETCH = {
   onPointerDown: undefined,
 } as const;
 
+// Only window rows whose height doesn't depend on live badges or wrapping.
+function fixedRowHeight(props: SidebarThreadRowProps) {
+  if (props.variant === "slim" || props.variant === "folder") return "2.25rem";
+  if (props.variant !== "card") return null;
+  const { layout, environmentLabel } = props;
+  const titleLine =
+    (["top", "middle", "bottom"] as const).find((line) =>
+      layout[line].some((token) => token.id === "title"),
+    ) ?? "middle";
+  if (layout[titleLine].some((token) => token.id === "title" && token.form === "wrap")) return null;
+  const lines = (all: boolean) =>
+    resolveSidebarRowLines({
+      lines: layout,
+      titleLine,
+      keepLines: layout.keepLines,
+      hasContent: (token) =>
+        token.id === "time" || (token.id === "environment" ? environmentLabel !== null : all),
+    });
+  const min = lines(false),
+    max = lines(true);
+  if (
+    (min.middle === null) !== (max.middle === null) ||
+    (min.bottom === null) !== (max.bottom === null)
+  )
+    return null;
+  const height = sidebarCardHeightRem({
+    middleFolds: min.middle === null,
+    bottomFolds: min.bottom === null,
+    titleLine,
+    reservesWrappedTitle: false,
+  });
+  return `${height}rem`;
+}
+
+function sortableItemProps(props: SidebarThreadRowProps) {
+  const { sortable } = props;
+  return sortable
+    ? {
+        style: {
+          transform: props.followsGroupDrag
+            ? `translate3d(0, var(${SIDEBAR_GROUP_DRAG_OFFSET}, 0px), 0)`
+            : CSS.Translate.toString(sortable.transform),
+          transition: props.followsGroupDrag ? "none" : sortable.transition,
+          // A zero-height boundary also makes dnd-kit scale the source to
+          // zero. Only projected peers use scaleY as a visibility sentinel.
+          visibility:
+            !sortable.isDragging && !props.followsGroupDrag && sortable.transform?.scaleY === 0
+              ? ("hidden" as const)
+              : undefined,
+        },
+        ...sortable.listeners,
+      }
+    : { style: undefined };
+}
+
 export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowProps) {
+  const height = fixedRowHeight(props);
+  return height ? <ThreadRowSlot {...props} height={height} /> : <ThreadRowContent {...props} />;
+});
+
+function ThreadRowSlot(props: SidebarThreadRowProps & { height: string }) {
+  const { sortable, thread } = props;
+  const threadRef = scopeThreadRef(thread.environmentId, thread.id);
+  const threadKey = scopedThreadKey(threadRef);
+  const { height, windowed } = props;
+  const [near, setNear] = useState(!windowed || !!props.initiallyVisible);
+  const [focused, setFocused] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const full =
+    !windowed ||
+    near ||
+    focused ||
+    menuOpen ||
+    props.isActive ||
+    props.isRouteThread ||
+    props.isRenaming ||
+    props.sweepAction !== null ||
+    sortable?.isDragging ||
+    typeof IntersectionObserver === "undefined";
+  const setNodeRef = sortable?.setNodeRef;
+  const attach = (node: HTMLLIElement | null) => {
+    if (!node) return;
+    setNodeRef?.(node);
+    const stop = windowed
+      ? observeIntersection(node, (entry) => setNear(entry.isIntersecting), {
+          root: node.closest('[data-slot="scroll-area-viewport"]'),
+          rootMargin: "480px 0px",
+        })
+      : undefined;
+    return () => {
+      stop?.();
+      setNodeRef?.(null);
+    };
+  };
+  const sortableRootProps = sortableItemProps(props);
+  return (
+    <li
+      data-thread-item={threadKey}
+      data-sidebar-section={props.section}
+      {...sortableRootProps}
+      ref={attach}
+      style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${height}` }}
+      className={cn(
+        "list-none [content-visibility:auto]",
+        props.variant === "card" && "py-0.5",
+        sortable?.isDragging && "relative z-20",
+        props.followsGroupDrag && "z-20 bg-sidebar",
+      )}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
+    >
+      {full ? (
+        <ThreadRowContent {...props} inSlot onMenuChange={setMenuOpen} />
+      ) : (
+        <button
+          type="button"
+          className="block w-full truncate px-2.5 text-left text-sm"
+          style={{ height }}
+          data-sidebar-row={threadKey}
+          data-sidebar-parent={props.navigationParent}
+          aria-label={
+            resolveSidebarRowAccessibility({
+              title: thread.title,
+              statusLabel: null,
+              projectDisplayName: props.projectDisplayName,
+              isActive: false,
+            }).label
+          }
+          onClick={(event) => props.onThreadClick(event, threadRef)}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            props.onContextMenu(
+              threadRef,
+              { x: event.clientX, y: event.clientY },
+              contextMenuSourceOf(event),
+            );
+          }}
+        >
+          {thread.title}
+        </button>
+      )}
+    </li>
+  );
+}
+
+const ThreadRowContent = memo(function ThreadRowContent(
+  props: SidebarThreadRowProps & { inSlot?: boolean; onMenuChange?: (open: boolean) => void },
+) {
   const gt = useGT();
   const messages = useMessages();
   const {
@@ -1244,7 +1396,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const handleSnoozePreset = (preset: Pick<SnoozePreset, "snoozedUntil">) => {
     onSnooze(threadRef, preset);
   };
-  const [snoozeMenuOpenRaw, setSnoozeMenuOpen] = useState(false);
+  const [snoozeMenuOpenRaw, setMenuOpen] = useState(false);
+  const setSnoozeMenuOpen = (open: boolean) => {
+    setMenuOpen(open);
+    props.onMenuChange?.(open);
+  };
   // If the turn isn't queued even at zero message age, no clock reading
   // could make it queued. Skip the clock reset and its extra render as the
   // thread streams. Otherwise keep the clock in state so the compiler can't freeze it.
@@ -1276,7 +1432,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const showSnoozeButton =
     canTriageThread && props.snoozeSupported && canSnooze(thread, { now: snoozeGateNow });
   // Closing here, not just masking, keeps the menu from reopening when the button returns.
-  if (snoozeMenuOpenRaw && !showSnoozeButton) setSnoozeMenuOpen(false);
+  if (snoozeMenuOpenRaw && !showSnoozeButton) setMenuOpen(false);
   const snoozeMenuOpen = snoozeMenuOpenRaw && showSnoozeButton;
   const hasStatusSlotControls = props.settlementSupported || showSnoozeButton || hasUnsentDraft;
   const jumpHintLabel = snoozeMenuOpen ? null : props.jumpLabel;
@@ -1313,24 +1469,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
       "bg-sidebar bg-linear-to-b from-sidebar-row-active to-sidebar-row-active text-sidebar-foreground opacity-100 shadow-lg",
   );
   const sortable = props.sortable;
-  const sortableRootProps = sortable
-    ? {
-        ref: sortable.setNodeRef,
-        style: {
-          transform: props.followsGroupDrag
-            ? `translate3d(0, var(${SIDEBAR_GROUP_DRAG_OFFSET}, 0px), 0)`
-            : CSS.Translate.toString(sortable.transform),
-          transition: props.followsGroupDrag ? "none" : sortable.transition,
-          // A zero-height boundary also makes dnd-kit scale the source to
-          // zero. Only projected peers use scaleY as a visibility sentinel.
-          visibility:
-            !sortable.isDragging && !props.followsGroupDrag && sortable.transform?.scaleY === 0
-              ? ("hidden" as const)
-              : undefined,
-        },
-        ...sortable.listeners,
-      }
-    : { style: undefined };
+  const Root = props.inSlot ? "div" : "li";
+  const rootProps = props.inSlot
+    ? { style: undefined }
+    : {
+        ...sortableItemProps(props),
+        ref: sortable?.setNodeRef,
+        "data-thread-item": threadKey,
+        "data-sidebar-section": props.section,
+      };
   const destinationVerb = sortable?.isDragging
     ? props.dropVerb
     : props.sweepAction === "unsnooze"
@@ -1422,21 +1569,16 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     </span>
   );
 
-  const tagIndicator = thread.source.tags?.length ? (
-    <SharedTooltipTrigger
-      render={
-        <span
-          className="inline-flex shrink-0"
-          role="img"
-          aria-label={thread.source.tags.join(", ")}
-        />
-      }
-      side="top"
-      label={thread.source.tags.join(", ")}
-    >
-      <TagIcon aria-hidden className="size-3 text-icon-muted" />
-    </SharedTooltipTrigger>
-  ) : null;
+  const tags = thread.source.tags;
+  const showTagNames =
+    tags?.length &&
+    props.environmentLabel !== null &&
+    variant !== "slim" &&
+    variant !== "folder" &&
+    (["top", "middle", "bottom"] as const).some((line) =>
+      props.layout[line].some((token) => token.id === "environment" && token.form !== "compact"),
+    );
+  const tagIndicator = tags?.length && !showTagNames ? <ThreadTagIndicator tags={tags} /> : null;
 
   const prBadgeShape = useSharedThreadPullRequestBadge(
     thread.environmentId,
@@ -1670,17 +1812,25 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         return token.form === "compact" ? (
           compactEnvironment
         ) : (
-          <span
-            className={cn(
-              "flex items-center gap-1.5 text-secondary-label text-xs",
-              sidebarRowItemFlexClassName(token, titleStretches),
-            )}
-          >
-            {environmentIcon}
-            <span className="min-w-0 truncate" dir={textDirection(props.environmentLabel)}>
-              {props.environmentLabel}
+          <>
+            <span
+              className={cn(
+                "flex items-center gap-1.5 text-secondary-label text-xs",
+                sidebarRowItemFlexClassName(token, titleStretches),
+              )}
+            >
+              {environmentIcon}
+              <span className="min-w-0 truncate" dir={textDirection(props.environmentLabel)}>
+                {props.environmentLabel}
+              </span>
             </span>
-          </span>
+            {showTagNames ? (
+              <ThreadTagIndicator
+                tags={tags}
+                nameClassName={sidebarRowItemFlexClassName(token, titleStretches)}
+              />
+            ) : null}
+          </>
         );
       case "branch":
         if (!checkoutThread.branch) return null;
@@ -1878,10 +2028,8 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         ? props.snoozeSupported
         : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
     return (
-      <li
-        data-thread-item={threadKey}
-        data-sidebar-section={props.section}
-        {...sortableRootProps}
+      <Root
+        {...rootProps}
         {...(fileDropHandlers ?? {})}
         className={cn(
           "list-none",
@@ -2143,24 +2291,26 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           </div>
           {multiline ? metaLine : null}
         </ThreadHoverCardTrigger>
-      </li>
+      </Root>
     );
   }
 
   return (
-    <li
-      data-thread-item={threadKey}
-      data-sidebar-section={props.section}
-      {...sortableRootProps}
+    <Root
+      {...rootProps}
       {...(fileDropHandlers ?? {})}
       // The hints are the rendered heights inside py-0.5. Revealing the open thread measures rows
       // that have not rendered yet, so a hint off by a pixel lands it a pixel short per row above.
       className={cn(
-        "list-none py-0.5 [content-visibility:auto]",
+        !props.inSlot && "list-none py-0.5 [content-visibility:auto]",
         sortable?.isDragging && "relative z-20",
         props.dragInGroup && "ps-5",
       )}
-      style={{ ...sortableRootProps.style, containIntrinsicSize: `auto ${cardHeight}` }}
+      style={
+        props.inSlot
+          ? undefined
+          : { ...rootProps.style, containIntrinsicSize: `auto ${cardHeight}` }
+      }
     >
       <ThreadHoverCardTrigger
         card={detailsTooltip}
@@ -2333,7 +2483,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
           {metaLine}
         </div>
       </ThreadHoverCardTrigger>
-    </li>
+    </Root>
   );
 });
 
