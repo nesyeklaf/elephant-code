@@ -29,18 +29,19 @@ export function isAutomaticCompletionRun(
 export function queuedRunsInDeliveryOrder(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
 ): ReadonlyArray<OrchestrationV2Run> {
+  const queued = projection.runs.filter((run) => run.status === "queued");
+  if (queued.length < 2) return queued;
+
   const byId = new Map(projection.messages.map((message) => [message.id, message]));
   const laneOf = (run: OrchestrationV2Run) => {
     const message = byId.get(run.userMessageId);
     return message === undefined ? "message" : queueLane(message);
   };
-  const queued = projection.runs
-    .filter((run) => run.status === "queued")
-    .toSorted(
-      (left, right) =>
-        (left.queuePosition ?? left.ordinal) - (right.queuePosition ?? right.ordinal) ||
-        left.ordinal - right.ordinal,
-    );
+  queued.sort(
+    (left, right) =>
+      (left.queuePosition ?? left.ordinal) - (right.queuePosition ?? right.ordinal) ||
+      left.ordinal - right.ordinal,
+  );
   const lanes = LANES.map((lane) => ({
     runs: queued.filter((run) => laneOf(run) === lane),
     index: 0,
