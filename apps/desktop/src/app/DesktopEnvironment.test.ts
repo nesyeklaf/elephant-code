@@ -57,6 +57,15 @@ describe("DesktopEnvironment", () => {
         environment.clientAssetsDir,
         "/install/resources/server.asar/apps/server/dist/client",
       );
+
+      const elephant = yield* makeEnvironment({
+        platform: "win32",
+        isPackaged: true,
+        appVersion: "0.1.16-elephant",
+        appPath: "/elephant/resources/app",
+      });
+      assert.equal(elephant.serverRoot, "/elephant/resources/app");
+      assert.equal(elephant.appDataDirectory, "/Users/alice/AppData/Roaming/T3 Code Elephant");
     }),
   );
 

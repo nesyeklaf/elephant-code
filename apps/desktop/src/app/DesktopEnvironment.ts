@@ -106,6 +106,9 @@ export function resolveDesktopAppBranding(input: {
   readonly appVersion: string;
 }): DesktopAppBranding {
   const stageLabel = resolveDesktopAppStageLabel(input);
+  if (!input.isDevelopment && input.appVersion.endsWith("-elephant")) {
+    return { baseName: "T3 Code Elephant", stageLabel, displayName: "T3 Code Elephant" };
+  }
   return {
     baseName: APP_BASE_NAME,
     stageLabel,
@@ -151,7 +154,9 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const homeDirectory = input.homeDirectory;
   const devServerUrl = config.devServerUrl;
   const isDevelopment = Option.isSome(devServerUrl);
-  const appDataDirectory =
+  const elephant =
+    input.isPackaged && input.platform === "win32" && input.appVersion.endsWith("-elephant");
+  const roaming =
     input.platform === "win32"
       ? Option.getOrElse(config.appDataDirectory, () =>
           path.join(homeDirectory, "AppData", "Roaming"),
@@ -159,6 +164,8 @@ const make = Effect.fn("desktop.environment.make")(function* (
       : input.platform === "darwin"
         ? path.join(homeDirectory, "Library", "Application Support")
         : Option.getOrElse(config.xdgConfigHome, () => path.join(homeDirectory, ".config"));
+  // Backend recovery records must be isolated along with the Chromium profile.
+  const appDataDirectory = elephant ? path.join(roaming, "T3 Code Elephant") : roaming;
   const baseDir = resolveDesktopBaseDir({
     homeDirectory,
     joinPath: path.join,
@@ -167,7 +174,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
   const rootDir = path.resolve(input.dirname, "../../..");
   const appRoot = input.isPackaged ? input.appPath : rootDir;
   const serverRoot =
-    input.isPackaged && input.platform === "win32"
+    input.isPackaged && input.platform === "win32" && !elephant
       ? path.join(input.resourcesPath, "server.asar")
       : appRoot;
   const branding = resolveDesktopAppBranding({

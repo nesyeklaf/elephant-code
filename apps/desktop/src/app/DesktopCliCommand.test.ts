@@ -21,6 +21,7 @@ const environmentFor = (
     path,
     platform: input.platform ?? "linux",
     isPackaged: input.isPackaged ?? true,
+    appVersion: "0.1.16",
     homeDirectory: input.home,
     baseDir: input.baseDir,
     stateDir: path.join(input.baseDir, "userdata"),
