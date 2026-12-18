@@ -1,6 +1,9 @@
 import {
   DEFAULT_SPEECH_POST_PROCESSING_PROMPT,
   type EnvironmentSpeechPostProcessingRequest,
+  type EnvironmentVoiceRequestClassification,
+  type EnvironmentVoiceRequestClassificationRequest,
+  TextGenerationError,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -14,6 +17,11 @@ import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import { buildTranscriptionPostProcessingPrompt } from "../textGeneration/TranscriptionPostProcessing.ts";
 import { applySpeechAliases } from "./customWords.ts";
 import { SpeechOperationError } from "./SpeechService.ts";
+import {
+  buildVoiceRequestPrompt,
+  parseVoiceRequestReply,
+  withLowReasoningEffort,
+} from "./voiceRequest.ts";
 
 export class SpeechPostProcessing extends Context.Service<
   SpeechPostProcessing,
@@ -21,6 +29,10 @@ export class SpeechPostProcessing extends Context.Service<
     readonly process: (
       input: EnvironmentSpeechPostProcessingRequest,
     ) => Effect.Effect<{ readonly text: string }, SpeechOperationError>;
+    /** Classifies one spoken request with the chat's own model; it only reads the words. */
+    readonly classifyRequest: (
+      input: EnvironmentVoiceRequestClassificationRequest,
+    ) => Effect.Effect<EnvironmentVoiceRequestClassification, SpeechOperationError>;
   }
 >()("t3/speech/postProcessing/SpeechPostProcessing") {}
 
@@ -61,6 +73,30 @@ const make = Effect.gen(function* () {
       },
       Effect.scoped,
       Effect.mapError((cause) => new SpeechOperationError({ operation: "post-processing", cause })),
+    ),
+    classifyRequest: Effect.fn("SpeechPostProcessing.classifyRequest")(
+      function* (input) {
+        const transcript = input.transcript.trim();
+        if (transcript.length === 0) return { action: "ignore", text: "", target: 0 } as const;
+        // Providers run in a working directory; classifying must not read a checkout.
+        const cwd = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-voice-request-" });
+        const generated = yield* textGeneration.generateTranscriptionPostProcessing({
+          cwd,
+          purpose: "voice-request",
+          prompt: buildVoiceRequestPrompt(transcript, input.context),
+          modelSelection: withLowReasoningEffort(input.modelSelection),
+        });
+        const classified = parseVoiceRequestReply(generated.transcription, input.context);
+        if (classified === null) {
+          return yield* new TextGenerationError({
+            operation: "generateTranscriptionPostProcessing",
+            detail: "The model did not return a usable voice request classification.",
+          });
+        }
+        return classified;
+      },
+      Effect.scoped,
+      Effect.mapError((cause) => new SpeechOperationError({ operation: "request", cause })),
     ),
   });
 });

@@ -149,6 +149,15 @@ export const layerFromProjectStore: Layer.Layer<
       resolve: Effect.fn("RuntimePolicyV2.resolve")(function* (input) {
         yield* refuseAboveCeiling(managedPolicy, input.thread);
         const instance = yield* providerInstances.getInstance(input.modelSelection.instanceId);
+        const kind = input.thread.voiceTask?.kind;
+        const research = kind === "research" || kind === "web";
+        if (research && instance?.driverKind !== "pi") {
+          return yield* new RuntimePolicyResolveError({
+            projectId: input.thread.projectId,
+            providerInstanceId: input.modelSelection.instanceId,
+            cause: "This provider cannot isolate read-only research.",
+          });
+        }
         const supportedRuntimeModes =
           instance === undefined
             ? undefined
@@ -179,6 +188,7 @@ export const layerFromProjectStore: Layer.Layer<
             ),
           ));
         const policy = {
+          ...(research ? { readOnlyResearch: kind } : {}),
           runtimeMode: providerRuntimeMode(input.thread.runtimeMode, supportedRuntimeModes),
           interactionMode: input.thread.interactionMode,
           cwd,

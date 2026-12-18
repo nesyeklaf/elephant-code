@@ -257,6 +257,7 @@ import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "~/workspaceTitlebar";
 import { toastManager } from "./ui/toast";
 import { projectScriptIdFromCommand } from "~/projectScripts";
 import { newMessageId } from "~/lib/utils";
+import { applyThreadToolOverrides } from "@t3tools/shared/agentTools";
 import {
   isInSideChatPane,
   resolveThreadOpenRoute,
@@ -2362,35 +2363,40 @@ export default function ChatView(props: ChatViewProps) {
   const openVoiceHistory = useStableCallback(() => {
     if (activeThreadRef) useRightPanelStore.getState().open(activeThreadRef, "voice");
   });
-  const sendVoiceTask = useStableCallback(
-    async (text: string, messageId: MessageId): Promise<"sent" | "blocked" | "failed"> => {
-      if (
-        !serverThread ||
-        !activeThreadId ||
-        !canOperateThread ||
-        activeEnvironmentUnavailableState !== null
-      )
-        return "failed";
-      // Existing-thread dispatch uses the stored modes, not the composer's pending settings.
-      const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
-      if (
-        (draft?.runtimeMode != null && draft.runtimeMode !== serverThread.runtimeMode) ||
-        (draft?.interactionMode != null && draft.interactionMode !== serverThread.interactionMode)
-      )
-        return "blocked";
-      const result = await startThreadTurn({
-        environmentId,
-        input: {
-          threadId: activeThreadId,
-          message: { messageId, role: "user", text, attachments: [] },
-          runtimeMode,
-          interactionMode: serverThread.interactionMode,
-          dispatchMode: "queue",
-        },
-      });
-      return result._tag === "Success" ? "sent" : "failed";
-    },
-  );
+  const sendVoiceOrder = useOrchestrationCommand(threadEnvironment.sendVoiceOrder);
+  const inspectVoiceTarget = useStableCallback(() => {
+    if (
+      !serverThread ||
+      !activeThreadId ||
+      !canOperateThread ||
+      activeEnvironmentUnavailableState !== null ||
+      !workspacePath ||
+      missingWorkspace ||
+      isEnvironmentChanging ||
+      isRevertingCheckpoint ||
+      worktreeSetupBlocksSend ||
+      threadHandoffSendBlockReason(activeThreadShell, messages) ||
+      projectCloneSendBlockReason
+    )
+      return null;
+    const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+    if (
+      (draft?.runtimeMode != null && draft.runtimeMode !== serverThread.runtimeMode) ||
+      (draft?.interactionMode != null && draft.interactionMode !== serverThread.interactionMode)
+    )
+      return null;
+    const tools = applyThreadToolOverrides(
+      resolveProjectSettings(settings, serverThread.projectId).settings,
+      serverProjection?.thread.toolOverrides,
+    );
+    return {
+      driver: selectedProvider,
+      directory: workspacePath,
+      connections: Object.entries(tools.mcpServers)
+        .filter(([, server]) => server.enabled)
+        .map(([name]) => name),
+    };
+  });
   const sendAppMessage = async (text: string) => {
     if (!isServerThread || activeThreadId === null) {
       throw new Error(gt`Messages from apps need a started thread.`);
@@ -4537,7 +4543,17 @@ export default function ChatView(props: ChatViewProps) {
                                     ? {
                                         environmentId,
                                         threadId: activeThreadId,
-                                        send: sendVoiceTask,
+                                        inspect: inspectVoiceTarget,
+                                        send: async (input) =>
+                                          (await sendVoiceOrder({ environmentId, input }))._tag ===
+                                          "Success",
+                                        stop: async (threadId, runId) =>
+                                          (
+                                            await interruptThreadTurn({
+                                              environmentId,
+                                              input: { threadId, runId },
+                                            })
+                                          )._tag === "Success",
                                         openHistory: openVoiceHistory,
                                         record: async (voice, text) => {
                                           const result = await recordCallEntry({

@@ -225,6 +225,66 @@ function withoutToolSelectionArgs(args: ReadonlyArray<string>): ReadonlyArray<st
   return filtered;
 }
 
+const READ_ONLY_RESEARCH_TOOLS = "read,grep,find,ls";
+// Denylist on top of the allowlist: Pi keeps MCP tools unless a --tools entry starts with mcp__.
+const READ_ONLY_RESEARCH_EXCLUDED_TOOLS = [
+  "bash",
+  "powershell",
+  "edit",
+  "write",
+  "codemode",
+  "tool_search",
+  "mcp__*",
+  "list_mcp_resources",
+  "list_mcp_resource_templates",
+  "read_mcp_resource",
+].join(",");
+const READ_ONLY_RESEARCH_VALUE_ARGUMENTS = new Set(["--skill", "--prompt-template"]);
+const READ_ONLY_RESEARCH_FLAG_ARGUMENTS = new Set(["--approve", "-a", "--no-approve", "-na"]);
+
+// A read-only launch must not inherit user resources that can add tools, commands or trust.
+function withoutReadOnlyResearchOverrides(args: ReadonlyArray<string>): ReadonlyArray<string> {
+  const filtered: string[] = [];
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg === undefined) continue;
+    if (READ_ONLY_RESEARCH_VALUE_ARGUMENTS.has(arg)) {
+      index += 1;
+      continue;
+    }
+    if (
+      READ_ONLY_RESEARCH_FLAG_ARGUMENTS.has(arg) ||
+      [...READ_ONLY_RESEARCH_VALUE_ARGUMENTS].some((option) => arg.startsWith(`${option}=`))
+    ) {
+      continue;
+    }
+    filtered.push(arg);
+  }
+  return filtered;
+}
+
+/**
+ * Pi 1.10 lists extension, skill and prompt-template commands through get_commands. A read-only
+ * session must list none; otherwise this Pi ignored a flag and the launch is not read-only.
+ */
+export function piReadOnlyLaunchViolation(commandsData: unknown): string | undefined {
+  const commands =
+    typeof commandsData === "object" && commandsData !== null
+      ? (commandsData as { readonly commands?: unknown }).commands
+      : undefined;
+  if (!Array.isArray(commands)) return "Pi did not report its commands";
+  for (const command of commands) {
+    const source =
+      typeof command === "object" && command !== null
+        ? (command as { readonly source?: unknown }).source
+        : undefined;
+    if (source === "extension" || source === "skill" || source === "prompt") {
+      return `Pi loaded ${source} commands despite read-only research`;
+    }
+  }
+  return undefined;
+}
+
 function piT3McpExtensionDestPath(cacheDir: string): string {
   return `${cacheDir.replace(/\\/g, "/")}/${PI_T3_MCP_EXTENSION_FILENAME}`;
 }
@@ -263,19 +323,29 @@ export function buildPiRpcLaunch(input: {
   readonly shortLived?: boolean;
   readonly disableExtensions?: boolean;
   readonly disableTools?: boolean;
+  readonly readOnlyResearch?: "files" | { readonly webSearchExtension: string } | undefined;
   readonly runtimeMode?: "approval-required" | "auto-accept-edits" | "auto" | "full-access";
 }): {
   readonly args: ReadonlyArray<string>;
   readonly env: NodeJS.ProcessEnv;
 } {
-  const hasT3Extension = input.disableExtensions !== true && input.extensionPath !== undefined;
+  const readOnlyResearch = input.readOnlyResearch;
+  const web =
+    typeof readOnlyResearch === "object" ? readOnlyResearch.webSearchExtension : undefined;
+  const hasT3Extension =
+    input.disableExtensions !== true && !readOnlyResearch && input.extensionPath !== undefined;
   const hasT3Mcp = hasT3Extension && input.mcpSession !== undefined;
   const extensionSafeArgs =
-    input.disableExtensions === true
+    input.disableExtensions === true || readOnlyResearch
       ? withoutExplicitExtensions(input.launchArgs)
       : input.launchArgs;
-  const launchArgs =
-    input.disableTools === true ? withoutToolSelectionArgs(extensionSafeArgs) : extensionSafeArgs;
+  const toolSafeArgs =
+    input.disableTools === true || readOnlyResearch
+      ? withoutToolSelectionArgs(extensionSafeArgs)
+      : extensionSafeArgs;
+  const launchArgs = readOnlyResearch
+    ? withoutReadOnlyResearchOverrides(toolSafeArgs)
+    : toolSafeArgs;
   const args = [
     "--mode",
     "rpc",
@@ -289,6 +359,24 @@ export function buildPiRpcLaunch(input: {
     // Restrictions must follow launch args so user flags cannot re-enable unattended tools/extensions.
     ...(input.disableExtensions === true ? ["--no-extensions"] : []),
     ...(input.disableTools === true ? ["--no-tools"] : []),
+    ...(readOnlyResearch
+      ? [
+          "--no-extensions",
+          "--no-mcp",
+          "--no-skills",
+          "--no-prompt-templates",
+          "--no-approve",
+          ...(web === undefined ? [] : ["--no-context-files", "--extension", web]),
+          "--tools",
+          web === undefined ? READ_ONLY_RESEARCH_TOOLS : "web_search",
+          "--exclude-tools",
+          web === undefined
+            ? READ_ONLY_RESEARCH_EXCLUDED_TOOLS
+            : [READ_ONLY_RESEARCH_TOOLS, "url_context", READ_ONLY_RESEARCH_EXCLUDED_TOOLS].join(
+                ",",
+              ),
+        ]
+      : []),
   ];
   if (
     hasT3Extension &&

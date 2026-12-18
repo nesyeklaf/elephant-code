@@ -161,12 +161,16 @@ export const stageElephant = Effect.fn("stageElephant")(function* (input: { outp
   });
   yield* checkBundles(serverDist, ".mjs", {
     Astra: "t3_voice",
+    "Astra task routing": "/api/voice/request",
+    "Astra agent launch": "voice_task",
     "Pi reload": "t3-reload-resources",
     "ChatGPT dictation": "chatgpt.com/backend-api/transcribe",
     "Antigravity settings": ".t3-rule-copies.json",
   });
   yield* checkBundles(path.join(serverDist, "client/assets"), ".js", {
     Astra: "delegation.context.append",
+    "Astra project context": "session.context.append",
+    "Astra task routing": "/api/voice/request",
     "Pi reload": "action:reload-pi",
     Zeitbaum: "t3-zeitbaum/day.json",
     "sidebar tags": "t3code:sidebar:tags",

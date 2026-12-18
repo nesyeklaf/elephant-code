@@ -4075,6 +4075,57 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     item.status === "pending" &&
     (item.inputIntent === "steer" || item.inputIntent === "promoted_queued_to_steer");
 
+  const undeliveredSteerEvents = (
+    run: OrchestrationV2Run,
+    item: OrchestrationV2TurnItem,
+    message: OrchestrationV2ConversationMessage,
+    now: DateTime.Utc,
+  ) => {
+    const threadId = message.threadId;
+    return [
+      {
+        type: "turn-item.updated",
+        threadId,
+        runId: run.id,
+        ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+        providerInstanceId: run.providerInstanceId,
+        occurredAt: now,
+        payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
+      },
+      {
+        type: "turn-item.updated",
+        threadId,
+        runId: run.id,
+        ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+        providerInstanceId: run.providerInstanceId,
+        occurredAt: now,
+        payload: {
+          id: idAllocator.derive.runSignalTurnItem({
+            runId: run.id,
+            signal: `unread-steer:${message.id}`,
+          }),
+          threadId,
+          runId: run.id,
+          nodeId: item.nodeId,
+          providerThreadId: item.providerThreadId ?? null,
+          providerTurnId: item.providerTurnId ?? null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal: item.ordinal,
+          type: "system_notice" as const,
+          status: "completed" as const,
+          title: "Steer delivery not confirmed",
+          message: message.currentRunOnly
+            ? `The agent did not confirm reading your voice addition. No new task was started: "${message.text}"`
+            : `The agent did not confirm reading your steer before Stop. It may not have been delivered. Resend it if needed: "${message.text}"`,
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+        },
+      },
+    ] as const;
+  };
+
   const requeueUnreadSteers = Effect.fn("Orchestrator.requeueUnreadSteers")(function* (
     threadId: ThreadId,
     runIds?: ReadonlyArray<RunId>,
@@ -4107,48 +4158,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         continue;
       }
       // Stop drops a steer it reached; say so, as the adapter does for steers it still held.
-      if (yield* projectionStore.hasRunInterruptRequest(threadId, run.id)) {
-        const now = yield* DateTime.now;
-        yield* writeSystemEvents([
-          {
-            type: "turn-item.updated",
-            threadId,
-            runId: run.id,
-            ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
-            providerInstanceId: run.providerInstanceId,
-            occurredAt: now,
-            payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
-          },
-          {
-            type: "turn-item.updated",
-            threadId,
-            runId: run.id,
-            ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
-            providerInstanceId: run.providerInstanceId,
-            occurredAt: now,
-            payload: {
-              id: idAllocator.derive.runSignalTurnItem({
-                runId: run.id,
-                signal: `unread-steer:${message.id}`,
-              }),
-              threadId,
-              runId: run.id,
-              nodeId: item.nodeId,
-              providerThreadId: item.providerThreadId ?? null,
-              providerTurnId: item.providerTurnId ?? null,
-              nativeItemRef: null,
-              parentItemId: null,
-              ordinal: item.ordinal,
-              type: "system_notice" as const,
-              status: "completed" as const,
-              title: "Steer delivery not confirmed",
-              message: `The agent did not confirm reading your steer before Stop. It may not have been delivered. Resend it if needed: "${message.text}"`,
-              startedAt: now,
-              completedAt: now,
-              updatedAt: now,
-            },
-          },
-        ]);
+      if (
+        message.currentRunOnly ||
+        (yield* projectionStore.hasRunInterruptRequest(threadId, run.id))
+      ) {
+        yield* writeSystemEvents(undeliveredSteerEvents(run, item, message, yield* DateTime.now));
         continue;
       }
       // The message's first steer effect recorded which runs were queued before it was sent; a
@@ -4634,6 +4648,30 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       "orchestration_v2.driver": command.modelSelection.instanceId,
     });
 
+    const voice = command.voiceTask;
+    if (voice) {
+      // Count inside command dispatch: two callers can see the same free slot in the sidebar.
+      const snapshot = yield* projectionStore
+        .getShellSnapshot({
+          projectId: command.projectId,
+          location: "active",
+          activityCandidatesOnly: true,
+        })
+        .pipe(mapDispatchError(command));
+      const siblings = snapshot.threads.filter(
+        (t) =>
+          t.voiceTask?.parentThreadId === voice.parentThreadId &&
+          (t.activeRunId !== null || (t.latestRunId !== null && t.latestRunCompletedAt == null)),
+      );
+      if (siblings.length >= 3) {
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Three voice tasks are already active.",
+        });
+      }
+    }
+
     // Tombstones reserve their ids too; recreating one would overwrite its history.
     const existing = yield* findThread(command.threadId);
     if (existing !== null) {
@@ -4658,6 +4696,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       projectId: command.projectId,
       title: command.title,
       ...(command.titleRenamed === true ? { titleRenamed: true } : {}),
+      ...(command.voiceTask === undefined ? {} : { voiceTask: command.voiceTask }),
       providerInstanceId: command.modelSelection.instanceId,
       modelSelection: command.modelSelection,
       runtimeMode: command.runtimeMode,
@@ -7375,6 +7414,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     },
   );
 
+  const manualSteer = (command: Extract<OrchestrationV2Command, { type: "message.dispatch" }>) =>
+    command.deliveryIntent === "steer" &&
+    command.voiceIntent === undefined &&
+    command.createdBy === "user" &&
+    (command.creationSource === "web" || command.creationSource === "mobile") &&
+    !command.senderThreadId &&
+    !command.linkedSender &&
+    !command.scheduledTaskId &&
+    !command.notification &&
+    !command.delegatedCompletion &&
+    !command.idleCompaction;
+
   const dispatchSteerIntoRun = Effect.fn("Orchestrator.dispatchSteerIntoRun")(function* (input: {
     readonly command: Extract<
       OrchestrationV2Command,
@@ -7563,6 +7614,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           ...(input.senderThreadId === undefined ? {} : { senderThreadId: input.senderThreadId }),
           ...(input.linkedSender === undefined ? {} : { linkedSender: input.linkedSender }),
           ...(input.idleCompaction === undefined ? {} : { idleCompaction: input.idleCompaction }),
+          ...(input.command.type === "message.dispatch" &&
+            input.command.voiceIntent?.action === "steer" && { currentRunOnly: true as const }),
           id: input.messageId,
           threadId: input.command.threadId,
           runId: messageInput.runId,
@@ -7644,16 +7697,38 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     const attachmentsNeedRestart =
       input.attachments.length > 0 &&
       session.providerSession.capabilities.turns.activeSteeringAcceptsAttachments === false;
+    const manualPiSteer =
+      providerThread.driver === "pi" &&
+      (input.command.type === "message.dispatch"
+        ? manualSteer(input.command)
+        : input.command.manual === true &&
+          !input.command.unattended &&
+          !input.scheduledTaskId &&
+          !input.notification &&
+          !input.delegatedCompletion);
     const steeringPolicy = yield* mapDispatchError(input.command)(
       commandPolicy.decideSteeringExecution({
         commandId: input.command.commandId,
         threadId: input.command.threadId,
         providerInstanceId: targetRun.providerInstanceId,
         capabilities: session.providerSession.capabilities,
-        forceRestart: input.forceRestart || selectionMustApplyNow || attachmentsNeedRestart,
+        forceRestart:
+          input.forceRestart || manualPiSteer || selectionMustApplyNow || attachmentsNeedRestart,
       }),
     );
 
+    if (
+      input.command.type === "message.dispatch" &&
+      input.command.voiceIntent?.action === "steer" &&
+      (steeringPolicy !== "active_steering" ||
+        session.providerSession.capabilities.turns.activeSteeringInterruptsTools === true)
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: input.command.commandId,
+        commandType: input.command.type,
+        cause: "This provider cannot steer without interrupting tools.",
+      });
+    }
     if (steeringPolicy === "active_steering") {
       yield* refuseAboveDispatchModeLimit(
         input.command,
@@ -8281,12 +8356,29 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     );
     if (command.steerFollowUpOfRunId !== undefined) {
       const source = projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
+      const message = projection.messages.find(
+        (candidate) =>
+          candidate.id === command.messageId && candidate.runId === command.steerFollowUpOfRunId,
+      );
+      if (source && message?.currentRunOnly) {
+        const item = projection.turnItems.find(
+          (candidate) =>
+            candidate.type === "user_message" &&
+            candidate.messageId === message.id &&
+            candidate.runId === source.id,
+        );
+        if (item && item.status !== "cancelled") {
+          for (const event of undeliveredSteerEvents(source, item, message, yield* DateTime.now)) {
+            yield* emit(events, command)(event);
+          }
+          return;
+        }
+      }
       if (
         source === undefined ||
         command.dispatchMode.type !== "queue_after_active" ||
-        !projection.messages.some(
-          (message) => message.id === command.messageId && message.runId === source.id,
-        ) ||
+        !message ||
+        message.currentRunOnly ||
         projection.thread.archivedAt !== null ||
         projection.thread.deletedAt !== null ||
         (yield* stopReachedRun(command, command.threadId, source.id))
@@ -8619,6 +8711,26 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       (yield* goalDriverFor(command, modelSelection.instanceId)) === undefined
         ? null
         : parsedGoalCommand;
+    const voice = command.voiceIntent;
+    if (
+      voice &&
+      (isSlashCommand(command) ||
+        projection.thread.projectId !== voice.projectId ||
+        projection.thread.worktreePath !== voice.worktreePath ||
+        projection.thread.runtimeMode !== voice.runtimeMode ||
+        projection.thread.interactionMode !== voice.interactionMode ||
+        !modelSelectionsEqual(projection.thread.modelSelection, voice.modelSelection) ||
+        (voice.action === "work"
+          ? command.dispatchMode.type !== "start_immediately" || projection.runs.some(isActiveRun)
+          : command.dispatchMode.type !==
+            (voice.action === "steer" ? "steer_active" : "restart_active")))
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "Voice request no longer matches the current task.",
+      });
+    }
     // A goal command keeps the run it was sent at; the goal handling below queues it.
     let dispatchMode =
       goalCommand === null
@@ -8857,7 +8969,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             Effect.flatMap((adapter) => adapter.getCapabilities()),
             mapDispatchError(command),
           )).turns;
-        if (providerSwitchWaitsForTurn(turns)) {
+        if (
+          providerSwitchWaitsForTurn(turns) ||
+          (!manualSteer(command) &&
+            projection.providerThreads.some(
+              (thread) => thread.id === target.providerThreadId && thread.driver === "pi",
+            ))
+        ) {
           dispatchMode = { type: "queue_after_active" };
         }
       }
@@ -9042,6 +9160,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           dispatchMode = { type: "queue_after_active" };
         }
       }
+    }
+    // A delayed classification must never become a different order or wait behind a later turn.
+    if (
+      command.voiceIntent &&
+      (command.dispatchMode.type !== dispatchMode.type ||
+        (dispatchMode.type === "start_immediately" &&
+          projection.runs.some((run) => run.status === "queued")))
+    ) {
+      return yield* new OrchestratorDispatchError({
+        commandId: command.commandId,
+        commandType: command.type,
+        cause: "Voice request cannot be applied immediately.",
+      });
     }
     if (dispatchMode.type === "steer_active" || dispatchMode.type === "restart_active") {
       yield* ensureGoalCommandSupported(command, command, modelSelection.instanceId);
@@ -9319,7 +9450,12 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         activeAttemptId: attemptId,
         status: "queued",
         ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
-        ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
+        ...(steerWhenReadyRunId === undefined
+          ? {}
+          : {
+              steerWhenReadyRunId,
+              ...(manualSteer(command) && { manualSteerWhenReady: true as const }),
+            }),
         // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
         ...(worktreeMissingRun !== undefined ||
         steerFollowUpSource?.status === "cancelled" ||
@@ -13876,7 +14012,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         nodeId: queuedRootNode.id,
         providerInstanceId: queuedRun.providerInstanceId,
         occurredAt: now,
-        payload: { ...queuedRun, steerWhenReadyRunId: target.id },
+        payload: {
+          ...queuedRun,
+          steerWhenReadyRunId: target.id,
+          ...(command.manual && { manualSteerWhenReady: true as const }),
+        },
       });
       return;
     }
@@ -14247,7 +14387,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }) ||
         (yield* limitForbidsParkedSteer))
     ) {
-      const { steerWhenReadyRunId: _, ...queued } = updatedRun;
+      const { steerWhenReadyRunId: _, manualSteerWhenReady: _manual, ...queued } = updatedRun;
       updatedRun = queued;
     }
     if (updatedRun !== queuedRun) {
@@ -19717,6 +19857,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                 threadId,
                 queuedRunId: queued.id,
                 targetRunId: run.id,
+                ...(queued.manualSteerWhenReady && { manual: queued.manualSteerWhenReady }),
               }).pipe(
                 Effect.catchCause((cause) =>
                   Effect.logWarning("Failed to deliver a deferred steer", {

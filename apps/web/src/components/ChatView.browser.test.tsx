@@ -564,6 +564,11 @@ it("voice sends automatically once in full access, refuses stale permissions and
   using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     if (String(input instanceof Request ? input.url : input).includes("/api/voice/call"))
       return Response.json({ answer: "test-answer" });
+    if (String(input instanceof Request ? input.url : input).includes("/api/voice/request")) {
+      const body = await new Request(input, init).json();
+      expect(body.transcript).toBe("Count the lines please.");
+      return Response.json({ action: "work", text: "Count the lines.", target: 0 });
+    }
     return originalFetch(input, init);
   });
   using _answer = vi.spyOn(RTCPeerConnection.prototype, "setRemoteDescription").mockResolvedValue();
@@ -572,6 +577,8 @@ it("voice sends automatically once in full access, refuses stale permissions and
     await userEvent.click(phone);
     await vi.waitFor(() => expect(_answer).toHaveBeenCalled());
     const dc = channel.mock.results[0]!.value as RTCDataChannel;
+    Object.defineProperty(dc, "readyState", { value: "open", configurable: true });
+    const spoken = vi.spyOn(dc, "send").mockImplementation(() => {});
     const receive = (message: object) =>
       dc.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
     await expect.element(page.getByText("What did we decide?")).not.toBeInTheDocument();
@@ -595,10 +602,31 @@ it("voice sends automatically once in full access, refuses stale permissions and
     receive(handoff);
     const turn = {
       type: "turn.done",
-      turn: { role: "user", start_ms: 200, transcript: "Count the lines please." },
+      turn: { id: "turn", role: "user", start_ms: 200, transcript: "Count the lines please." },
     };
+    receive({ ...handoff, item: { ...handoff.item, id: "early-duplicate" } });
+    expect(dispatchedCommands().some((c) => c.type === "message.dispatch")).toBe(false);
     receive(turn);
     receive(turn);
+    receive({ ...handoff, item: { ...handoff.item, id: "late-duplicate" } });
+    receive({ ...handoff, item: { ...handoff.item, id: "empty", user_bidi_turn_id: "empty" } });
+    receive({
+      type: "turn.done",
+      turn: { id: "empty", role: "user", start_ms: 300, transcript: " " },
+    });
+    receive({ ...handoff, item: { ...handoff.item, id: "missing", user_bidi_turn_id: null } });
+    const replies = spoken.mock.calls
+      .map(([payload]) => JSON.parse(String(payload)))
+      .filter((message) => message.type === "delegation.context.append");
+    expect(replies.map((message) => message.delegation_item_id)).toEqual([
+      "early-duplicate",
+      "late-duplicate",
+      "empty",
+      "missing",
+    ]);
+    for (const reply of replies) {
+      expect(reply.content[0].text).toMatch(/^NOTICE:/);
+    }
     receive({
       type: "turn.done",
       turn: { role: "assistant", start_ms: 1800, transcript: "On it." },
@@ -617,7 +645,8 @@ it("voice sends automatically once in full access, refuses stale permissions and
     expect(tasks()[0]).toMatchObject({
       threadId: thread.id,
       text: "Count the lines.",
-      dispatchMode: { type: "queue_after_active" },
+      voiceIntent: { action: "work", runtimeMode: "full-access" },
+      dispatchMode: { type: "start_immediately" },
     });
     expect(tasks()[0]?.freshContext).not.toBe(true);
     receive({
@@ -634,6 +663,10 @@ it("voice sends automatically once in full access, refuses stale permissions and
         .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), "approval-required");
     });
     receive({ ...handoff, item: { ...handoff.item, id: "two", user_bidi_turn_id: "next" } });
+    receive({
+      type: "turn.done",
+      turn: { id: "next", role: "user", start_ms: 2700, transcript: "Try again." },
+    });
     await vi.waitFor(() =>
       expect(document.body.innerText).toContain(
         "Task not sent. Check the chat mode and permissions.",
@@ -646,6 +679,18 @@ it("voice sends automatically once in full access, refuses stale permissions and
         .getState()
         .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), null);
     });
+    receive({
+      type: "turn.done",
+      turn: { id: "status", role: "user", start_ms: 2900, transcript: "Und?" },
+    });
+    receive({
+      ...handoff,
+      item: { ...handoff.item, id: "status-request", user_bidi_turn_id: "status" },
+    });
+    await vi.waitFor(() =>
+      expect(spoken).toHaveBeenCalledWith(expect.stringContaining("status-request")),
+    );
+    expect(tasks()).toHaveLength(1);
     const saved = Promise.withResolvers<void>();
     const late: OrchestrationV2Command[] = [];
     using _delayed = answerRpc(
@@ -657,13 +702,14 @@ it("voice sends automatically once in full access, refuses stale permissions and
     );
     receive({
       type: "turn.done",
-      turn: { role: "user", start_ms: 3000, transcript: "Check again." },
+      turn: { id: "last", role: "user", start_ms: 3000, transcript: "Check again." },
     });
     receive({
       type: "delegation.created",
       item: {
         ...handoff.item,
         id: "last",
+        user_bidi_turn_id: "last",
         content: [{ type: "input_text", text: "Check again." }],
       },
     });
@@ -680,7 +726,7 @@ it("voice sends automatically once in full access, refuses stale permissions and
         [...dispatchedCommands(), ...late]
           .filter((c) => c.type === "thread.call-entry")
           .map((c) => c.voice.speaker),
-      ).toEqual(["user", "assistant", "user", "assistant", "user", "summary"]),
+      ).toEqual(["user", "assistant", "user", "assistant", "user", "user", "user", "summary"]),
     );
     expect(
       late.find((c) => c.type === "thread.call-entry" && c.voice.speaker === "summary"),

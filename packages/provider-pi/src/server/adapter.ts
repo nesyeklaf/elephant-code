@@ -1,5 +1,7 @@
 import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
+import { piHome } from "./usage.ts";
 import * as NodeUtil from "node:util";
 import { trackAgentProcess, AgentScope } from "@t3tools/shared/AgentScope";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
@@ -85,6 +87,7 @@ import {
 import {
   buildPiRpcLaunch,
   materializePiT3McpExtension,
+  piReadOnlyLaunchViolation,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
 import {
@@ -314,6 +317,8 @@ interface ActivePiTurn {
   readonly toolStartedAt: Map<string, DateTime.Utc>;
   readonly commandOutputBytes: Map<string, number>;
   interrupted: boolean;
+  steeringRestart?: boolean;
+  carriedSteers: readonly MessageId[];
   nativeAborted: boolean;
   sawAgentActivity: boolean;
   adoptedWake: boolean;
@@ -414,6 +419,10 @@ interface PiWake {
   readonly events: Array<PiRpcRecord>;
 }
 
+const decodePiPackages = Schema.decodeUnknownOption(
+  Schema.fromJsonString(Schema.Struct({ packages: Schema.Array(Schema.Unknown) })),
+);
+
 export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAdapterOptions) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const agentScope = yield* AgentScope;
@@ -448,8 +457,15 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       const scope = yield* Effect.scope;
       const cwd = input.runtimePolicy.cwd ?? host.paths.cwd;
       const mcpSession = yield* mcpSessions.read(input.threadId);
-      const backgroundCompactionEnabled = input.backgroundCompaction ?? Effect.succeed(false);
-      const promptSuggestionsEnabled = input.promptSuggestions ?? Effect.succeed(false);
+      // The process is launched once with its tools; a later turn cannot widen them.
+      const readOnlyResearch = input.runtimePolicy.readOnlyResearch;
+      // Compaction hand-off and suggestion copies need T3's extension or user extensions.
+      const backgroundCompactionEnabled = readOnlyResearch
+        ? Effect.succeed(false)
+        : (input.backgroundCompaction ?? Effect.succeed(false));
+      const promptSuggestionsEnabled = readOnlyResearch
+        ? Effect.succeed(false)
+        : (input.promptSuggestions ?? Effect.succeed(false));
       const provideCacheFs = <A, E>(effect: Effect.Effect<A, E, FileSystem.FileSystem>) =>
         effect.pipe(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -463,12 +479,61 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           ),
         );
       // Always inject the permission hook even without MCP credentials; otherwise Supervised becomes unrestricted.
-      const extensionPath = yield* provideCacheFs(
-        materializePiT3McpExtension(host.paths.providerStatusCacheDir),
-      );
+      const extensionPath = readOnlyResearch
+        ? undefined
+        : yield* provideCacheFs(materializePiT3McpExtension(host.paths.providerStatusCacheDir));
       const resolvedLaunchArgs = resolvePiLaunchArgs(options.settings.launchArgs);
       if (!resolvedLaunchArgs.ok) {
         return yield* protocolError(resolvedLaunchArgs.message);
+      }
+      let researchTools: "files" | { webSearchExtension: string } | undefined;
+      if (readOnlyResearch === "research") researchTools = "files";
+      if (readOnlyResearch === "web") {
+        // Never resolve an extension or a package configuration relative to the project.
+        const home = piHome(
+          options.environment,
+          yield* HostProcess.HomeDirectory,
+          yield* HostProcess.Platform,
+        );
+        const dir = options.environment.PI_CODING_AGENT_DIR;
+        const agentDir = dir ? expandHomePath(dir, home) : path.join(home, ".pi", "agent");
+        if (!path.isAbsolute(agentDir))
+          return yield* protocolError("Pi needs an absolute agent directory for web search");
+        const settings = yield* fileSystem
+          .readFileString(path.join(agentDir, "settings.json"))
+          .pipe(Effect.orElseSucceed(() => ""));
+        const installed = Option.getOrUndefined(decodePiPackages(settings))?.packages.includes(
+          "npm:pi-web-search",
+        );
+        const entry = path.join(
+          agentDir,
+          "npm",
+          "node_modules",
+          "pi-web-search",
+          "src",
+          "index.ts",
+        );
+        if (
+          !installed ||
+          resolvedLaunchArgs.args.some((arg) =>
+            [
+              "--no-extensions",
+              "-ne",
+              "--no-tools",
+              "-nt",
+              "--exclude-tools",
+              "-xt",
+              "--tools",
+              "-t",
+            ].includes(arg),
+          ) ||
+          !(yield* fileSystem.exists(entry).pipe(Effect.orElseSucceed(() => false)))
+        ) {
+          return yield* protocolError(
+            "Web research requires the enabled global npm:pi-web-search package in Pi",
+          );
+        }
+        researchTools = { webSearchExtension: entry };
       }
       // A relative --session-dir yields a cwd-relative sessionFile; a moved thread must still find it.
       const stateSessionFile = (stateData: unknown) => {
@@ -507,6 +572,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             extensionPath,
             sessionPath,
             runtimeMode: input.runtimePolicy.runtimeMode,
+            readOnlyResearch: researchTools,
           });
           const scopedLaunch = yield* agentScope.wrap({
             command: options.settings.binaryPath || "pi",
@@ -532,6 +598,13 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                 ? trackAgentProcess(agentScope, connectionScope, pid, "pi", input.threadId)
                 : agentScope.hold(scopeUnit, pid),
           });
+          if (readOnlyResearch) {
+            // An older Pi may ignore a flag; refuse the session instead of running with more tools.
+            const violation = piReadOnlyLaunchViolation(
+              yield* connection.request({ type: "get_commands" }, PI_SESSION_TIMEOUT_MS),
+            );
+            if (violation !== undefined) return yield* protocolError(violation);
+          }
           // Its tools carry T3CODE_THREAD_ID, so port discovery must scan while Pi runs.
           const trackAgent = host.trackAgent;
           if (trackAgent !== undefined) {
@@ -2244,6 +2317,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         yield* cancelPendingPrompts(completedAt);
         // Stop or process exit drops Pi's queue, so an unread steer was lost; otherwise Pi read it before settling.
         for (const messageId of turn.unreadSteers.splice(0)) {
+          if (turn.steeringRestart && interrupted && !closed) continue;
           yield* emitSteerStatus(
             turn,
             messageId,
@@ -2536,6 +2610,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             if (turn !== null && role === "assistant") {
               turn.sawAgentActivity = true;
               turn.messageOrdinal += 1;
+            }
+            if (role === "user" && turn !== null && turn.carriedSteers.length) {
+              for (const id of turn.carriedSteers)
+                yield* emitSteerStatus(turn, id, "completed", true);
+              turn.carriedSteers = [];
+              return;
             }
             const readSteer = role === "user" ? turn?.unreadSteers.shift() : undefined;
             if (turn !== null && readSteer !== undefined) {
@@ -4038,7 +4118,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           requestedTier === undefined || requestedTier === PI_STANDARD_SERVICE_TIER
             ? null
             : requestedTier;
-        if (serviceTier !== null || serviceTierMayBeSet) {
+        // The service tier command lives in T3's extension, which a read-only launch omits.
+        if (!readOnlyResearch && (serviceTier !== null || serviceTierMayBeSet)) {
           serviceTierMayBeSet = true;
           const result = yield* request({
             type: "prompt",
@@ -4113,6 +4194,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       const runtime: ProviderAdapter.ProviderAdapterSessionRuntime = {
         reloadResources: Effect.gen(function* () {
           if (
+            readOnlyResearch ||
             closed ||
             stopRequested ||
             !threadState ||
@@ -4229,6 +4311,13 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           function* (turnInput) {
             if (turnInput.runtimePolicy.interactionMode === "plan")
               return yield* protocolError("Pi does not support dedicated Plan mode");
+            if (
+              turnInput.runtimePolicy.readOnlyResearch !== undefined &&
+              turnInput.runtimePolicy.readOnlyResearch !== readOnlyResearch
+            )
+              return yield* protocolError(
+                "Pi session was not launched read-only, so it cannot run a read-only research turn",
+              );
             if (registrationInProgress)
               return yield* protocolError("Cannot start a Pi turn during registration");
             if (rollbackBarrier !== null)
@@ -4329,6 +4418,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               failure: null,
               rejectedPromptFailure: null,
               unreadSteers: [],
+              carriedSteers: turnInput.message.carriedSteerMessageIds ?? [],
             };
             // Lock only install/send/start events; correlated setup must leave the pump free for dialogs.
             while (true) {
@@ -4434,6 +4524,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               ),
             ),
         ),
+        supportsRestartSteerReceipts: () => true,
         steerTurn: Effect.fn("PiAdapter.steerTurn")(
           function* (steerInput: ProviderAdapter.ProviderAdapterSteerInput) {
             const turn = threadState?.activeTurn ?? null;
@@ -4504,6 +4595,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
               return yield* protocolError(`Pi turn ${interruptInput.providerTurnId} is not active`);
             }
             turn.interrupted = true;
+            turn.steeringRestart = interruptInput.steeringRestart === true;
             if (
               interruptInput.requestRuntimeRestart === true ||
               turn.settleWhenIdle ||
@@ -4539,7 +4631,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             }
             yield* clearNativeQueue(turn);
             yield* request({ type: "abort" }).pipe(
-              Effect.tapError(() => Effect.sync(() => (turn.interrupted = false))),
+              Effect.tapError(() =>
+                Effect.sync(() => {
+                  turn.interrupted = false;
+                  turn.steeringRestart = false;
+                }),
+              ),
             );
           },
           (effect, interruptInput) =>

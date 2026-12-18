@@ -792,6 +792,76 @@ export const visitThread = Effect.fn("EnvironmentCommands.visitThread")(function
   });
 });
 
+export type VoiceOrder = ThreadCommandInput & {
+  readonly text: string;
+  readonly messageId: MessageId;
+  readonly projectId: ProjectId;
+  readonly modelSelection: ModelSelection;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+  readonly worktreePath: string | null;
+} & (
+    | { readonly action: "work" }
+    | { readonly action: "steer" | "restart"; readonly runId: RunId }
+    | {
+        readonly action: "research" | "web" | "delegate";
+        readonly childThreadId: ThreadId;
+      }
+  );
+
+export const sendVoiceOrder = Effect.fn("EnvironmentCommands.sendVoiceOrder")(function* (
+  input: VoiceOrder,
+) {
+  const commandId = yield* allocateCommandId(input);
+  const message = { text: input.text, messageId: input.messageId, attachments: [] };
+  if ("childThreadId" in input) {
+    return yield* resendAfterSocketLoss(
+      request(ORCHESTRATION_V2_WS_METHODS.launchThread, {
+        commandId,
+        creationSource: "web",
+        threadId: input.childThreadId,
+        title: input.text.slice(0, 100).trim(),
+        projectId: input.projectId,
+        modelSelection: input.modelSelection,
+        runtimeMode: input.runtimeMode,
+        interactionMode: input.interactionMode,
+        workspaceStrategy: {
+          type: "voice_task",
+          parentWorktreePath: input.worktreePath,
+          kind: input.action,
+          parentThreadId: input.threadId,
+        },
+        initialMessage: message,
+      }),
+    ).pipe(Effect.asVoid);
+  }
+  return yield* resendAfterSocketLoss(
+    dispatch({
+      type: "message.dispatch",
+      commandId,
+      threadId: input.threadId,
+      ...message,
+      createdBy: "user",
+      creationSource: "web",
+      voiceIntent: {
+        action: input.action,
+        projectId: input.projectId,
+        modelSelection: input.modelSelection,
+        runtimeMode: input.runtimeMode,
+        interactionMode: input.interactionMode,
+        worktreePath: input.worktreePath,
+      },
+      dispatchMode:
+        input.action === "work"
+          ? { type: "start_immediately" }
+          : {
+              type: input.action === "restart" ? "restart_active" : "steer_active",
+              targetRunId: input.runId,
+            },
+    }),
+  ).pipe(Effect.asVoid);
+});
+
 export const recordCallEntry = Effect.fn("EnvironmentCommands.recordCallEntry")(function* (
   input: ThreadCommandInput &
     Pick<Extract<OrchestrationV2Command, { type: "thread.call-entry" }>, "voice" | "text">,
@@ -1328,6 +1398,7 @@ export const promoteQueuedRun = Effect.fn("EnvironmentCommands.promoteQueuedRun"
   return yield* resendAfterSocketLoss(
     dispatch({
       type: "queued-message.promote-to-steer",
+      manual: true,
       commandId: yield* allocateCommandId(input),
       threadId: input.threadId,
       queuedRunId: input.queuedRunId,

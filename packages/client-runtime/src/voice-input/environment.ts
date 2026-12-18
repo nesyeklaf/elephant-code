@@ -1,4 +1,8 @@
-import type { SpeechSynthesisProvider, SpeechSynthesisRequest } from "@t3tools/contracts";
+import type {
+  ModelSelection,
+  SpeechSynthesisProvider,
+  SpeechSynthesisRequest,
+} from "@t3tools/contracts";
 import {
   encodeSpeechPcmRequest,
   speechPcm16ToFloat32,
@@ -381,6 +385,37 @@ export const postProcessEnvironmentTranscript = (
     timeoutMs: INFERENCE_OR_DOWNLOAD_TIMEOUT_MS,
     run: ({ client, headers }) =>
       client.postProcess({ headers, payload: { transcript, draft, options } }),
+  });
+
+/**
+ * Classifies one final spoken request with the chat's own model on `prepared`. The transcript and
+ * context leave this device for that provider; the context is data for picking a target, never
+ * an authorization. The result's `target` is 0 for the main agent, a number named in the
+ * context, or -1 when unclear. Rejects text beyond `VOICE_REQUEST_MAX_*_CHARS`.
+ */
+export const classifyVoiceRequest = (
+  prepared: PreparedConnection,
+  input: {
+    readonly transcript: string;
+    readonly context: string;
+    readonly modelSelection: ModelSelection;
+  },
+) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    timeoutMs: 60_000,
+    path: (urls) => urls.classifyRequest(),
+    run: ({ client, headers }) =>
+      client.classifyRequest({
+        headers,
+        payload: {
+          transcript: input.transcript,
+          context: input.context,
+          modelSelection: input.modelSelection,
+        },
+      }),
   });
 
 export const updateEnvironmentSpeechAcceleration = (

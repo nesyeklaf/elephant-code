@@ -35,6 +35,7 @@ export interface Request<S extends Schema.Top> {
   readonly prompt: string;
   readonly outputSchema: S;
   readonly modelSelection: ModelSelection;
+  readonly purpose?: "voice-request";
   readonly attachments?: ReadonlyArray<ChatAttachment> | undefined;
   /** Bounds the model's answer; a runner that times it itself excludes its provider's startup. */
   readonly responseTimeout?: `${number} ${Duration.Unit}` | undefined;
@@ -223,10 +224,13 @@ export function fromRunner(
     Effect.fn(`${name}.generateTranscriptionPostProcessing`)(function* (input) {
       return yield* run({
         operation: "generateTranscriptionPostProcessing",
+        ...(input.purpose === "voice-request" && { purpose: input.purpose }),
         cwd: input.cwd,
         prompt: options?.enforcesOutputSchema
           ? input.prompt
-          : `${input.prompt}\n\n${TRANSCRIPTION_JSON_REPLY_INSTRUCTION}`,
+          : input.purpose === "voice-request"
+            ? `${input.prompt}\n\nReturn only a JSON object with the classification as a single string in the "transcription" field.`
+            : `${input.prompt}\n\n${TRANSCRIPTION_JSON_REPLY_INSTRUCTION}`,
         outputSchema: TranscriptionPostProcessingOutput,
         modelSelection: input.modelSelection,
       });

@@ -109,6 +109,7 @@ interface SendOptions {
   readonly senderThreadId?: ThreadId;
   readonly linkedSender?: OrchestrationV2LinkedSender;
   readonly deliveryIntent?: "auto" | "steer" | "restart";
+  readonly voiceSteer?: boolean;
   readonly freshContext?: boolean;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly notification?: OrchestrationV2Notification;
@@ -135,6 +136,16 @@ const dispatchMessage = (
   ...(options.senderThreadId === undefined ? {} : { senderThreadId: options.senderThreadId }),
   ...(options.linkedSender === undefined ? {} : { linkedSender: options.linkedSender }),
   ...(options.deliveryIntent === undefined ? {} : { deliveryIntent: options.deliveryIntent }),
+  ...(options.voiceSteer && {
+    voiceIntent: {
+      action: "steer" as const,
+      projectId: ctx.defaultProjectId,
+      modelSelection: ctx.defaultModel,
+      runtimeMode: "full-access" as const,
+      interactionMode: "default" as const,
+      worktreePath: null,
+    },
+  }),
   ...(options.freshContext === undefined ? {} : { freshContext: options.freshContext }),
   ...(options.scheduledTaskId === undefined ? {} : { scheduledTaskId: options.scheduledTaskId }),
   ...(options.notification === undefined ? {} : { notification: options.notification }),
@@ -333,7 +344,7 @@ export const Thread = {
   promoteQueued: (
     threadId: ThreadId,
     indexOrRunId: number | RunId = 0,
-    options: { readonly unattended?: boolean } = {},
+    options: { readonly unattended?: boolean; readonly manual?: true } = {},
   ): CommandBuilder => ({
     _tag: "CommandBuilder",
     label: `queued-message.promote-to-steer (${String(indexOrRunId)})`,
@@ -355,6 +366,7 @@ export const Thread = {
         queuedRunId: queued,
         targetRunId,
         ...(options.unattended === undefined ? {} : { unattended: options.unattended }),
+        ...(options.manual && { manual: options.manual }),
       };
     }),
   }),

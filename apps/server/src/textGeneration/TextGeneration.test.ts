@@ -215,6 +215,18 @@ it.effect.each(PREFLIGHT_PRIMARY_STATES)("text generation preflight: %s", (prima
         ).pipe(Layer.provideMerge(settingsLayer)),
       ),
     );
+    if (primaryState === "exhausted") {
+      const classified = yield* service
+        .generateTranscriptionPostProcessing({
+          purpose: "voice-request",
+          prompt: "private utterance",
+          cwd: "/tmp",
+          modelSelection: selection,
+        })
+        .pipe(Effect.exit);
+      expect(Exit.isFailure(classified)).toBe(true);
+      expect(calls).toEqual([]);
+    }
     const generated = yield* service
       .generateThreadTitle({
         cwd: "/tmp",

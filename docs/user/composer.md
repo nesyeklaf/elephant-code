@@ -151,25 +151,38 @@ On mobile, **Background playback** allows speech to continue while the app is in
 
 ## Call Astra
 
-In an existing web or desktop chat, choose **Call Astra** beside the microphone. Calls use
-your ChatGPT sign-in in Codex, regardless of which agent runs the chat. ChatGPT receives
-live audio. To read results aloud during a call, Astra also sends ChatGPT up to 4,000
-characters of the agent's final reply to each voice task. This can include file contents.
-Calls do not use a dictation provider or fall back to an API key.
+In an existing web or desktop chat, choose **Call Astra** beside the microphone.
+**With full access, a spoken request can change files or run commands without another click.**
+Your chat's normal approval rules still apply.
 
-The **Astra** tab opens on the right. The chat saves the text of both sides of the call,
-not the audio. Reopen the tab from the right panel to read earlier calls. The agent gets
-recent conversation as context with your next request.
+Calls use your ChatGPT sign-in in Codex, regardless of which agent runs the chat.
+ChatGPT receives live audio, recent messages and call summaries, the working directory,
+configured connection names, task and tool status, and excerpts of results. These can
+include file contents. The chat model receives spoken requests and task context to decide
+what to do. Calls don't use a dictation provider or fall back to an API key.
 
-Astra sends project questions and requests straight to the agent in this chat. The agent
-can use its usual tools and delegate work while you keep talking. You can follow the work
-in the main chat. If the agent is busy, the next request waits in the queue. The chat's
-normal permissions still apply. **With full access, a spoken request can change files or
-run commands without another click.**
+The **Astra** tab shows the conversation and tasks. Ask "How far along are you?" to
+check progress without sending the main agent a message. On Pi, ask Astra to look
+something up or review the code while the main agent keeps working. Research uses
+the current files with a limited set of read tools. This limits writes, not which
+folders Pi can read. Ask explicitly to search the web to use a separate agent without
+file tools or project context files. It requires the global `npm:pi-web-search` package
+enabled in Pi. Queries go to the search provider configured there.
 
-Hanging up stops the microphone and leaves submitted work running.
-If you hang up before a task is sent, the summary marks it **Not sent**. If you move a queued
-request into a running turn, check the main chat for the combined result.
+Ask for implementation in parallel
+to start an independent agent in a separate Git checkout. It starts at the last commit
+and doesn't see uncommitted changes. Review its changes before bringing them back.
+
+Open a task to see its tools, answer questions or give instructions. You can stop a single
+task or ask Astra to stop all active tasks for this chat. A correction like "No, use JSON
+instead" interrupts the current Pi step. It doesn't undo changes already made.
+Astra won't silently queue a request that can't run immediately. If an agent finishes
+before it confirms a spoken addition, check the chat before repeating it.
+
+Hanging up stops the microphone. Submitted work continues. The chat saves the transcript,
+not the audio. Reopen **Astra** to read earlier calls and find tasks. If a request hadn't
+been sent yet, the summary marks it **Not sent**. If delivery was uncertain, check the
+task before repeating your request.
 
 ## Voice input
 

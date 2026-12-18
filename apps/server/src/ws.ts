@@ -3776,6 +3776,9 @@ const layerWsRpc = (
                         workspaceStrategy,
                       });
                       return yield* ThreadMessageIntake.launchThread({
+                        ...(input.workspaceStrategy.type === "voice_task"
+                          ? { voiceTask: input.workspaceStrategy }
+                          : {}),
                         ...(projectCheckStartedAt && { projectCheckStartedAt }),
                         commandId: input.commandId,
                         ...(input.threadId === undefined ? {} : { threadId: input.threadId }),

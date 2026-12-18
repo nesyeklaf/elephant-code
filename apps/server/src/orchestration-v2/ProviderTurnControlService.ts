@@ -371,6 +371,7 @@ export const layer: Layer.Layer<
           yield* loaded.session.value.interruptTurn({
             providerThread: loaded.providerThread,
             providerTurnId: loaded.providerTurn.id,
+            steeringRestart: true,
           });
 
           const settled = yield* awaitSettled(input.threadId, {

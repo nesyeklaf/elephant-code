@@ -43,7 +43,11 @@ export const makePiTextGeneration = Effect.fn("makePiTextGeneration")(function* 
   const runPiJson: TextGenerationOperations.Runner = Effect.fn("PiTextGeneration.runPiJson")(
     function* (request) {
       const { operation, cwd, prompt, modelSelection } = request;
-      const thinking = getModelSelectionStringOptionValue(modelSelection, "thinking");
+      // Do not wait for the user's full reasoning budget on a live speech classification.
+      const voiceRequest = request.purpose === "voice-request";
+      const thinking = voiceRequest
+        ? "minimal"
+        : getModelSelectionStringOptionValue(modelSelection, "thinking");
       if (thinking !== undefined && isPiThinkingLevel(thinking)) {
         const output = yield* runPiVersionCommand(piSettings, environment, cwd).pipe(
           Effect.timeoutOption(4_000),

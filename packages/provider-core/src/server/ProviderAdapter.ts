@@ -64,6 +64,7 @@ export const ProviderAdapterRuntimeWorkspace = Schema.Struct({
 export type ProviderAdapterRuntimeWorkspace = typeof ProviderAdapterRuntimeWorkspace.Type;
 
 export const ProviderAdapterRuntimePolicy = Schema.Struct({
+  readOnlyResearch: Schema.optional(Schema.Literals(["research", "web"])),
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   cwd: Schema.NullOr(Schema.String),
@@ -675,6 +676,8 @@ export interface ProviderAdapterInterruptInput {
   readonly providerThread: OrchestrationV2ProviderThread;
   readonly providerTurnId: ProviderTurnId;
   readonly requestRuntimeRestart?: boolean;
+  /** A replacement prompt follows on this run. Keep unread steers pending for it. */
+  readonly steeringRestart?: boolean;
 }
 
 export interface ProviderAdapterRuntimeRequestResponseInput {

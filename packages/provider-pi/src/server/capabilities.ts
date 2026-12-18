@@ -26,7 +26,7 @@ export const PiProviderCapabilities = {
     supportsInterrupt: true,
     supportsNativeResume: false,
     supportsActiveSteering: true,
-    supportsSteeringByInterruptRestart: false,
+    supportsSteeringByInterruptRestart: true,
     supportsQueuedMessages: true,
     terminalStatusQuality: "strong",
   },

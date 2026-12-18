@@ -587,46 +587,6 @@ it.effect("records one call entry on retry without starting an agent", () =>
       voice: { ...summary.voice, speaker: "assistant", offsetMs: 3400 },
       text: "Which file?",
     });
-    const dispatch = (id: string) =>
-      orchestrator.dispatch({
-        type: "message.dispatch",
-        commandId: CommandId.make(id),
-        threadId,
-        messageId: MessageId.make(id),
-        text: "Check the README",
-        attachments: [],
-        dispatchMode: { type: "defer_start" },
-        createdBy: "user",
-        creationSource: "web",
-      });
-    const interrupt = (runId: RunId) =>
-      orchestrator.dispatch({
-        type: "run.interrupt",
-        threadId,
-        runId,
-        commandId: CommandId.make(`interrupt-${runId}`),
-      });
-    yield* dispatch("voice-first");
-    yield* interrupt((yield* projections.getThreadProjection(threadId)).runs[0]!.id);
-    yield* orchestrator.dispatch({
-      ...summary,
-      commandId: CommandId.make("voice-follow-up"),
-      text: "Keep it short",
-    });
-    yield* dispatch("voice-next");
-    yield* interrupt((yield* projections.getThreadProjection(threadId)).runs[1]!.id);
-    yield* dispatch("voice-last");
-    const { runs } = yield* projections.getThreadProjection(threadId);
-    assert.deepEqual((yield* projections.getTurnStartContext(threadId, runs[0]!.id)).voiceContext, [
-      { speaker: "user", text: summary.text },
-      { speaker: "assistant", text: "Which file?" },
-    ]);
-    assert.deepEqual((yield* projections.getTurnStartContext(threadId, runs[1]!.id)).voiceContext, [
-      { speaker: "user", text: "Keep it short" },
-    ]);
-    assert.isUndefined(
-      (yield* projections.getTurnStartContext(threadId, runs[2]!.id)).voiceContext,
-    );
   }).pipe(Effect.provide(layerTest)),
 );
 

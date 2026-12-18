@@ -1,5 +1,8 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProviderInstanceId, ProviderSessionId, ThreadId } from "@t3tools/contracts";
+import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as Schema from "effect/Schema";
+import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
 
 import {
   T3_MCP_BEARER_ENV,
@@ -17,10 +20,13 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   buildPiRpcLaunch,
   materializePiT3McpExtension,
+  piReadOnlyLaunchViolation,
   resolvePiLaunchArgs,
 } from "./mcpInjection.ts";
+import { PI_INSTANCE_ID, makeFakePi, makeFakePiAdapter } from "./fakePi.testkit.ts";
 import { PI_T3_MCP_EXTENSION_SOURCE } from "./mcpExtensionSource.ts";
 const threadId = ThreadId.make("thread-pi-t3-mcp");
+const isProtocolError = Schema.is(ProviderAdapter.ProviderAdapterProtocolError);
 
 const mcpSession = {
   environmentId: EnvironmentId.make("environment-pi-t3-mcp"),
@@ -155,6 +161,174 @@ describe("pi T3 MCP injection", () => {
     assert.deepInclude(resolvePiLaunchArgs("prompt pi immediately"), { ok: false });
     assert.deepInclude(resolvePiLaunchArgs("--plan @instructions.md"), { ok: false });
   });
+});
+
+const readOnlyTail = [
+  "--no-extensions",
+  "--no-mcp",
+  "--no-skills",
+  "--no-prompt-templates",
+  "--no-approve",
+  "--tools",
+  "read,grep,find,ls",
+  "--exclude-tools",
+  "bash,powershell,edit,write,codemode,tool_search,mcp__*,list_mcp_resources,list_mcp_resource_templates,read_mcp_resource",
+];
+
+describe("read-only research launch", () => {
+  it("limits Pi to built-in read tools and drops every user-added resource", () => {
+    const resolved = resolvePiLaunchArgs(
+      "--extension=/home/user/ext.ts -e ./other.ts --tools=bash,write -xt read --no-tools --skill ./skill --prompt-template=./tpl --approve -a --provider anthropic --model claude-sonnet",
+    );
+    assert.isTrue(resolved.ok);
+    if (!resolved.ok) return;
+    const launch = buildPiRpcLaunch({
+      launchArgs: resolved.args,
+      environment: { PATH: "/usr/bin", [T3_MCP_URL_ENV]: "http://stale/mcp" },
+      mcpSession,
+      extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
+      runtimeMode: "full-access",
+      readOnlyResearch: "files",
+    });
+    assert.deepEqual(launch.args, [
+      "--mode",
+      "rpc",
+      "--provider",
+      "anthropic",
+      "--model",
+      "claude-sonnet",
+      ...readOnlyTail,
+    ]);
+    assert.isUndefined(launch.env[T3_MCP_URL_ENV]);
+    assert.isUndefined(launch.env[T3_MCP_BEARER_ENV]);
+    assert.isUndefined(launch.env[T3_PI_MCP_EXTENSION_PATH_ENV]);
+    assert.isUndefined(launch.env[T3_PI_RUNTIME_MODE_ENV]);
+  });
+
+  it("separates web search from local tools, context files and discovered extensions", () => {
+    const launch = buildPiRpcLaunch({
+      launchArgs: ["--extension", "./untrusted.ts", "--tools", "read,write"],
+      environment: {},
+      mcpSession,
+      extensionPath: undefined,
+      readOnlyResearch: { webSearchExtension: "/home/user/pi-web-search/src/index.ts" },
+    });
+    assert.deepEqual(launch.args.slice(2), [
+      "--no-extensions",
+      "--no-mcp",
+      "--no-skills",
+      "--no-prompt-templates",
+      "--no-approve",
+      "--no-context-files",
+      "--extension",
+      "/home/user/pi-web-search/src/index.ts",
+      "--tools",
+      "web_search",
+      "--exclude-tools",
+      "read,grep,find,ls,url_context," + readOnlyTail.at(-1),
+    ]);
+    assert.isUndefined(launch.env[T3_MCP_BEARER_ENV]);
+  });
+
+  it("keeps the full launch when the flag is off", () => {
+    const launch = buildPiRpcLaunch({
+      launchArgs: [],
+      environment: {},
+      mcpSession: undefined,
+      extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
+    });
+    assert.deepEqual(launch.args, [
+      "--mode",
+      "rpc",
+      "--extension",
+      "/tmp/cache/pi-t3-mcp-extension.ts",
+    ]);
+  });
+
+  it("flags a Pi that still reports extension, skill or prompt commands", () => {
+    assert.isUndefined(piReadOnlyLaunchViolation({ commands: [] }));
+    assert.isString(piReadOnlyLaunchViolation(undefined));
+    assert.isString(piReadOnlyLaunchViolation({}));
+    for (const source of ["extension", "skill", "prompt"]) {
+      assert.isString(piReadOnlyLaunchViolation({ commands: [{ name: "x", source }] }));
+    }
+  });
+});
+
+describe("read-only research session", () => {
+  const layerTest = AdapterHarness.testLayer();
+  const policy = { runtimeMode: "full-access", interactionMode: "default", cwd: null } as const;
+  const selection = { instanceId: PI_INSTANCE_ID, model: "default" };
+  const withCommands = (commands: ReadonlyArray<unknown>) => ({
+    override: (request: Record<string, unknown>, response: Record<string, unknown>) =>
+      Effect.succeed(
+        request["type"] === "get_commands" ? { ...response, data: { commands } } : response,
+      ),
+  });
+  const open = Effect.fn("PiReadOnlyTest.open")(function* (
+    fake: Effect.Success<ReturnType<typeof makeFakePi>>,
+    readOnlyResearch: boolean,
+  ) {
+    const adapter = yield* makeFakePiAdapter(fake);
+    return yield* AdapterHarness.open(adapter, {
+      threadId: ThreadId.make("thread-pi-read-only"),
+      providerSessionId: ProviderSessionId.make("provider-session-pi-read-only"),
+      modelSelection: selection,
+      runtimePolicy: {
+        ...policy,
+        ...(readOnlyResearch ? { readOnlyResearch: "research" as const } : {}),
+      },
+      promptSuggestions: Effect.succeed(true),
+      backgroundCompaction: Effect.succeed(true),
+    });
+  });
+
+  it.effect("launches with built-in read tools only and sends no T3 extension commands", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi({ autoCompletePrompt: true, ...withCommands([]) });
+      const harness = yield* open(fake, true);
+      const thread = yield* harness.ensureThread();
+      const args = fake.lastSpawn().args;
+      assert.deepEqual(args.slice(-readOnlyTail.length), readOnlyTail);
+      assert.notInclude(args, "--extension");
+      const { terminal } = yield* thread.turn("Look around", {
+        modelSelection: {
+          ...selection,
+          options: [{ id: "serviceTier", value: "priority" }],
+        },
+      });
+      assert.equal(terminal.status, "completed");
+      const prompts = fake.requestsOf("prompt").map((request) => String(request["message"]));
+      assert.deepEqual(prompts, ["Look around"]);
+      assert.lengthOf(fake.requestsOf("bash"), 0);
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
+  it.effect("refuses a Pi that still loads an extension command", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi(withCommands([{ name: "todos", source: "extension" }]));
+      const failure = yield* open(fake, true).pipe(Effect.flip);
+      assert.isTrue(isProtocolError(failure.cause));
+      assert.include(String((failure.cause as { detail?: unknown }).detail), "extension command");
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
+
+  it.effect("rejects a read-only turn on a session that was not launched read-only", () =>
+    Effect.gen(function* () {
+      const fake = yield* makeFakePi({ autoCompletePrompt: true });
+      const harness = yield* open(fake, false);
+      const thread = yield* harness.ensureThread();
+      const failure = yield* thread
+        .startTurn("Research", { runtimePolicy: { readOnlyResearch: "research" } })
+        .pipe(Effect.flip);
+      assert.isTrue(isProtocolError(failure.cause));
+      assert.include(
+        String((failure.cause as { detail?: unknown }).detail),
+        "not launched read-only",
+      );
+      assert.lengthOf(fake.requestsOf("prompt"), 0);
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
+  );
 });
 
 describe("materializePiT3McpExtension", () => {

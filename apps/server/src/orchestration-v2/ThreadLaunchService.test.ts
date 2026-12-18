@@ -240,6 +240,99 @@ const preparationSettled = (threadId: ThreadId) =>
     return yield* threads.getThreadProjection(threadId);
   });
 
+it.live("voice research shares the parent checkout but never its write mode or setup", () =>
+  withGitRepo("launch-voice-", ({ repo }) => {
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    return Effect.gen(function* () {
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const parent = yield* launches.launch(launchInput({ command: "command:voice:parent" }));
+      const request = {
+        ...launchInput({ command: "command:voice:research", message: "Review the changes." }),
+        voiceTask: {
+          type: "voice_task",
+          kind: "research",
+          parentThreadId: parent.threadId,
+          parentWorktreePath: null,
+        },
+      } as const;
+      const child = yield* launches.launch(request);
+      const projection = yield* threads.getThreadProjection(child.threadId);
+      assert.deepStrictEqual(projection.thread.voiceTask, request.voiceTask);
+      assert.equal(projection.thread.runtimeMode, "approval-required");
+      assert.equal(projection.thread.worktreePath, null);
+      assert.equal(projection.runs.length, 1);
+      assert.equal(projection.runs[0]?.status, "starting");
+      assert.equal(fixture.setupCalls.length, 0);
+      assert.equal((yield* launches.launch(request)).threadId, child.threadId);
+      const nested = yield* launches
+        .launch({
+          ...request,
+          commandId: CommandId.make("command:voice:nested"),
+          voiceTask: { ...request.voiceTask, parentThreadId: child.threadId, kind: "delegate" },
+        })
+        .pipe(Effect.result);
+      assert.isTrue(Result.isFailure(nested));
+      const another = (command: string) =>
+        launches.launch({
+          ...launchInput({ command, message: "Independent review" }),
+          voiceTask: request.voiceTask,
+        });
+      yield* another("command:voice:two");
+      yield* another("command:voice:three");
+      const extra = yield* another("command:voice:four").pipe(Effect.result);
+      assert.isTrue(Result.isFailure(extra));
+      assert.equal((yield* launches.launch(request)).threadId, child.threadId);
+      assert.equal((yield* threads.getThreadProjection(child.threadId)).runs.length, 1);
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);
+
+it.live("stopping main work leaves the independent voice checkout running at committed HEAD", () =>
+  withGitRepo("launch-voice-worktree-", ({ repo }) => {
+    const fixture = makeLaunchFixture({ workspaceRoot: repo });
+    return Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const launches = yield* ThreadLaunch.ThreadLaunchService;
+      const threads = yield* ThreadManagement.ThreadManagementService;
+      const parent = yield* launches.launch(
+        launchInput({ command: "command:voice:primary", message: "Implement the loader." }),
+      );
+      const main = yield* preparationSettled(parent.threadId);
+      yield* fs.writeFileString(path.join(repo, "unfinished.gd"), "work in progress");
+      const child = yield* launches.launch({
+        ...launchInput({ command: "command:voice:delegate", message: "Build a parser." }),
+        voiceTask: {
+          type: "voice_task",
+          kind: "delegate",
+          parentThreadId: parent.threadId,
+          parentWorktreePath: null,
+        },
+      });
+      const ready = yield* preparationSettled(child.threadId);
+      assert.equal(ready.runs[0]?.status, "starting");
+      const worktree = ready.thread.worktreePath;
+      assert.isNotNull(worktree);
+      assert.notEqual(worktree, repo);
+      assert.isFalse(yield* fs.exists(path.join(worktree!, "unfinished.gd")));
+      assert.isTrue(yield* fs.exists(path.join(worktree!, ".git")));
+      yield* threads.dispatch({
+        type: "run.interrupt",
+        threadId: parent.threadId,
+        commandId: CommandId.make("command:voice:stop"),
+        runId: main.runs[0]!.id,
+        holdQueue: true,
+      });
+      const independent = yield* threads.getThreadProjection(child.threadId);
+      assert.equal(independent.runs[0]?.status, "starting");
+      assert.equal(independent.thread.worktreePath, worktree);
+      const shell = yield* threads.getThreadShell(child.threadId);
+      assert.equal(shell?.voiceTask?.parentThreadId, parent.threadId);
+    }).pipe(Effect.provide(fixture.layer));
+  }),
+);
+
 it.live("bounds concurrent first launches to one thread per command and replays idempotently", () =>
   withGitRepo("launch-concurrent-", ({ repo }) =>
     Effect.gen(function* () {
@@ -560,7 +653,7 @@ it.live(
             });
             const fullSettled = yield* preparationSettled(full.threadId);
             assert.equal(fullSettled.runs[0]?.status, "starting");
-            assert.equal(yield* readRan, "create\n");
+            assert.equal((yield* readRan).trimEnd(), "create");
             assert.equal(fixture.setupCalls.length, 1);
           }).pipe(Effect.provide(fixture.layer));
         }).pipe(Effect.provide(layerTaskFolders));

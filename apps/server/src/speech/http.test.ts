@@ -254,6 +254,21 @@ effectIt.effect.each([false, true])(
         );
         expect(denied.status).toBe(403);
       }
+      const classification = yield* Effect.promise(() =>
+        handler(
+          new Request("http://localhost/api/voice/request", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              transcript: " ",
+              context: "",
+              modelSelection: { instanceId: "pi", model: "default" },
+            }),
+          }),
+          context,
+        ),
+      );
+      expect(classification.status).toBe(allowed ? 200 : 403);
       const response = yield* call(payload.text);
       const catalog = yield* Effect.promise(() =>
         handler(new Request("http://localhost/api/voice/synthesis/xai/models"), context),

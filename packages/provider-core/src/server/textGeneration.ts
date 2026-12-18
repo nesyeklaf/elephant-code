@@ -112,6 +112,7 @@ export type ReviewGuideGenerationResult = Omit<
 >;
 
 export interface TranscriptionPostProcessingInput {
+  readonly purpose?: "voice-request";
   cwd: string;
   prompt: string;
   modelSelection: ModelSelection;

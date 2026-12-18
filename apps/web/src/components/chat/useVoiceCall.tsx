@@ -4,24 +4,16 @@ import type {
   OrchestrationV2Command,
   ThreadId,
 } from "@t3tools/contracts";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { useQuietThreadProjection } from "../../state/entities";
+import { createVoiceTasks, excerpt, type VoiceActions } from "../../speech/voiceTasks";
 import { useGT } from "gt-react";
 import { MicIcon, MicOffIcon, PhoneIcon, PhoneOffIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState, useEffect } from "react";
 import { readPreparedConnection } from "../../state/session";
 import { createVoiceCall, type CallError, type CallPhase } from "../../speech/voiceCall";
-import { newMessageId, randomUUID } from "~/lib/utils";
+import { randomUUID } from "~/lib/utils";
 import { Button } from "../ui/button";
 
 type Call = ReturnType<typeof createVoiceCall>;
-type Task = { messageId: MessageId; text: string; respond: (text: string) => void };
-
-function excerpt(text: string, limit: number) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length <= limit ? clean : clean.slice(0, limit).replace(/\s+\S*$/, "") + "…";
-}
-
 function Duration({ since }: { since: number }) {
   const [seconds, setSeconds] = useState(0);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keep the clock local to the active call
@@ -36,7 +28,7 @@ function Duration({ since }: { since: number }) {
   );
 }
 
-export interface VoiceTarget {
+export interface VoiceTarget extends VoiceActions {
   environmentId: EnvironmentId;
   threadId: ThreadId;
   openHistory: () => void;
@@ -44,7 +36,6 @@ export interface VoiceTarget {
     voice: Extract<OrchestrationV2Command, { type: "thread.call-entry" }>["voice"],
     text: string,
   ) => Promise<boolean>;
-  send: (text: string, messageId: MessageId) => Promise<"sent" | "blocked" | "failed">;
 }
 
 export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boolean) {
@@ -54,7 +45,7 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   const [since, setSince] = useState(0);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState<CallError | "permissions">();
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const [pending, setPending] = useState(0);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a kept-alive composer must release its microphone when its thread loses focus
   useLayoutEffect(() => {
@@ -66,38 +57,6 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   useLayoutEffect(() => {
     if (unavailable) current.current?.close("disconnected");
   }, [unavailable]);
-
-  const projection = useQuietThreadProjection(
-    target && tasks.length ? scopeThreadRef(target.environmentId, target.threadId) : null,
-  )?.projection;
-  const results = tasks.map((task) => {
-    const run = projection?.runs.find((r) => r.userMessageId === task.messageId);
-    if (!run?.completedAt) return { task, result: undefined, queued: run?.status === "queued" };
-    const request = projection?.messages.find((entry) => entry.id === task.messageId);
-    if (request?.text !== task.text || request.attachments.length > 0) {
-      return { task, result: gt`The task changed. Check the result in the chat.` };
-    }
-    if (request.runId !== run.id) {
-      return { task, result: gt`Added to the current turn. Check the result in the chat.` };
-    }
-    // A promotion can deliver the queue cancellation before the message moves to the active run.
-    if (run.status === "cancelled" && run.startedAt === null) {
-      return { task, result: gt`No longer queued. Check the chat for details.` };
-    }
-    const message = projection?.messages.findLast(
-      (entry) => entry.runId === run.id && entry.role === "assistant" && !entry.streaming,
-    );
-    return {
-      task,
-      result: run.status === "completed" && message?.text.trim() ? message.text : run.status,
-    };
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- send only the matching committed result to the WebRTC peer
-  useEffect(() => {
-    for (const { task, result } of results) {
-      if (result !== undefined) task.respond(result);
-    }
-  }, [results]);
 
   function start() {
     if (!target || unavailable || current.current) return;
@@ -123,7 +82,27 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
           return false;
         });
     }
+    const tasks = createVoiceTasks(target, target, connection, {
+      pending: setPending,
+      blocked: () => setError("permissions"),
+      note: (id, text, status, result) => {
+        if (!text) {
+          notes.delete(id);
+          return;
+        }
+        const label =
+          status === "unsent"
+            ? gt`Not sent`
+            : status === "uncertain"
+              ? gt`Check the chat before retrying your request.`
+              : status === "pending"
+                ? gt`Pending`
+                : excerpt(result ?? "", 240);
+        notes.set(id, excerpt(text, 240) + "\n" + label);
+      },
+    });
     const call = createVoiceCall({
+      context: tasks.context,
       transcript: save,
       connection,
       phase: (next) => {
@@ -135,6 +114,7 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
         setPhase(next);
       },
       end: (reason) => {
+        tasks.close();
         current.current = null;
         if (startedAt && notes.size) {
           const entries = Array.from(notes.values()).join("\n\n");
@@ -144,45 +124,14 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
             Math.max(0, Date.now() - startedAt),
           );
         }
-        setTasks([]);
+        setPending(0);
         setSince(0);
         setError(reason);
         setPhase(null);
       },
       delegate: (text, respond) => {
         setError(undefined);
-        const messageId = newMessageId();
-        const task = excerpt(text, 240);
-        notes.set(messageId, task + "\n" + gt`Not sent`);
-        void writes
-          .then(async (saved) => {
-            if (!saved || current.current !== call) return;
-            // The call can end while the server is still acknowledging the dispatch.
-            notes.set(messageId, task + "\n" + gt`Check the chat before retrying your request.`);
-            const status = await target.send(text, messageId);
-            if (current.current !== call) return;
-            if (status === "failed") return call.close("dispatch");
-            if (status === "blocked") {
-              notes.delete(messageId);
-              setError("permissions");
-              respond(gt`Task not sent. Check the chat mode and permissions.`);
-              return;
-            }
-            notes.set(messageId, task + "\n" + gt`Pending`);
-            setTasks((list) => [
-              ...list,
-              {
-                messageId,
-                text,
-                respond: (result) => {
-                  notes.set(messageId, task + "\n" + excerpt(result, 240));
-                  respond(result);
-                  setTasks((list) => list.filter((task) => task.messageId !== messageId));
-                },
-              },
-            ]);
-          })
-          .catch(() => call.close("dispatch"));
+        tasks.delegate(text, respond, writes);
       },
     });
     current.current = call;
@@ -194,7 +143,7 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   const disclosure =
     automatic +
     " " +
-    gt`ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.`;
+    gt`ChatGPT receives audio, recent chat context, task status and results. The chat model classifies requests. This chat saves the transcript, not the audio.`;
   return {
     active: phase !== null,
     button: (disabled: boolean) =>
@@ -236,13 +185,10 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
                 : muted
                   ? gt`Muted`
                   : gt`Listening`}
-            {results.some(({ result }) => result === undefined) ? (
+            {pending > 0 ? (
               <>
                 {" "}
-                ·{" "}
-                {results.some(({ result, queued }) => result === undefined && !queued)
-                  ? gt`Working`
-                  : gt({ context: "agent status" })`Queued`}
+                · {gt`Working`} · {pending}
               </>
             ) : null}
           </span>

@@ -35,6 +35,43 @@ describe("Spec: Steering & Completion Races", () => {
     },
   );
 
+  for (const late of ["declined", "unread"] as const) {
+    it.effect(`does not start a new task for a ${late} voice addition`, () => {
+      const t1 = Thread.ref(`late-voice-${late}`);
+      return story(
+        Story.runningTurn(t1, "first"),
+        Story.when(Thread.steer(t1, "also Linux", { voiceSteer: true })),
+        Story.call(Provider.steerTurn, { threadId: t1 }),
+        ...(late === "declined"
+          ? [
+              Story.emit(Provider.turnCompleted(t1)),
+              Story.fail(Provider.steerTurn, Provider.steerError("turn already completed")),
+            ]
+          : [
+              Story.succeed(Provider.steerTurn),
+              Story.emit(Provider.steerUpdated(t1, { status: "pending" })),
+              Story.emit(Provider.turnCompleted(t1)),
+            ]),
+        Story.runs(t1, ["completed"]),
+        Story.projection(t1, (p) => {
+          assert.isTrue(
+            p.turnItems.some(
+              (item) =>
+                item.type === "user_message" &&
+                item.text === "also Linux" &&
+                item.status === "cancelled",
+            ),
+          );
+          assert.isTrue(
+            p.turnItems.some(
+              (item) => item.type === "system_notice" && item.message.includes("also Linux"),
+            ),
+          );
+        }),
+      );
+    });
+  }
+
   it.effect("a failed run's unanswered steer does not block the next send", () => {
     const t1 = Thread.ref("failed-with-unanswered-steer");
     return story(
@@ -152,6 +189,72 @@ describe("Spec: Steering & Completion Races", () => {
       );
     },
   );
+
+  describe("manual Pi steering", () => {
+    const piStory = Story.make({
+      name: "pi-manual-steer",
+      providers: {
+        codex: {
+          driver: "pi",
+          capabilities: {
+            turns: { supportsActiveSteering: true, supportsSteeringByInterruptRestart: true },
+          },
+        },
+      },
+    });
+
+    it.effect("interrupts the turn and continues the same run for a manual steer", () => {
+      const t1 = Thread.ref("pi-manual-steer");
+      return piStory(
+        Story.runningTurn(t1, "first"),
+        Story.when(Thread.steer(t1, "also Linux")),
+        Story.call(Provider.steerTurn, { threadId: t1, text: "also Linux" }),
+        Story.succeed(Provider.steerTurn),
+        Story.emit(Provider.steerUpdated(t1, { status: "pending" })),
+        Story.when(Thread.steer(t1, "correction", { deliveryIntent: "steer" })),
+        Story.turnInterrupts(t1),
+        Story.turnStarts(t1, "also Linux\n\ncorrection"),
+        Story.emit(Provider.restartPromptRecorded(t1)),
+        Story.runs(t1, ["running"]),
+      );
+    });
+
+    it.effect("interrupts the turn when a user promotes a queued message", () => {
+      const t1 = Thread.ref("pi-manual-promote");
+      return piStory(
+        Story.runningTurn(t1, "first"),
+        Story.when(Thread.queue(t1, "queued fix")),
+        Story.when(Thread.promoteQueued(t1, 0, { manual: true })),
+        Story.turnInterrupts(t1),
+        Story.turnStarts(t1, "queued fix"),
+        Story.runs(t1, ["running", "cancelled"]),
+      );
+    });
+
+    it.effect("keeps soft and agent steers in the running turn", () => {
+      const t1 = Thread.ref("pi-soft-steer");
+      return piStory(
+        Story.runningTurn(t1, "first"),
+        Story.when(Thread.steer(t1, "soft")),
+        Story.call(Provider.steerTurn, { threadId: t1, text: "soft" }),
+        Story.succeed(Provider.steerTurn),
+        Story.when(
+          Thread.steer(t1, "agent", {
+            createdBy: "agent",
+            creationSource: "mcp",
+            deliveryIntent: "steer",
+          }),
+        ),
+        Story.call(Provider.steerTurn, { threadId: t1, text: /agent$/ }),
+        Story.succeed(Provider.steerTurn),
+        Story.when(Thread.queue(t1, "user message")),
+        Story.when(Thread.promoteQueued(t1)),
+        Story.call(Provider.steerTurn, { threadId: t1, text: "user message" }),
+        Story.succeed(Provider.steerTurn),
+        Story.runs(t1, ["running", "cancelled"]),
+      );
+    });
+  });
 
   it.effect("drains queued messages in FIFO order after each turn completes", () => {
     const t1 = Thread.ref("fifo-queue");

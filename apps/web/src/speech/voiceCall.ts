@@ -2,6 +2,9 @@ import { startVoiceCall } from "@t3tools/client-runtime/voice-input";
 import type { PreparedConnection } from "@t3tools/client-runtime/connection";
 import { runEnvironmentSpeech } from "./runEnvironmentSpeech";
 
+type Receipt = "STATUS" | "FINAL" | "NOTICE";
+export type VoiceReply = (result: string, receipt?: Receipt) => void;
+
 export type CallPhase = "connecting" | "listening" | "speaking";
 export type CallError = "microphone" | "unavailable" | "disconnected" | "dispatch" | "signIn";
 
@@ -10,7 +13,8 @@ export function createVoiceCall(options: {
   phase: (phase: CallPhase) => void;
   end: (error?: CallError) => void;
   transcript: (role: "user" | "assistant", text: string, offsetMs: number) => void;
-  delegate: (text: string, respond: (result: string) => void) => void;
+  context: () => string;
+  delegate: (transcript: string, respond: VoiceReply) => void;
 }) {
   const abort = new AbortController();
   const audio = new Audio();
@@ -19,8 +23,9 @@ export function createVoiceCall(options: {
   let microphone: MediaStreamTrack | undefined;
   let channel: RTCDataChannel | undefined;
   let connected = false;
-  let speakingUser = false;
-  const waiting: Array<() => void> = [];
+  const utterances = new Map<string, string>();
+  const handoffs = new Map<string, { itemId: string; timer: ReturnType<typeof setTimeout> }>();
+  const delivered = new Set<string>();
   const turns = new Set<string>();
   const timer = setTimeout(() => close("unavailable"), 35000);
 
@@ -28,6 +33,8 @@ export function createVoiceCall(options: {
     if (abort.signal.aborted) return;
     abort.abort();
     clearTimeout(timer);
+    for (const pending of handoffs.values()) clearTimeout(pending.timer);
+    handoffs.clear();
     microphone?.stop();
     channel?.close();
     peer?.close();
@@ -39,6 +46,50 @@ export function createVoiceCall(options: {
   const leave = () => close();
   const disconnected = () => close(connected ? "disconnected" : "unavailable");
 
+  let lastContext = "";
+  function syncContext() {
+    if (!connected || channel?.readyState !== "open") return;
+    const context = options.context();
+    if (!context || lastContext === context) return;
+    lastContext = context;
+    channel.send(
+      JSON.stringify({
+        type: "session.context.append",
+        content: [{ type: "input_text", text: context }],
+      }),
+    );
+  }
+
+  function respond(itemId: string, result: string, receipt: Receipt = "FINAL") {
+    if (abort.signal.aborted || channel?.readyState !== "open") return;
+    channel.send(
+      JSON.stringify({
+        type: "delegation.context.append",
+        delegation_item_id: itemId,
+        content: [{ type: "input_text", text: receipt + ": " + result.slice(0, 4000) }],
+      }),
+    );
+  }
+
+  // Both arrival orders occur. A single utterance may have multiple distinct handoff IDs.
+  function deliver(id: string) {
+    const pending = handoffs.get(id);
+    const transcript = utterances.get(id);
+    if (!pending || transcript === undefined) return;
+    clearTimeout(pending.timer);
+    delivered.add(id);
+    utterances.delete(id);
+    handoffs.delete(id);
+    if (!transcript)
+      return respond(pending.itemId, "No complete utterance. Nothing sent.", "NOTICE");
+    let finished = false;
+    options.delegate(transcript, (result, receipt = "FINAL") => {
+      if (finished) return;
+      finished = receipt !== "STATUS";
+      respond(pending.itemId, result, receipt);
+    });
+  }
+
   function receive(event: MessageEvent<string>) {
     if (abort.signal.aborted) return;
     try {
@@ -47,11 +98,12 @@ export function createVoiceCall(options: {
         connected = true;
         clearTimeout(timer);
         options.phase("listening");
+        syncContext();
         if (microphone) microphone.enabled = true;
       } else if ((type === "error" && !connected) || type === "session.closed") {
         disconnected();
       } else if (connected && type === "turn.created") {
-        if (turn?.role === "user") speakingUser = true;
+        if (turn?.role === "user") syncContext();
         options.phase(turn?.role === "assistant" ? "speaking" : "listening");
       } else if (
         connected &&
@@ -59,48 +111,39 @@ export function createVoiceCall(options: {
         (turn?.role === "assistant" || turn?.role === "user")
       ) {
         const offset = turn.start_ms;
-        const id = turn.role + ":" + offset;
+        const id = typeof turn.id === "string" && turn.id ? turn.id : null;
+        const key = turn.role + ":" + (id ?? offset);
         const text = typeof turn.transcript === "string" ? turn.transcript.trim() : "";
-        if (text && Number.isSafeInteger(offset) && offset >= 0 && !turns.has(id)) {
-          turns.add(id);
-          options.transcript(turn.role, text, offset);
+        if (!turns.has(key)) {
+          turns.add(key);
+          const valid = text && Number.isSafeInteger(offset) && offset >= 0;
+          if (valid) options.transcript(turn.role, text, offset);
+          if (turn.role === "user" && id && !delivered.has(id)) {
+            utterances.set(id, valid ? text : "");
+            deliver(id);
+          }
         }
-        if (turn.role === "user") {
-          speakingUser = false;
-          for (const send of waiting.splice(0)) send();
-        } else options.phase("listening");
-      } else if (
-        connected &&
-        type === "delegation.created" &&
-        item?.target === "client" &&
-        Array.isArray(item.content)
-      ) {
-        const key = item.id;
-        if (typeof key !== "string" || !key || seen.has(key)) return;
-        const text = item.content
-          .flatMap((part: { type: string; text?: string }) =>
-            part?.type === "input_text" && typeof part.text === "string" ? [part.text] : [],
-          )
-          .join("\n")
-          .trim();
-        if (!text) return;
-        seen.add(key);
-        let delivered = false;
-        const send = () =>
-          options.delegate(text, (result) => {
-            if (delivered || channel?.readyState !== "open") return;
-            delivered = true;
-            channel.send(
-              JSON.stringify({
-                type: "delegation.context.append",
-                delegation_item_id: item.id,
-                content: [{ type: "input_text", text: "FINAL: " + result.slice(0, 4000) }],
-              }),
-            );
-          });
-        // A handoff can arrive before the utterance that supplies its context is final.
-        if (speakingUser) waiting.push(send);
-        else send();
+        if (turn.role === "assistant") options.phase("listening");
+      } else if (connected && type === "delegation.created" && item?.target === "client") {
+        const id = item.user_bidi_turn_id;
+        const itemId = item.id;
+        if (typeof itemId !== "string" || !itemId || seen.has(itemId)) return;
+        seen.add(itemId);
+        if (typeof id !== "string" || !id)
+          return respond(itemId, "Missing utterance ID. Nothing sent.", "NOTICE");
+        if (delivered.has(id) || handoffs.has(id))
+          return respond(
+            itemId,
+            "Duplicate request. No additional action. Do not repeat the result.",
+            "NOTICE",
+          );
+        const timeout = setTimeout(() => {
+          handoffs.delete(id);
+          delivered.add(id);
+          respond(itemId, "Missing final utterance. Nothing sent.", "NOTICE");
+        }, 30000);
+        handoffs.set(id, { itemId, timer: timeout });
+        deliver(id);
       }
     } catch {
       return;

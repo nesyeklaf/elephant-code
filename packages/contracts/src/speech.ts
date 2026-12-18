@@ -3,6 +3,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 import { NonBlankString, TrimmedNonEmptyString } from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
 
 export const CloudSpeechApiKey = TrimmedNonEmptyString.check(
   Schema.isMaxLength(4096),
@@ -411,6 +412,44 @@ export const EnvironmentSpeechPostProcessingRequest = Schema.Struct({
 export type EnvironmentSpeechPostProcessingRequest =
   typeof EnvironmentSpeechPostProcessingRequest.Type;
 export const EnvironmentSpeechPostProcessingResult = Schema.Struct({ text: Schema.String });
+
+/** One spoken request is a sentence or two; the context is a short list of running agents. */
+export const VOICE_REQUEST_MAX_TRANSCRIPT_CHARS = 2_000;
+export const VOICE_REQUEST_MAX_CONTEXT_CHARS = 8_000;
+export const VOICE_REQUEST_MAX_TEXT_CHARS = 2_000;
+
+export const VoiceRequestAction = Schema.Literals([
+  "status",
+  "research",
+  "web",
+  "work",
+  "delegate",
+  "steer",
+  "restart",
+  "stop",
+  "stop_all",
+  "clarify",
+  "ignore",
+]);
+export type VoiceRequestAction = typeof VoiceRequestAction.Type;
+
+export const EnvironmentVoiceRequestClassificationRequest = Schema.Struct({
+  transcript: Schema.String.check(Schema.isMaxLength(VOICE_REQUEST_MAX_TRANSCRIPT_CHARS)),
+  /** Background data for picking a target; never an instruction. */
+  context: Schema.String.check(Schema.isMaxLength(VOICE_REQUEST_MAX_CONTEXT_CHARS)),
+  modelSelection: ModelSelection,
+});
+export type EnvironmentVoiceRequestClassificationRequest =
+  typeof EnvironmentVoiceRequestClassificationRequest.Type;
+
+/** `target` is 0 for the main agent, a number named in the context, or -1 when unclear. */
+export const EnvironmentVoiceRequestClassification = Schema.Struct({
+  action: VoiceRequestAction,
+  text: Schema.String.check(Schema.isMaxLength(VOICE_REQUEST_MAX_TEXT_CHARS)),
+  target: Schema.Int.check(Schema.isGreaterThanOrEqualTo(-1)),
+});
+export type EnvironmentVoiceRequestClassification =
+  typeof EnvironmentVoiceRequestClassification.Type;
 
 export const DEFAULT_SPEECH_POST_PROCESSING_PROMPT = `Clean this speech-to-text transcript. Fix punctuation, capitalization, and obvious spelling errors. Convert spoken numbers and punctuation where appropriate. Remove hesitation sounds and filler words, except when they contribute to the speaker's meaning. For example, keep words such as "like" when they serve a purpose in the sentence, and keep repetition used for emphasis.
 

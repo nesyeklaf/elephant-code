@@ -944,7 +944,6 @@ export interface ProjectionStoreV2Shape {
     > & {
       readonly hasConversation: boolean;
       readonly routableSubagents: ReadonlyArray<ProjectionRoutableSubagent>;
-      readonly voiceContext?: ReadonlyArray<{ speaker: string; text: string }>;
     },
     ProjectionStoreV2Error
   >;
@@ -2365,6 +2364,9 @@ export function threadShellFromProjection(
     ...(projection.thread.delegatedFrom === undefined
       ? {}
       : { delegatedFrom: projection.thread.delegatedFrom }),
+    ...(projection.thread.voiceTask === undefined
+      ? {}
+      : { voiceTask: projection.thread.voiceTask }),
     ...(projection.thread.workflowRun === undefined
       ? {}
       : { workflowRun: projection.thread.workflowRun }),
@@ -2668,6 +2670,9 @@ function shellFromState(input: {
     ...(input.state.thread.delegatedFrom === undefined
       ? {}
       : { delegatedFrom: input.state.thread.delegatedFrom }),
+    ...(input.state.thread.voiceTask === undefined
+      ? {}
+      : { voiceTask: input.state.thread.voiceTask }),
     ...(input.state.thread.workflowRun === undefined
       ? {}
       : { workflowRun: input.state.thread.workflowRun }),
@@ -7310,27 +7315,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 WHERE thread_id = ${threadId} AND ${sql.literal(DEFERRED_COMMAND_MESSAGE_CONDITION)}
               ) ORDER BY created_at ASC, message_id ASC
             `.pipe(Effect.flatMap(decodeRows(decodeMessagePayload, threadId)));
-            const prompt = currentRunTurnItems.find(
-              (item) => item.type === "user_message" && item.messageId === run?.userMessageId,
-            );
-            // Bound the read by this message, not the time the queued run eventually starts.
-            const voiceContext =
-              prompt === undefined || run?.freshContext
-                ? []
-                : yield* sql<{ speaker: string; text: string }>`
-                SELECT json_extract(payload_json, '$.voice.speaker') AS speaker,
-                       substr(json_extract(payload_json, '$.message'), 1, 2000) AS text
-                FROM orchestration_v2_projection_turn_items
-                WHERE thread_id = ${threadId} AND run_id IS NULL AND type = 'system_notice'
-                  AND ordinal < ${prompt.ordinal}
-                  AND ordinal > COALESCE((
-                    SELECT max(ordinal) FROM orchestration_v2_projection_turn_items
-                    WHERE thread_id = ${threadId} AND type = 'user_message' AND ordinal < ${prompt.ordinal}
-                  ), -1)
-                  AND turn_item_id GLOB 'turn-item:call-entry:*'
-                  AND json_extract(payload_json, '$.voice.speaker') IN ('user', 'assistant')
-                ORDER BY ordinal DESC LIMIT 24
-              `;
             const conversation = yield* sql<{ present: number }>`
               SELECT EXISTS(
                 SELECT 1 FROM orchestration_v2_projection_messages
@@ -7348,7 +7332,6 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
               attempts,
               nodes,
               routableSubagents,
-              ...(voiceContext.length ? { voiceContext: voiceContext.toReversed() } : {}),
               providerSessions,
               providerThreads,
               providerTurns,

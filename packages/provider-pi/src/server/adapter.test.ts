@@ -51,6 +51,7 @@ import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import { turnItemOutputText } from "../../../client-runtime/src/work-log/itemDetail.ts";
 import { PI_PROVIDER } from "./adapter.ts";
+import { PiProviderCapabilities } from "./capabilities.ts";
 import {
   FAKE_SESSION_FILE,
   type FakePi,
@@ -3640,6 +3641,32 @@ describe("PiAdapter", () => {
         title: "Provider retry stopped",
       });
       assert.equal((yield* turn.awaitTerminal()).status, "interrupted");
+    }),
+  );
+
+  piTest(
+    "restarts the session's turn with the correction after an interrupt",
+    Effect.gen(function* () {
+      assert.isTrue(PiProviderCapabilities.turns.supportsSteeringByInterruptRestart);
+      const { fake, thread, harness } = yield* openPi();
+      const first = yield* beginTurn(thread, fake);
+      fake.setStreaming(true);
+      const id = yield* first.steer("also Linux");
+      yield* harness.awaitEventOf("steer.updated", (event) => event.status === "pending");
+      yield* first.interrupt({ steeringRestart: true });
+      yield* fake.takeRequest("abort");
+      yield* fake.emit(pi.settled());
+      assert.equal((yield* first.awaitTerminal()).status, "interrupted");
+
+      fake.setStreaming(false);
+      const text = "also Linux\n\nUse the other file";
+      yield* thread.startTurn(text, { carriedSteerMessageIds: [id] });
+      assert.equal((yield* fake.takeRequest("prompt"))["message"], text);
+      yield* fake.emit({ type: "message_start", message: { role: "user" } });
+      assert.deepInclude(
+        yield* harness.awaitEventOf("steer.updated", (event) => event.status !== "pending"),
+        { status: "completed", messageId: id },
+      );
     }),
   );
 

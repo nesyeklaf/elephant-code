@@ -1,6 +1,7 @@
 import * as WorktreeSetupTracker from "../project/WorktreeSetupTracker.ts";
 import * as ProjectCloneTracker from "../project/ProjectCloneTracker.ts";
 import * as TerminalManager from "../terminal/Manager.ts";
+import { modelSelectionsEqual } from "@t3tools/shared/model";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import {
   CommandId,
@@ -120,6 +121,7 @@ export interface ThreadLaunchInput {
   readonly runtimeMode: RuntimeMode;
   readonly interactionMode: ProviderInteractionMode;
   readonly toolOverrides?: ThreadToolOverrides;
+  readonly voiceTask?: OrchestrationV2ThreadProjection["thread"]["voiceTask"];
   /** The group a new thread starts in. */
   readonly group?: ThreadGroup;
   readonly workspaceStrategy: ThreadLaunchWorkspaceStrategy;
@@ -1546,6 +1548,55 @@ const make = Effect.gen(function* () {
 
   const launch: ThreadLaunchService["Service"]["launch"] = Effect.fn("ThreadLaunchService.launch")(
     function* (request) {
+      const task = request.voiceTask;
+      if (task !== undefined) {
+        const fail = mapError(request, "resolve-project");
+        const { thread } = yield* threads
+          .getThreadRecords(task.parentThreadId, [])
+          .pipe(Effect.mapError(fail));
+        if (
+          thread.projectId !== request.projectId ||
+          thread.deletedAt !== null ||
+          thread.archivedAt !== null ||
+          thread.voiceTask !== undefined ||
+          thread.runtimeMode !== request.runtimeMode ||
+          thread.interactionMode !== request.interactionMode ||
+          thread.worktreePath !== task.parentWorktreePath ||
+          !modelSelectionsEqual(thread.modelSelection, request.modelSelection) ||
+          request.reuseExistingThread ||
+          !request.initialMessage?.text.trim() ||
+          request.initialMessage.attachments.length ||
+          request.initialMessage.context ||
+          /^\s*\//.test(request.initialMessage.text)
+        )
+          return yield* fail("Invalid voice task or parent.");
+        const research = task.kind !== "delegate";
+        if (
+          !research &&
+          ((yield* managedFolders.isScratchProject(thread.projectId)) ||
+            (yield* isNonGitProject(thread.projectId)) ||
+            (thread.worktreePath !== null && !thread.branch))
+        ) {
+          return yield* fail("An independent task requires a Git checkout with a known base.");
+        }
+        request = {
+          ...request,
+          createdBy: "agent",
+          modelSelection: thread.modelSelection,
+          runtimeMode: research ? "approval-required" : thread.runtimeMode,
+          interactionMode: thread.interactionMode,
+          ...(thread.toolOverrides ? { toolOverrides: thread.toolOverrides } : {}),
+          workspaceStrategy: research
+            ? thread.worktreePath === null
+              ? { type: "root" }
+              : { type: "existing_worktree", worktreePath: thread.worktreePath }
+            : {
+                type: "worktree",
+                baseRef: thread.worktreePath === null ? "HEAD" : thread.branch!,
+                startFromOrigin: false,
+              },
+        };
+      }
       // Scratch has no Git repository. Normalize before folder allocation so
       // durable preparation and retries use the thread's own Scratch folder.
       const input: ThreadLaunchInput =
@@ -1615,7 +1666,7 @@ const make = Effect.gen(function* () {
       }
 
       const workspaceStrategy: ThreadLaunchWorkspaceStrategy =
-        input.workspaceStrategy.type === "root" && Option.isNone(launchReceipt)
+        !task && input.workspaceStrategy.type === "root" && Option.isNone(launchReceipt)
           ? Option.match(
               yield* managedFolders
                 .folderForThread({
@@ -1689,11 +1740,17 @@ const make = Effect.gen(function* () {
               ...(input.linkOrigin === undefined ? {} : { linkOrigin: input.linkOrigin }),
               ...(input.delegatedFrom === undefined ? {} : { delegatedFrom: input.delegatedFrom }),
               ...(input.workflowRun === undefined ? {} : { workflowRun: input.workflowRun }),
+              ...(task ? { voiceTask: task } : {}),
               createdBy: input.createdBy,
               creationSource: input.creationSource,
               ...(initialMessage === undefined
                 ? {}
-                : { initialMessage: { ...initialMessage, workspaceStrategy } }),
+                : {
+                    initialMessage:
+                      task && task.kind !== "delegate"
+                        ? initialMessage
+                        : { ...initialMessage, workspaceStrategy },
+                  }),
             });
       const claimed = yield* claimDispatch.pipe(
         Effect.mapError(
@@ -1774,7 +1831,12 @@ const make = Effect.gen(function* () {
         workspaceStrategy.type === "worktree" &&
         committedThread.worktreePath === null;
       const shouldSchedule = runId !== null || Option.isNone(launchReceipt) || resumesEmptyWorktree;
-      if (shouldSchedule && (yield* reservePreparation(input.commandId))) {
+      // Research attaches to the live checkout without running the project's setup scripts.
+      if (
+        (!committedThread.voiceTask || committedThread.voiceTask.kind === "delegate") &&
+        shouldSchedule &&
+        (yield* reservePreparation(input.commandId))
+      ) {
         yield* Effect.gen(function* () {
           // An overlapping retry may have bound a worktree and released the reservation
           // since `committedThread` was read; only a read under the reservation is current.
@@ -1992,6 +2054,11 @@ const make = Effect.gen(function* () {
   const resolveClientWorkspaceStrategy: ThreadLaunchService["Service"]["resolveClientWorkspaceStrategy"] =
     Effect.fn("ThreadLaunchService.resolveClientWorkspaceStrategy")(function* (input) {
       const strategy = input.workspaceStrategy;
+      if (strategy.type === "voice_task") {
+        return strategy.kind !== "delegate"
+          ? { type: "root" }
+          : { type: "worktree", baseRef: "HEAD", startFromOrigin: false };
+      }
       if (strategy.type !== "worktree") return strategy;
       const { baseRef, plainProjectBaseRef, ...worktree } = strategy;
       const hasSelectedRepositories = (worktree.repositories?.length ?? 0) > 0;

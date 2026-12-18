@@ -184,7 +184,7 @@ export const make = (input: {
           updatedAt: now,
           lastError: null,
         },
-        supportsRestartSteerReceipts: () => driver === "codex",
+        supportsRestartSteerReceipts: () => driver === "codex" || driver === "pi",
         ...(input.config.backgroundTasksEndWithProcess === true
           ? { backgroundTasksEndWithProcess: true as const }
           : {}),

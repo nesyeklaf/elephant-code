@@ -233,6 +233,7 @@ export interface TurnHandle {
   readonly interrupt: (options?: {
     readonly providerTurnId?: ProviderTurnId;
     readonly requestRuntimeRestart?: boolean;
+    readonly steeringRestart?: boolean;
   }) => Effect.Effect<void, ProviderAdapter.ProviderAdapterError | AdapterHarnessWaitError>;
   readonly steer: (
     text: string,
@@ -845,6 +846,7 @@ export const open = Effect.fn("AdapterHarness.open")(function* (
                 session.interruptTurn({
                   providerThread: refreshProviderThread(),
                   providerTurnId,
+                  ...(interruptOptions.steeringRestart && { steeringRestart: true }),
                   ...(interruptOptions.requestRuntimeRestart === undefined
                     ? {}
                     : { requestRuntimeRestart: interruptOptions.requestRuntimeRestart }),
