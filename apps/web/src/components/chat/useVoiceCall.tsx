@@ -44,12 +44,7 @@ export interface VoiceTarget {
     voice: Extract<OrchestrationV2Command, { type: "thread.call-entry" }>["voice"],
     text: string,
   ) => Promise<boolean>;
-  requiresConfirmation: () => boolean;
-  send: (
-    text: string,
-    messageId: MessageId,
-    confirmed: boolean,
-  ) => Promise<"sent" | "blocked" | "failed">;
+  send: (text: string, messageId: MessageId) => Promise<"sent" | "blocked" | "failed">;
 }
 
 export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boolean) {
@@ -59,10 +54,6 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   const [since, setSince] = useState(0);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState<CallError | "permissions">();
-  const [pending, setPending] = useState<
-    Array<{ text: string; decide: (accepted: boolean) => void }>
-  >([]);
-  const request = pending[0];
   const [tasks, setTasks] = useState<Task[]>([]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a kept-alive composer must release its microphone when its thread loses focus
@@ -81,7 +72,7 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   )?.projection;
   const results = tasks.map((task) => {
     const run = projection?.runs.find((r) => r.userMessageId === task.messageId);
-    if (!run?.completedAt) return { task, result: undefined };
+    if (!run?.completedAt) return { task, result: undefined, queued: run?.status === "queued" };
     const request = projection?.messages.find((entry) => entry.id === task.messageId);
     if (request?.text !== task.text || request.attachments.length > 0) {
       return { task, result: gt`The task changed. Check the result in the chat.` };
@@ -153,59 +144,45 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
             Math.max(0, Date.now() - startedAt),
           );
         }
-        setPending([]);
         setTasks([]);
         setSince(0);
         setError(reason);
         setPhase(null);
       },
       delegate: (text, respond) => {
-        const confirmed = target.requiresConfirmation();
-        let handled = false;
-        const decide = (accepted: boolean) => {
-          if (handled || current.current !== call) return;
-          handled = true;
-          if (confirmed) setPending((list) => list.slice(1));
-          if (!accepted) {
-            respond("The user declined this request. Do not retry it.");
-            return;
-          }
-          setError(undefined);
-          const messageId = newMessageId();
-          const task = excerpt(text, 240);
-          notes.set(messageId, task + "\n" + gt`Not sent`);
-          void writes
-            .then(async (saved) => {
-              if (!saved || current.current !== call) return;
-              // The call can end while the server is still acknowledging the dispatch.
-              notes.set(messageId, task + "\n" + gt`Check the chat before retrying your request.`);
-              const status = await target.send(text, messageId, confirmed);
-              if (current.current !== call) return;
-              if (status === "failed") return call.close("dispatch");
-              if (status === "blocked") {
-                notes.delete(messageId);
-                setError("permissions");
-                respond(gt`Task not sent. Check the chat mode and permissions.`);
-                return;
-              }
-              notes.set(messageId, task + "\n" + gt`Pending`);
-              setTasks((list) => [
-                ...list,
-                {
-                  messageId,
-                  text,
-                  respond: (result) => {
-                    notes.set(messageId, task + "\n" + excerpt(result, 240));
-                    respond(result);
-                    setTasks((list) => list.filter((task) => task.messageId !== messageId));
-                  },
+        setError(undefined);
+        const messageId = newMessageId();
+        const task = excerpt(text, 240);
+        notes.set(messageId, task + "\n" + gt`Not sent`);
+        void writes
+          .then(async (saved) => {
+            if (!saved || current.current !== call) return;
+            // The call can end while the server is still acknowledging the dispatch.
+            notes.set(messageId, task + "\n" + gt`Check the chat before retrying your request.`);
+            const status = await target.send(text, messageId);
+            if (current.current !== call) return;
+            if (status === "failed") return call.close("dispatch");
+            if (status === "blocked") {
+              notes.delete(messageId);
+              setError("permissions");
+              respond(gt`Task not sent. Check the chat mode and permissions.`);
+              return;
+            }
+            notes.set(messageId, task + "\n" + gt`Pending`);
+            setTasks((list) => [
+              ...list,
+              {
+                messageId,
+                text,
+                respond: (result) => {
+                  notes.set(messageId, task + "\n" + excerpt(result, 240));
+                  respond(result);
+                  setTasks((list) => list.filter((task) => task.messageId !== messageId));
                 },
-              ]);
-            })
-            .catch(() => call.close("dispatch"));
-        };
-        if (confirmed) setPending((list) => [...list, { text, decide }]);
-        else decide(true);
+              },
+            ]);
+          })
+          .catch(() => call.close("dispatch"));
       },
     });
     current.current = call;
@@ -213,7 +190,11 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
   }
 
   const label = gt`Call Astra`;
-  const disclosure = gt`ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.`;
+  const automatic = gt`Astra sends requests automatically using this chat's permissions.`;
+  const disclosure =
+    automatic +
+    " " +
+    gt`ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.`;
   return {
     active: phase !== null,
     button: (disabled: boolean) =>
@@ -239,27 +220,6 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
             className="px-2 pt-1 text-sm"
           >{gt`Task not sent. Check the chat mode and permissions.`}</p>
         ) : null}
-        {request ? (
-          <div className="flex items-center gap-2 px-2 py-1 text-sm">
-            <p
-              dir="auto"
-              className="max-h-32 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-words"
-            >
-              {request.text}
-            </p>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => request.decide(false)}
-            >{gt`Cancel`}</Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => request.decide(true)}
-            >{gt`Send message`}</Button>
-          </div>
-        ) : null}
         <div className="flex items-center gap-2 px-2 py-1 text-xs">
           <Button
             type="button"
@@ -276,7 +236,15 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
                 : muted
                   ? gt`Muted`
                   : gt`Listening`}
-            {results.some(({ result }) => result === undefined) ? <> · {gt`Working`}</> : null}
+            {results.some(({ result }) => result === undefined) ? (
+              <>
+                {" "}
+                ·{" "}
+                {results.some(({ result, queued }) => result === undefined && !queued)
+                  ? gt`Working`
+                  : gt({ context: "agent status" })`Queued`}
+              </>
+            ) : null}
           </span>
           <Button
             type="button"

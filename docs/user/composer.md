@@ -159,9 +159,15 @@ Calls do not use a dictation provider or fall back to an API key.
 
 The **Astra** tab opens on the right. The chat saves the text of both sides of the call,
 not the audio. Reopen the tab from the right panel to read earlier calls. The agent gets
-recent conversation as context with your next request. Project tasks and results appear in
-the main chat and use its permissions. With full access, review the exact request and choose
-**Send message** or **Cancel**. Hanging up stops the microphone and leaves submitted work running.
+recent conversation as context with your next request.
+
+Astra sends project questions and requests straight to the agent in this chat. The agent
+can use its usual tools and delegate work while you keep talking. You can follow the work
+in the main chat. If the agent is busy, the next request waits in the queue. The chat's
+normal permissions still apply. **With full access, a spoken request can change files or
+run commands without another click.**
+
+Hanging up stops the microphone and leaves submitted work running.
 If you hang up before a task is sent, the summary marks it **Not sent**. If you move a queued
 request into a running turn, check the main chat for the combined result.
 

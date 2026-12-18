@@ -2362,16 +2362,8 @@ export default function ChatView(props: ChatViewProps) {
   const openVoiceHistory = useStableCallback(() => {
     if (activeThreadRef) useRightPanelStore.getState().open(activeThreadRef, "voice");
   });
-  const confirmVoiceTask = useStableCallback(
-    () => serverThread?.runtimeMode === "full-access" || runtimeMode === "full-access",
-  );
   const sendVoiceTask = useStableCallback(
-    async (
-      text: string,
-      messageId: MessageId,
-      confirmed: boolean,
-    ): Promise<"sent" | "blocked" | "failed"> => {
-      if (!confirmed && confirmVoiceTask()) return "blocked";
+    async (text: string, messageId: MessageId): Promise<"sent" | "blocked" | "failed"> => {
       if (
         !serverThread ||
         !activeThreadId ||
@@ -4546,7 +4538,6 @@ export default function ChatView(props: ChatViewProps) {
                                         environmentId,
                                         threadId: activeThreadId,
                                         send: sendVoiceTask,
-                                        requiresConfirmation: confirmVoiceTask,
                                         openHistory: openVoiceHistory,
                                         record: async (voice, text) => {
                                           const result = await recordCallEntry({

@@ -524,7 +524,7 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   expect(editor.element().textContent).toContain("Next draft");
 });
 
-it("voice dispatches once, refuses stale permissions and releases the mic on disconnect", async () => {
+it("voice sends automatically once in full access, refuses stale permissions and releases the mic on disconnect", async () => {
   await page.viewport(1400, 900);
   const history = threadWithHistory("voice-permissions", 1);
   const thread = {
@@ -605,7 +605,7 @@ it("voice dispatches once, refuses stale permissions and releases the mic on dis
     });
     const tasks = () => dispatchedCommands().filter((c) => c.type === "message.dispatch");
     const send = page.getByText("Send message", { exact: true });
-    await expect.element(page.getByText("Count the lines.", { exact: true })).toBeVisible();
+    await vi.waitFor(() => expect(tasks()).toHaveLength(1));
     await expect
       .element(page.getByRole("log", { name: "Transcript" }).getByText("What did we decide?"))
       .toBeVisible();
@@ -613,21 +613,27 @@ it("voice dispatches once, refuses stale permissions and releases the mic on dis
       .element(page.getByRole("log", { name: "Transcript" }).getByText("Keep the existing layout."))
       .toBeVisible();
 
-    expect(tasks()).toHaveLength(0);
-    await userEvent.click(send);
-    await vi.waitFor(() => expect(tasks()).toHaveLength(1));
     await expect.element(send).not.toBeInTheDocument();
-    receive({ ...handoff, item: { ...handoff.item, id: "decline" } });
-    await userEvent.click(page.getByText("Cancel", { exact: true }));
-    expect(tasks()).toHaveLength(1);
-    expect(tasks()[0]).toMatchObject({ threadId: thread.id, text: "Count the lines." });
+    expect(tasks()[0]).toMatchObject({
+      threadId: thread.id,
+      text: "Count the lines.",
+      dispatchMode: { type: "queue_after_active" },
+    });
+    expect(tasks()[0]?.freshContext).not.toBe(true);
+    receive({
+      type: "turn.done",
+      turn: { role: "user", start_ms: 2200, transcript: "Thanks!" },
+    });
+    receive({
+      type: "turn.done",
+      turn: { role: "assistant", start_ms: 2600, transcript: "You're welcome." },
+    });
     await act(async () => {
       useComposerDraftStore
         .getState()
         .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), "approval-required");
     });
     receive({ ...handoff, item: { ...handoff.item, id: "two", user_bidi_turn_id: "next" } });
-    await userEvent.click(send);
     await vi.waitFor(() =>
       expect(document.body.innerText).toContain(
         "Task not sent. Check the chat mode and permissions.",
@@ -661,8 +667,6 @@ it("voice dispatches once, refuses stale permissions and releases the mic on dis
         content: [{ type: "input_text", text: "Check again." }],
       },
     });
-    await userEvent.click(send);
-    await expect.element(send).not.toBeInTheDocument();
     await vi.waitFor(() => expect(late.some((c) => c.type === "thread.call-entry")).toBe(true));
     dc.dispatchEvent(new Event("close"));
     await expect
@@ -676,7 +680,7 @@ it("voice dispatches once, refuses stale permissions and releases the mic on dis
         [...dispatchedCommands(), ...late]
           .filter((c) => c.type === "thread.call-entry")
           .map((c) => c.voice.speaker),
-      ).toEqual(["user", "assistant", "user", "summary"]),
+      ).toEqual(["user", "assistant", "user", "assistant", "user", "summary"]),
     );
     expect(
       late.find((c) => c.type === "thread.call-entry" && c.voice.speaker === "summary"),
