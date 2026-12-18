@@ -7,6 +7,7 @@ import {
   type SpeechSynthesisWord,
 } from "@t3tools/contracts";
 import {
+  ProviderInstanceId,
   CloudSpeechApiKey,
   CloudSpeechError,
   CloudSpeechModel,
@@ -34,6 +35,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Stream from "effect/Stream";
 import * as Layer from "effect/Layer";
+import { ProviderInstanceRegistry } from "../provider/ProviderInstanceRegistry.ts";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import { FetchHttpClient, HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
@@ -292,7 +294,7 @@ export class CloudSpeech extends Context.Service<
     /** OpenRouter's public transcription catalog, cached briefly on this server. */
     readonly models: Effect.Effect<ReadonlyArray<CloudSpeechModel>, CloudSpeechError>;
     readonly setKey: (
-      provider: CloudSpeechProvider,
+      provider: Exclude<CloudSpeechProvider, "codex">,
       key: Redacted.Redacted<string> | SecretReference | null,
     ) => Effect.Effect<void, ServerSettingsError>;
     readonly transcribe: (
@@ -305,6 +307,45 @@ export class CloudSpeech extends Context.Service<
   }
 >()("t3/speech/CloudSpeech") {}
 
+export class CodexVoiceLogin extends Context.Service<
+  CodexVoiceLogin,
+  {
+    readonly available: Effect.Effect<boolean>;
+    readonly read: Effect.Effect<
+      { readonly token: Redacted.Redacted<string>; readonly accountId: string } | undefined
+    >;
+  }
+>()("t3/speech/CloudSpeech/CodexVoiceLogin") {}
+
+export const layerCodexVoice = Layer.effect(
+  CodexVoiceLogin,
+  Effect.gen(function* () {
+    const registry = yield* ProviderInstanceRegistry;
+    const current = registry
+      .getInstance(ProviderInstanceId.make("codex"))
+      .pipe(
+        Effect.map((instance) =>
+          instance?.enabled && instance.driverKind === "codex" ? instance : undefined,
+        ),
+      );
+    return CodexVoiceLogin.of({
+      // Checking other providers' keys must never start Codex or request an access token.
+      available: Effect.gen(function* () {
+        const instance = yield* current;
+        if (!instance?.codexVoiceLogin) return false;
+        const { auth } = yield* instance.snapshot.getSnapshot;
+        return auth.status === "authenticated" && auth.type === "chatgpt";
+      }),
+      read: Effect.gen(function* () {
+        const instance = yield* current;
+        if (!instance?.codexVoiceLogin) return;
+        const login = yield* instance.codexVoiceLogin;
+        return (yield* current) === instance ? login : undefined;
+      }),
+    });
+  }),
+);
+
 export const layer = Layer.effect(
   CloudSpeech,
   Effect.gen(function* () {
@@ -312,6 +353,7 @@ export const layer = Layer.effect(
     const resolver = yield* SecretResolver.SecretResolver;
     const http = yield* HttpClient.HttpClient;
     const scope = yield* Effect.scope;
+    const codexLogin = yield* Effect.serviceOption(CodexVoiceLogin);
     const credentials = settings.getSettings.pipe(
       Effect.map((value) => value.cloudSpeechCredentials),
     );
@@ -362,6 +404,7 @@ export const layer = Layer.effect(
     const configured = Effect.fn("CloudSpeech.configured")(function* (warm?: CloudSpeechProvider) {
       const { openai, xai, openrouter, elevenlabs } = yield* credentials;
       const keys: CloudSpeechKeys = {
+        ...(codexLogin._tag === "Some" ? { codex: yield* codexLogin.value.available } : {}),
         openai: Boolean(openai),
         xai: Boolean(xai),
         openrouter: Boolean(openrouter),
@@ -780,7 +823,7 @@ export const layer = Layer.effect(
         );
       });
     const setKey = Effect.fn("CloudSpeech.setKey")(function* (
-      provider: CloudSpeechProvider,
+      provider: Exclude<CloudSpeechProvider, "codex">,
       key: Redacted.Redacted<string> | SecretReference | null,
     ) {
       yield* settings.updateSettings({
@@ -797,8 +840,9 @@ export const layer = Layer.effect(
         model?: string,
         encoding: SpeechAudioEncoding = "float32",
       ) {
-        const source = (yield* credentials)[provider];
-        if (!source) return yield* new CloudSpeechError({ provider, reason: "missing-key" });
+        const source = provider === "codex" ? undefined : (yield* credentials)[provider];
+        if (provider !== "codex" && !source)
+          return yield* new CloudSpeechError({ provider, reason: "missing-key" });
         if (provider === "openrouter" && (!model || !isModelId(model)))
           return yield* new CloudSpeechError({ provider, reason: "model-unavailable" });
         // PCM16 goes straight into the WAV container without a Float32 widening round-trip.
@@ -820,28 +864,47 @@ export const layer = Layer.effect(
         const language = effectiveSpeechLanguage(cloudSpeechLanguages, options.speechLanguage);
         if (provider === "openrouter" && !(yield* models).some((entry) => entry.id === model))
           return yield* new CloudSpeechError({ provider, reason: "model-unavailable" });
-        const key = yield* resolveKey(
-          source,
-          (reason, cause) => new CloudSpeechError({ provider, reason, cause }),
-        );
         const audio = encodeSpeechWav(wavInput).buffer;
-        const request = HttpClientRequest.post(endpoints[provider].url).pipe(
-          authorize(provider, key),
-          provider === "openrouter"
-            ? openRouterBody(model!, audio, language)
-            : provider === "elevenlabs"
-              ? elevenLabsAudioBody(audio, language, options)
-              : audioBody(provider, audio, language, options),
-        );
         const unavailable = (cause: unknown) =>
-          new CloudSpeechError({ provider, reason: "unavailable", cause });
-        // A catalog fetch or vault lookup may have outlived the credential it started with.
-        const current = (yield* credentials)[provider];
-        if (!source || !current || !sameCredential(source, current))
-          return yield* new CloudSpeechError({
+          new CloudSpeechError({
             provider,
-            reason: current ? "key-changed" : "missing-key",
+            reason: "unavailable",
+            ...(provider === "codex" ? {} : { cause }),
           });
+        let request: HttpClientRequest.HttpClientRequest;
+        if (provider === "codex") {
+          const login = codexLogin._tag === "Some" ? yield* codexLogin.value.read : undefined;
+          if (!login) return yield* new CloudSpeechError({ provider, reason: "missing-key" });
+          const form = new FormData();
+          form.set("file", new Blob([audio], { type: "audio/wav" }), "dictation.wav");
+          form.set("model", "gpt-transcribe");
+          if (language !== "auto") form.set("language", language);
+          request = HttpClientRequest.post("https://chatgpt.com/backend-api/transcribe").pipe(
+            HttpClientRequest.bearerToken(login.token),
+            HttpClientRequest.setHeader("chatgpt-account-id", login.accountId),
+            HttpClientRequest.bodyFormData(form),
+          );
+        } else {
+          const key = yield* resolveKey(
+            source,
+            (reason, cause) => new CloudSpeechError({ provider, reason, cause }),
+          );
+          request = HttpClientRequest.post(endpoints[provider].url).pipe(
+            authorize(provider, key),
+            provider === "openrouter"
+              ? openRouterBody(model!, audio, language)
+              : provider === "elevenlabs"
+                ? elevenLabsAudioBody(audio, language, options)
+                : audioBody(provider, audio, language, options),
+          );
+          // A catalog fetch or vault lookup may have outlived the credential it started with.
+          const current = (yield* credentials)[provider];
+          if (!source || !current || !sameCredential(source, current))
+            return yield* new CloudSpeechError({
+              provider,
+              reason: current ? "key-changed" : "missing-key",
+            });
+        }
         const response = yield* execute(request).pipe(Effect.mapError(unavailable));
         // The error body is read after the deadline below, so it cannot cost the reason.
         if (response.status < 200 || response.status >= 300)

@@ -828,6 +828,7 @@ export interface ProviderAdapterSessionRuntime {
   readonly providerSessionId: ProviderSessionId;
   readonly providerSession: OrchestrationV2ProviderSession;
   /** False keeps conversations alive when the provider cannot restore them after a restart. */
+  readonly reloadResources?: Effect.Effect<boolean>;
   readonly canResumeAfterRestart?: boolean;
   /** How long an idle session stays open, when the provider does useful work while idle. */
   readonly idleTimeoutMs?: number;

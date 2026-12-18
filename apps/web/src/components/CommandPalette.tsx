@@ -47,6 +47,7 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import {
+  AuthProvidersManageScope,
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
   AuthFilesystemReadScope,
@@ -134,6 +135,7 @@ import { serverEnvironment } from "../state/server";
 import { threadEnvironment } from "../state/threads";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { sourceControlEnvironment } from "../state/sourceControl";
+import { useReloadPi } from "./useReloadPi";
 import { useAtomCommand } from "../state/use-atom-command";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useAtomQueryRunner } from "../state/use-atom-query-runner";
@@ -554,6 +556,7 @@ function OpenCommandPaletteDialog(props: {
   const startProjectClone = useAtomCommand(sourceControlEnvironment.startProjectClone, {
     reportFailure: false,
   });
+  const reloadPi = useReloadPi();
   const stopThreadSession = useAtomCommand(threadEnvironment.stopSession, {
     reportFailure: false,
   });
@@ -1847,6 +1850,24 @@ function OpenCommandPaletteDialog(props: {
 
   if (activeThread !== null) {
     const thread = activeThread;
+    if (
+      readEnvironmentScope(thread.environmentId, AuthProvidersManageScope) &&
+      readEnvironmentProviders(thread.environmentId)?.some(
+        (provider) =>
+          provider.driver === "pi" &&
+          provider.instanceId ===
+            (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),
+      )
+    ) {
+      actionItems.push({
+        kind: "action",
+        value: "action:reload-pi",
+        searchTerms: ["reload", "pi", "skills", "extensions"],
+        title: gt`Reload this Pi session`,
+        icon: <RotateCcwIcon className={ITEM_ICON_CLASS} />,
+        run: () => reloadPi(thread.environmentId, thread.id),
+      });
+    }
     actionItems.push({
       kind: "action",
       value: "action:restart-agent-session",

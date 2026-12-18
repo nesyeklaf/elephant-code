@@ -1029,7 +1029,7 @@ export function CloudVoiceScreen() {
   const canUseReferences = useEnvironmentScope(environmentId, AuthProvidersManageScope);
 
   const [editing, setEditing] = useState<{
-    readonly provider: CloudSpeechProvider;
+    readonly provider: Exclude<CloudSpeechProvider, "codex">;
     readonly enable: boolean;
   } | null>(null);
   const catalogAtom = cloudVoiceModelsAtom(
@@ -1071,7 +1071,7 @@ export function CloudVoiceScreen() {
     }
   };
 
-  const beginEdit = (provider: CloudSpeechProvider, enable: boolean) => {
+  const beginEdit = (provider: Exclude<CloudSpeechProvider, "codex">, enable: boolean) => {
     const stored = serverConfig?.settings.cloudSpeechCredentials?.[provider];
     const ref =
       isSecretReference(stored) && sources.some((candidate) => candidate.id === stored.provider)
@@ -1084,7 +1084,7 @@ export function CloudVoiceScreen() {
   };
 
   const changeKey = async (
-    provider: CloudSpeechProvider,
+    provider: Exclude<CloudSpeechProvider, "codex">,
     value: SettingsSecretValue | null,
     chosen?: CloudSpeechModelId,
   ) => {
@@ -1148,37 +1148,44 @@ export function CloudVoiceScreen() {
             const description =
               key === undefined
                 ? m(msg("Update the environment to use this provider"))
-                : isActive && routed
-                  ? canManage
-                    ? m(msg`${{ model: activeModel ?? "" }} · Tap to change model or key`)
-                    : m(msg`${{ model: activeModel ?? "" }} · Tap to change model`)
-                  : isActive && key && canManage
-                    ? m(msg("Tap to manage key"))
-                    : key
-                      ? routed
-                        ? m(msg("API key saved · choose a model to use it"))
-                        : m(msg("API key saved"))
-                      : canManage
-                        ? m(msg("Add an API key to use this provider"))
-                        : m(msg("Ask an environment administrator to add an API key"));
+                : provider === "codex"
+                  ? key
+                    ? m(msg("Uses your ChatGPT login"))
+                    : m(msg("Sign in with ChatGPT in Providers"))
+                  : isActive && routed
+                    ? canManage
+                      ? m(msg`${{ model: activeModel ?? "" }} · Tap to change model or key`)
+                      : m(msg`${{ model: activeModel ?? "" }} · Tap to change model`)
+                    : isActive && key && canManage
+                      ? m(msg("Tap to manage key"))
+                      : key
+                        ? routed
+                          ? m(msg("API key saved · choose a model to use it"))
+                          : m(msg("API key saved"))
+                        : canManage
+                          ? m(msg("Add an API key to use this provider"))
+                          : m(msg("Ask an environment administrator to add an API key"));
             return (
               <ChoiceRow
                 key={provider}
                 title={label}
                 description={description}
                 selected={isActive}
-                disabled={key === undefined || (!key && !canManage) || saving}
+                disabled={
+                  key === undefined || (!key && (!canManage || provider === "codex")) || saving
+                }
                 onPress={() => {
+                  if (provider === "codex" && (!key || isActive)) return;
                   if (routed) {
                     beginEdit(provider, !isActive);
                     return;
                   }
-                  if (!key) {
+                  if (!key && provider !== "codex") {
                     beginEdit(provider, true);
                     return;
                   }
                   if (isActive) {
-                    if (canManage) beginEdit(provider, false);
+                    if (provider !== "codex" && canManage) beginEdit(provider, false);
                     return;
                   }
                   void confirmAlert({

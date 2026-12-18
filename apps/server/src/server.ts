@@ -1088,7 +1088,12 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   Layer.provide(
     OpenRouterSignIn.layer.pipe(
-      Layer.provideMerge(CloudSpeech.layer.pipe(Layer.provide(SecretResolver.layer))),
+      Layer.provideMerge(
+        CloudSpeech.layer.pipe(
+          Layer.provide(CloudSpeech.layerCodexVoice),
+          Layer.provide(SecretResolver.layer),
+        ),
+      ),
     ),
   ),
   Layer.provide(layerServerSettings),

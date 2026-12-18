@@ -298,6 +298,44 @@ const wasDispatched = Effect.fn("PiTest.wasDispatched")(function* (
 
 describe("PiAdapter", () => {
   piTest(
+    "confirms Pi reload by extension generation without starting a turn",
+    Effect.gen(function* () {
+      let generation = 0;
+      const fake = yield* makeFakePi({
+        override: (req, res) =>
+          Effect.sync(() => {
+            if (req["type"] === "get_commands")
+              return {
+                ...res,
+                data: {
+                  commands: [
+                    {
+                      source: "extension",
+                      name: "t3-reload-resources",
+                      description: "T3 reload " + generation,
+                    },
+                  ],
+                },
+              };
+            if (req["message"] === "/t3-reload-resources") generation++;
+            return res;
+          }),
+      });
+      const { harness, thread } = yield* openPi({ fake });
+      const reload = harness.session.reloadResources!;
+      assert.isTrue(yield* reload);
+      assert.equal(generation, 1);
+      assert.isEmpty(harness.eventsOf("message.updated"));
+      const turn = yield* thread.startTurn("busy");
+      assert.isFalse(yield* reload);
+      assert.equal(generation, 1);
+      yield* fake.emitTurnEnd();
+      yield* turn.awaitTerminal();
+      assert.isTrue(yield* reload);
+    }),
+  );
+
+  piTest(
     "rejects unsupported Plan mode before opening a session or starting a turn",
     Effect.gen(function* () {
       const fake = yield* makeFakePi();

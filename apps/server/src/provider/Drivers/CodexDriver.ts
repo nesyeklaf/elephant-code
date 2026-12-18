@@ -14,6 +14,7 @@ import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
 import * as Schedule from "effect/Schedule";
 import * as Scope from "effect/Scope";
+import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -84,6 +85,13 @@ import * as CodexManagedTokenBroker from "../CodexManagedTokenBroker.ts";
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../../environment/ServerEnvironment.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+const decodeVoiceClaims = Schema.decodeEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      "https://api.openai.com/auth": Schema.Struct({ chatgpt_account_id: Schema.NonEmptyString }),
+    }),
+  ),
+);
 const decodeCodexSettings = Schema.decodeSync(CodexSettings);
 
 const DRIVER_KIND = ProviderDriverKind.make("codex");
@@ -396,15 +404,16 @@ export const CodexDriver: ProviderDriver<
     // The auth.json directory. Auth overlays use effectiveHomePath; the continuation key would
     // conflate them with shared homes.
     const accountKey = homeLayout.effectiveHomePath ?? homeLayout.sharedHomePath;
+    const launch = {
+      binaryPath: effectiveConfig.binaryPath,
+      homePath: effectiveConfig.homePath,
+      launchArgs: resolveCodexLaunchArgs(effectiveConfig.launchArgs, processEnv),
+      environment: processEnv,
+    };
     const auth = yield* makeCodexCliAuth({
       instanceId,
       credentialKey: `codex:${accountKey}`,
-      launch: {
-        binaryPath: effectiveConfig.binaryPath,
-        homePath: effectiveConfig.homePath,
-        launchArgs: resolveCodexLaunchArgs(effectiveConfig.launchArgs, processEnv),
-        environment: processEnv,
-      },
+      launch,
       onChanged: codexHelper.invalidateAll.pipe(
         Effect.andThen(snapshot.refresh),
         Effect.ignoreCause({ log: true }),
@@ -561,6 +570,24 @@ export const CodexDriver: ProviderDriver<
       snapshotForCwd,
       consumeResetCredit,
       auth,
+      codexVoiceLogin: codexHelper
+        .withClient(launch, (client) => client.request("getAuthStatus", { includeToken: true }))
+        .pipe(
+          Effect.flatMap(({ authMethod, authToken }) => {
+            if ((authMethod !== "chatgpt" && authMethod !== "chatgptAuthTokens") || !authToken)
+              return Effect.undefined;
+            return decodeVoiceClaims(
+              Buffer.from(authToken.split(".")[1] ?? "", "base64url").toString("utf8"),
+            ).pipe(
+              Effect.map((claims) => ({
+                token: Redacted.make(authToken),
+                accountId: claims["https://api.openai.com/auth"].chatgpt_account_id,
+              })),
+            );
+          }),
+          Effect.timeout("12 seconds"),
+          Effect.orElseSucceed(() => undefined),
+        ),
       orchestrationAdapter,
       textGeneration,
       investigatesCheckout: true,

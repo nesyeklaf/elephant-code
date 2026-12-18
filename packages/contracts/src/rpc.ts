@@ -582,6 +582,7 @@ export const WS_METHODS = {
   chatGptHandoffSubscribe: "provider.chatgpt.handoff.subscribe",
   providerAuthRespond: "provider.auth.respond",
   providerAuthCancel: "provider.auth.cancel",
+  providerReloadPi: "provider.reloadPi",
   providerAuthRemoveMethod: "provider.auth.removeMethod",
   providerAuthLogout: "provider.auth.logout",
   providerAuthSubscribe: "provider.auth.subscribe",
@@ -944,6 +945,15 @@ const WsProviderAuthCancelRpc = Rpc.make(WS_METHODS.providerAuthCancel, {
   payload: ProviderAuthCancelInput,
   success: ProviderAuthState,
   error: ProviderSetupRpcError,
+});
+
+const WsProviderReloadPiRpc = Rpc.make(WS_METHODS.providerReloadPi, {
+  payload: Schema.Union([
+    Schema.Struct({ scope: Schema.Literal("all") }),
+    Schema.Struct({ scope: Schema.Literal("thread"), threadId: ThreadId }),
+  ]),
+  success: Schema.Struct({ reloaded: Schema.Number, queued: Schema.Number, failed: Schema.Number }),
+  error: EnvironmentAuthorizationError,
 });
 
 const WsProviderAuthRemoveMethodRpc = Rpc.make(WS_METHODS.providerAuthRemoveMethod, {
@@ -2783,6 +2793,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsChatGptHandoffSubscribeRpc,
   WsProviderAuthRespondRpc,
   WsProviderAuthCancelRpc,
+  WsProviderReloadPiRpc,
   WsProviderAuthRemoveMethodRpc,
   WsProviderAuthLogoutRpc,
   WsProviderAuthSubscribeRpc,

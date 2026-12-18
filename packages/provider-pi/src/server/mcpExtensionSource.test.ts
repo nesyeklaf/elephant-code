@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/node-builtin-import -- Pi extensions run outside Effect; these tests exercise their native filesystem boundary.
+import * as NodeCrypto from "node:crypto";
 import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 import * as NodeOS from "node:os";
@@ -69,6 +70,7 @@ async function loadHooks(
     ),
   );
   await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
+    NodeCrypto,
     process: {
       env: toolPolicy ? { T3_PI_RUNTIME_MODE: toolPolicy.mode } : {},
       argv,
@@ -615,6 +617,7 @@ describe("Pi tool discovery permissions", () => {
       ),
     );
     await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
+      NodeCrypto,
       process: { env: { T3_PI_RUNTIME_MODE: "approval-required" } },
       pi: {
         on: (name: string, handler: ToolCallHook) => {
@@ -691,6 +694,7 @@ async function loadRequestHook() {
     ),
   );
   await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
+    NodeCrypto,
     process: { env: {} },
     pi: {
       on: (name: string, handler: RequestHook) => handlers.set(name, handler),
@@ -754,6 +758,7 @@ describe("Pi background compaction", () => {
       ),
     );
     await NodeVM.runInNewContext(`${source}\nt3McpExtension(pi)`, {
+      NodeCrypto,
       process: { env: {} },
       Buffer,
       pi: {

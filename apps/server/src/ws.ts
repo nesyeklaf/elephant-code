@@ -4234,6 +4234,7 @@ const layerWsRpc = (
           [WS_METHODS.chatGptHandoffSubscribe]: (input) =>
             subscribeChatGptHandoff(input, currentSessionId),
           [WS_METHODS.providerAuthCancel]: (input) => providerAuth.cancel(input, currentSessionId),
+          [WS_METHODS.providerReloadPi]: (input) => providerSessionManager.reloadPi(input),
           [WS_METHODS.providerAuthRemoveMethod]: (input) => providerAuth.removeMethod(input),
           [WS_METHODS.providerAuthLogout]: (input) => providerAuth.logout(input),
           [WS_METHODS.providerAuthSubscribe]: (input) =>

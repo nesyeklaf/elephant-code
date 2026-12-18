@@ -128,7 +128,7 @@ export const requireCloudSpeechKey = (
 
 export const setCloudSpeechKey = (
   prepared: PreparedConnection,
-  provider: CloudSpeechProvider,
+  provider: Exclude<CloudSpeechProvider, "codex">,
   key: SettingsSecretValue | null,
 ) =>
   request({

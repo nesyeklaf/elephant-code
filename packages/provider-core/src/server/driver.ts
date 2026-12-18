@@ -78,6 +78,13 @@ export interface ProviderInstance {
   /** Its text generation can investigate a checkout read-only, which review guides need. */
   readonly investigatesCheckout?: boolean;
   readonly auth?: ProviderAuthController;
+  readonly codexVoiceLogin?: Effect.Effect<
+    | {
+        readonly token: import("effect/Redacted").Redacted<string>;
+        readonly accountId: string;
+      }
+    | undefined
+  >;
   /** When the login's allowance is narrower than the session credential binding. */
   readonly usageLimitKey?: string;
   readonly acpSessionManagement?: {

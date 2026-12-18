@@ -289,6 +289,9 @@ export interface ProviderSessionManagerV2Shape {
   readonly close: (
     providerSessionId: ProviderSessionId,
   ) => Effect.Effect<void, ProviderSessionManagerV2Error>;
+  readonly reloadPi: (
+    input: { readonly scope: "all" } | { readonly scope: "thread"; readonly threadId: ThreadId },
+  ) => Effect.Effect<{ reloaded: number; queued: number; failed: number }>;
   readonly closeInstance: (
     instanceId: ProviderInstanceId,
   ) => Effect.Effect<void, ProviderSessionManagerV2Error>;
@@ -2378,6 +2381,8 @@ export const layerWithOptions = (
           }),
         );
 
+      // Key by runtime, not session id: a replacement has already loaded fresh resources.
+      const pendingReloads = new WeakSet<ProviderAdapter.ProviderAdapterSessionRuntime>();
       const markIdle = (
         providerSessionId: ProviderSessionId,
         providerThreadId: ProviderThreadId,
@@ -2401,6 +2406,16 @@ export const layerWithOptions = (
               });
               return updated;
             });
+            const idle = (yield* Ref.get(sessions)).get(key);
+            if (
+              idle &&
+              !idle.busyTurns.size &&
+              pendingReloads.delete(idle.runtime) &&
+              idle.runtime.reloadResources
+            ) {
+              if (!(yield* idle.runtime.reloadResources))
+                yield* Effect.logWarning("Deferred Pi reload failed");
+            }
             yield* scheduleIdleReleaseInternal(providerSessionId);
             yield* scheduleThreadUnload(providerSessionId, providerThreadId);
           }),
@@ -3931,6 +3946,36 @@ export const layerWithOptions = (
                 }),
             ),
           ),
+        reloadPi: Effect.fn("ProviderSessionManager.reloadPi")(function* (input) {
+          const targets = [...(yield* Ref.get(sessions)).values()].filter(
+            (entry) =>
+              entry.runtime.driver === "pi" &&
+              (input.scope === "all" || entry.attachedThreadIds.has(input.threadId)),
+          );
+          const results = yield* Effect.forEach(
+            targets,
+            (target) =>
+              Effect.gen(function* () {
+                const entry = (yield* Ref.get(sessions)).get(
+                  sessionKey(target.runtime.providerSessionId),
+                );
+                if (
+                  entry?.runtime !== target.runtime ||
+                  !entry.runtime.reloadResources ||
+                  (input.scope === "thread" && !entry.attachedThreadIds.has(input.threadId))
+                )
+                  return "failed";
+                if (entry.busyTurns.size) {
+                  pendingReloads.add(entry.runtime);
+                  return "queued";
+                }
+                return (yield* entry.runtime.reloadResources) ? "reloaded" : "failed";
+              }),
+            { concurrency: 4 },
+          );
+          const count = (status: string) => results.filter((result) => result === status).length;
+          return { reloaded: count("reloaded"), queued: count("queued"), failed: count("failed") };
+        }),
         closeInstance: Effect.fn("ProviderSessionManager.closeInstance")(
           function* (instanceId) {
             const active = [...(yield* Ref.get(sessions)).values()].filter(

@@ -156,6 +156,26 @@ it("enables the chosen provider only after a successful setup", async () => {
   );
 });
 
+it("enables Codex Voice with consent and no key field", async () => {
+  chooseAudioDestination({ kind: "environment", environmentId: id });
+  await withVoicePanel(
+    (url) =>
+      url.pathname === "/api/voice/cloud/keys"
+        ? Promise.resolve(Response.json({ openai: false, xai: false, codex: true }))
+        : null,
+    async (screen) => {
+      const destination = screen.getByRole("combobox", { name: "Transcribe with" });
+      await destination.click();
+      await page.getByRole("option", { name: "Codex Voice via Laptop" }).click();
+      const dialog = page.getByRole("dialog");
+      await expect.element(dialog.getByText("Uses your existing ChatGPT login.")).toBeVisible();
+      await expect.element(dialog.getByRole("textbox")).not.toBeInTheDocument();
+      await dialog.getByRole("button", { name: "Use Codex Voice" }).click();
+      await expect.element(destination).toHaveTextContent("Codex Voice via Laptop");
+    },
+  );
+});
+
 it("uses a provider's saved key without writing it, and turns dictation off", async () => {
   chooseAudioDestination({ kind: "environment", environmentId: id });
   await withVoicePanel(

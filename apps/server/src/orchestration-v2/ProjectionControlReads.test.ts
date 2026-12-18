@@ -360,6 +360,7 @@ it.effect("controls and replies read only their exact durable targets", () =>
         get: () => Effect.succeedSome(controlSession),
         isLive: () => Effect.succeed(true),
         close: () => Effect.void,
+        reloadPi: () => Effect.succeed({ reloaded: 0, queued: 0, failed: 0 }),
         closeInstance: () => Effect.void,
         release: () => Effect.void,
         detach: () => Effect.void,

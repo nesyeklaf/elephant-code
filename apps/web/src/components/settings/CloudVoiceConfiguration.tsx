@@ -197,7 +197,10 @@ export function CloudVoiceConfiguration({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const saved = AsyncResult.isSuccess(presence) ? presence.value?.[provider] : undefined;
-  const existing = environment.serverConfig?.settings?.cloudSpeechCredentials?.[provider];
+  const existing =
+    provider === "codex"
+      ? undefined
+      : environment.serverConfig?.settings?.cloudSpeechCredentials?.[provider];
   const sources =
     canUseReferences &&
     hasFeatureFlag(environment.serverConfig, "secretProviders") &&
@@ -226,7 +229,8 @@ export function CloudVoiceConfiguration({
     );
   const connected = canUse && prepared !== null;
   // Fixed providers edit the key only when nothing is saved or the device already uses them.
-  const editingKey = canManage && saved !== undefined && (routed || active || !saved);
+  const editingKey =
+    provider !== "codex" && canManage && saved !== undefined && (routed || active || !saved);
   const keyReady = draft.trim() ? credential !== undefined : Boolean(saved);
   // The model is chosen in voice settings once OpenRouter is set up; it starts at the default.
   const destination = (): CloudDestination =>
@@ -237,7 +241,7 @@ export function CloudVoiceConfiguration({
           environmentId: id,
           model: currentModel ?? DEFAULT_OPENROUTER_TRANSCRIPTION_MODEL,
         }
-      : { kind: "cloud", provider: provider as "openai" | "xai", environmentId: id };
+      : { kind: "cloud", provider, environmentId: id };
   const enable = () => chooseAudioDestination(destination());
   const canSubmit = routed ? keyReady && (!active || keyChanged) : credential !== undefined;
 
@@ -247,6 +251,7 @@ export function CloudVoiceConfiguration({
     setBusy(true);
     try {
       const commit = thenEnable ? pendingCloudAudioChoice(destination()) : null;
+      if (provider === "codex") return;
       await runEnvironmentSpeech(setCloudSpeechKey(prepared, provider, value));
       refresh();
       commit?.();
@@ -358,6 +363,16 @@ export function CloudVoiceConfiguration({
                 <T>
                   Connect to <Var>{environment.label}</Var> with dictation access to continue.
                 </T>
+              </p>
+            ) : provider === "codex" ? (
+              <p>
+                {saved
+                  ? gt`Uses your existing ChatGPT login.`
+                  : AsyncResult.isWaiting(presence)
+                    ? gt`Checking Codex sign-in…`
+                    : saved === undefined
+                      ? gt`Codex Voice is unavailable on this environment.`
+                      : gt`Sign in with ChatGPT on the default Codex provider in Settings → Providers.`}
               </p>
             ) : AsyncResult.isFailure(presence) && saved === undefined ? (
               <Button size="sm" variant="outline" onClick={refresh}>

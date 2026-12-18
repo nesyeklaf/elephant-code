@@ -9,15 +9,23 @@ export const CloudSpeechApiKey = TrimmedNonEmptyString.check(
   Schema.isPattern(/^(?![a-z][a-z\d+.-]*:\/\/)[!-~]+$/i),
 );
 
-export const CloudSpeechProvider = Schema.Literals(["openai", "xai", "openrouter", "elevenlabs"]);
+export const CloudSpeechKeyProvider = Schema.Literals([
+  "openai",
+  "xai",
+  "openrouter",
+  "elevenlabs",
+]);
+export const CloudSpeechProvider = Schema.Literals([...CloudSpeechKeyProvider.literals, "codex"]);
 export type CloudSpeechProvider = typeof CloudSpeechProvider.Type;
 export const CLOUD_SPEECH_LABELS = {
+  codex: "Codex Voice",
   openai: "OpenAI",
   xai: "Grok Voice Transcribe",
   openrouter: "OpenRouter",
   elevenlabs: "ElevenLabs",
 } as const;
 export const CLOUD_SPEECH_PROVIDER_NAMES = {
+  codex: "OpenAI",
   openai: "OpenAI",
   xai: "xAI",
   openrouter: "OpenRouter",
@@ -25,6 +33,7 @@ export const CLOUD_SPEECH_PROVIDER_NAMES = {
 } as const;
 /** Servers that predate OpenRouter report only the first two providers. */
 export const CloudSpeechKeys = Schema.Struct({
+  codex: Schema.optionalKey(Schema.Boolean),
   openai: Schema.Boolean,
   xai: Schema.Boolean,
   openrouter: Schema.optionalKey(Schema.Boolean),
@@ -117,6 +126,11 @@ export class CloudSpeechError extends Schema.TaggedError<CloudSpeechError>()(
   { httpApiStatus: 422 },
 ) {
   override get message() {
+    if (
+      this.provider === "codex" &&
+      (this.reason === "missing-key" || this.reason === "rejected-key")
+    )
+      return "Sign in with ChatGPT on the default Codex provider in Settings → Providers.";
     const name = CLOUD_SPEECH_PROVIDER_NAMES[this.provider];
     switch (this.reason) {
       case "missing-key":

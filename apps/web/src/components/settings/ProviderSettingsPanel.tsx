@@ -73,6 +73,7 @@ import {
 } from "../../state/server";
 import { useEnvironmentSessionState } from "../../state/session";
 import { useProjects } from "../../state/entities";
+import { useReloadPi } from "../useReloadPi";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useRelativeTimeState } from "../../hooks/useRelativeTimeState";
 import {
@@ -588,6 +589,7 @@ export function EnvironmentProviderSettings({
   const canAddProvider =
     !readOnly && managedPolicy?.limits?.providers?.allowedDrivers?.length !== 0;
   const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  const reloadPi = useReloadPi();
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const canRefreshProviders = useEnvironmentScope(environmentId, AuthOrchestrationReadScope);
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
@@ -1071,6 +1073,11 @@ export function EnvironmentProviderSettings({
         headerAction={
           // The ghost button's padding would inset its label, so pull the text to the card edge.
           <div className="-me-2 flex min-w-0 items-center gap-2">
+            {canManageProviders && serverProviders.some((p) => p.driver === "pi") && (
+              <Button size="xs" variant="ghost-muted" onClick={() => void reloadPi(environmentId)}>
+                <T>Reload all Pi sessions</T>
+              </Button>
+            )}
             <ProviderUpdatesAction />
             <SharedTooltipTrigger
               render={

@@ -15,6 +15,46 @@ import * as SecretResolverLayer from "../secrets/SecretResolver.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
 
+it.effect("uses only the current Codex ChatGPT login for voice, never a saved OpenAI key", () =>
+  Effect.gen(function* () {
+    let signedIn = true;
+    const upstream = vi.fn<typeof fetch>(async () => Response.json({ text: " hello " }));
+    const service = yield* CloudSpeech.CloudSpeech.pipe(
+      Effect.provide(
+        CloudSpeech.layer.pipe(
+          Layer.provide(
+            Layer.succeed(CloudSpeech.CodexVoiceLogin, {
+              available: Effect.sync(() => signedIn),
+              read: Effect.sync(() =>
+                signedIn ? { token: Redacted.make("test-session"), accountId: "work" } : undefined,
+              ),
+            }),
+          ),
+          Layer.provide(SecretResolverLayer.layer),
+          Layer.provide(NodeCrypto.layerSecureRandom),
+          Layer.provide(NodeServices.layer),
+          Layer.provide(FetchHttpClient.layer),
+          Layer.provide(ServerSettings.ServerSettingsService.layerTest()),
+        ),
+      ),
+    );
+    yield* service.setKey("openai", Redacted.make("unrelated"));
+    expect((yield* service.configured()).codex).toBe(true);
+    const transcribe = service
+      .transcribe("codex", new Uint8Array(8), DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS)
+      .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
+    expect(yield* transcribe).toBe("hello");
+    const [url, init] = upstream.mock.calls[0]!;
+    expect(String(url)).toBe("https://chatgpt.com/backend-api/transcribe");
+    expect(sentKey(init)).toBe("test-session");
+    expect(new Headers(init?.headers).get("chatgpt-account-id")).toBe("work");
+    expect((init!.body as FormData).get("file")).toBeInstanceOf(Blob);
+    signedIn = false;
+    expect(yield* Effect.flip(transcribe)).toMatchObject({ reason: "missing-key" });
+    expect(upstream).toHaveBeenCalledTimes(1);
+  }),
+);
+
 // ElevenLabs takes its key in its own header; the others take a bearer token.
 const sentKey = (init: RequestInit | undefined) => {
   const headers = new Headers(init?.headers);

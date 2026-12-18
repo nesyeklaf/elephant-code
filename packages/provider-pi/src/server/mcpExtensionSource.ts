@@ -16,6 +16,7 @@ export const T3_MCP_URL_ENV = "T3_MCP_URL";
 export const T3_MCP_BEARER_ENV = "T3_MCP_BEARER_TOKEN";
 export const T3_PI_RUNTIME_MODE_ENV = "T3_PI_RUNTIME_MODE";
 export const T3_PI_MCP_EXTENSION_PATH_ENV = "T3_PI_MCP_EXTENSION_PATH";
+export const PI_T3_RELOAD_COMMAND = "t3-reload-resources";
 export const PI_T3_SERVICE_TIER_COMMAND = "t3-service-tier";
 export const PI_T3_PREPARED_COMPACTION_COMMAND = "t3-prepared-compaction";
 // Pi reports no compaction settings over RPC, so the extension reports its model's compaction
@@ -462,6 +463,12 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
       text: event.text + "\\n\\n" + blocks.join("\\n\\n"),
       images: event.images,
     };
+  });
+
+  // A changed generation confirms reload even when Pi handles a command error internally.
+  pi.registerCommand(${JSON.stringify(PI_T3_RELOAD_COMMAND)}, {
+    description: "T3 reload " + NodeCrypto.randomUUID(),
+    handler: async (_args, ctx) => { await ctx.reload(); },
   });
 
   // Pi has no service tier setting, so T3 sets one through this command before each turn.

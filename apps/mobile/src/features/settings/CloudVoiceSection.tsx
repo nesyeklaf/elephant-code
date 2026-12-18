@@ -157,7 +157,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
   const canManage = useEnvironmentScope(id, AuthSettingsWriteScope);
   const canUseReferences = useEnvironmentScope(id, AuthProvidersManageScope);
   const [editing, setEditing] = useState<{
-    provider: CloudSpeechProvider;
+    provider: Exclude<CloudSpeechProvider, "codex">;
     enable: boolean;
   } | null>(null);
   const catalogAtom = cloudVoiceModelsAtom(active?.provider === "openrouter" ? id : null);
@@ -192,7 +192,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
       );
     }
   };
-  const edit = (provider: CloudSpeechProvider, enable: boolean) => {
+  const edit = (provider: Exclude<CloudSpeechProvider, "codex">, enable: boolean) => {
     const stored = environment.serverConfig?.settings.cloudSpeechCredentials?.[provider];
     const ref =
       isSecretReference(stored) && sources.some((candidate) => candidate.id === stored.provider)
@@ -207,7 +207,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     setEditing(null);
   };
   const changeKey = async (
-    provider: CloudSpeechProvider,
+    provider: Exclude<CloudSpeechProvider, "codex">,
     value: SettingsSecretValue | null,
     chosen?: CloudSpeechModelId,
   ) => {
@@ -271,22 +271,29 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
                   }
                   selected={isActive}
                   separated={index > 0}
-                  disabled={key === undefined || (!key && !canManage) || saving}
+                  disabled={
+                    key === undefined || (!key && (!canManage || provider === "codex")) || saving
+                  }
                   description={
                     key === undefined
                       ? gt`Update the environment to use this provider`
-                      : isActive && key && canManage
-                        ? gt`Tap to manage key`
-                        : key
-                          ? gt`API key saved`
-                          : canManage
-                            ? gt`Add an API key to use this provider`
-                            : gt`Ask an environment administrator to add an API key`
+                      : provider === "codex"
+                        ? key
+                          ? gt`Uses your ChatGPT login`
+                          : gt`Sign in with ChatGPT in Providers`
+                        : isActive && key && canManage
+                          ? gt`Tap to manage key`
+                          : key
+                            ? gt`API key saved`
+                            : canManage
+                              ? gt`Add an API key to use this provider`
+                              : gt`Ask an environment administrator to add an API key`
                   }
                   onPress={() => {
-                    if (!key) return edit(provider, true);
+                    if (provider === "codex" && (!key || isActive)) return;
+                    if (!key && provider !== "codex") return edit(provider, true);
                     if (isActive) {
-                      if (canManage) edit(provider, false);
+                      if (provider !== "codex" && canManage) edit(provider, false);
                       return;
                     }
                     Dialog.confirm({

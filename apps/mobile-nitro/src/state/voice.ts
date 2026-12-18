@@ -365,7 +365,7 @@ export const cancelVoiceModelDownload = createRuntimeCommand(connectionAtomRunti
 
 interface CloudKeyTarget {
   readonly prepared: PreparedConnection;
-  readonly provider: CloudSpeechProvider;
+  readonly provider: Exclude<CloudSpeechProvider, "codex">;
   readonly value: SettingsSecretValue | null;
 }
 

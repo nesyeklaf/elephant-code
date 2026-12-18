@@ -96,6 +96,7 @@ import {
   PI_T3_COMPACTION_POINT_STATUS,
   PI_T3_PREPARED_COMPACTION_COMMAND,
   PI_T3_SERVICE_TIER_COMMAND,
+  PI_T3_RELOAD_COMMAND,
 } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
 
@@ -625,6 +626,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       // The launch snapshot arrives before the tool result that names its run.
       let latestAsyncSnapshotRuns: ReadonlyArray<unknown> = [];
       // Pi can settle immediately after dialog response; serialize so terminal cannot overtake request resolution.
+      const resourcePermit = yield* Semaphore.make(1);
       const sessionEventPermit = yield* Semaphore.make(1);
       let threadState: PiThreadState | null = null;
       let registrationAttempted = initialSessionPath !== undefined;
@@ -4097,7 +4099,42 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         return { message, images };
       });
 
+      const reloadGeneration = Effect.fnUntraced(function* () {
+        const commands = recordField(yield* request({ type: "get_commands" }), "commands");
+        if (!Array.isArray(commands)) return;
+        const command = commands.find(
+          (item: unknown) =>
+            recordString(item, "source") === "extension" &&
+            recordString(item, "name") === PI_T3_RELOAD_COMMAND,
+        );
+        const description = recordString(command, "description");
+        return description?.startsWith("T3 reload ") ? description : undefined;
+      });
       const runtime: ProviderAdapter.ProviderAdapterSessionRuntime = {
+        reloadResources: Effect.gen(function* () {
+          if (
+            closed ||
+            stopRequested ||
+            !threadState ||
+            threadState.activeTurn ||
+            registrationInProgress ||
+            rollbackBarrier ||
+            pendingWake ||
+            piAsyncRuns.size ||
+            asyncCompletionWakeHolds.size ||
+            hasOutlivedOpenTools()
+          )
+            return false;
+          if (pendingPromptResponsesDrained) yield* Deferred.await(pendingPromptResponsesDrained);
+          const before = yield* reloadGeneration();
+          if (!before) return false;
+          yield* request({ type: "prompt", message: `/${PI_T3_RELOAD_COMMAND}` });
+          const after = yield* reloadGeneration();
+          return after !== undefined && before !== after;
+        }).pipe(
+          resourcePermit.withPermits(1),
+          Effect.orElseSucceed(() => false),
+        ),
         instanceId: options.instanceId,
         driver: PI_PROVIDER,
         providerSessionId: input.providerSessionId,
@@ -4139,6 +4176,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         },
         ensureThread: (threadInput) =>
           registerThread(threadInput).pipe(
+            resourcePermit.withPermits(1),
             Effect.mapError(
               (cause) =>
                 new ProviderAdapter.ProviderAdapterEnsureThreadError({
@@ -4156,6 +4194,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             runtimePolicy: threadInput.runtimePolicy ?? input.runtimePolicy,
             existingProviderThread: threadInput.providerThread,
           }).pipe(
+            resourcePermit.withPermits(1),
             Effect.mapError(
               (cause) =>
                 new ProviderAdapter.ProviderAdapterResumeThreadError({
@@ -4382,6 +4421,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           },
           (effect, turnInput) =>
             effect.pipe(
+              resourcePermit.withPermits(1),
               Effect.mapError(
                 (cause) =>
                   new ProviderAdapter.ProviderAdapterTurnStartError({
