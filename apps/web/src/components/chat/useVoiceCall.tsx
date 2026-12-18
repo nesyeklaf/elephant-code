@@ -86,6 +86,13 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
     if (request?.text !== task.text || request.attachments.length > 0) {
       return { task, result: gt`The task changed. Check the result in the chat.` };
     }
+    if (request.runId !== run.id) {
+      return { task, result: gt`Added to the current turn. Check the result in the chat.` };
+    }
+    // A promotion can deliver the queue cancellation before the message moves to the active run.
+    if (run.status === "cancelled" && run.startedAt === null) {
+      return { task, result: gt`No longer queued. Check the chat for details.` };
+    }
     const message = projection?.messages.findLast(
       (entry) => entry.runId === run.id && entry.role === "assistant" && !entry.streaming,
     );
@@ -166,35 +173,36 @@ export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boole
           setError(undefined);
           const messageId = newMessageId();
           const task = excerpt(text, 240);
-          notes.set(messageId, task + "\n" + gt`Pending`);
-          setTasks((list) => [
-            ...list,
-            {
-              messageId,
-              text,
-              respond: (result) => {
-                notes.set(messageId, task + "\n" + excerpt(result, 240));
-                respond(result);
-                setTasks((list) => list.filter((task) => task.messageId !== messageId));
-              },
-            },
-          ]);
-          const failed = () => {
-            notes.delete(messageId);
-            call.close("dispatch");
-          };
+          notes.set(messageId, task + "\n" + gt`Not sent`);
           void writes
             .then(async (saved) => {
               if (!saved || current.current !== call) return;
+              // The call can end while the server is still acknowledging the dispatch.
+              notes.set(messageId, task + "\n" + gt`Check the chat before retrying your request.`);
               const status = await target.send(text, messageId, confirmed);
-              if (current.current !== call || status === "sent") return;
-              if (status === "failed") return failed();
-              notes.delete(messageId);
-              setTasks((list) => list.filter((task) => task.messageId !== messageId));
-              setError("permissions");
-              respond(gt`Task not sent. Check the chat mode and permissions.`);
+              if (current.current !== call) return;
+              if (status === "failed") return call.close("dispatch");
+              if (status === "blocked") {
+                notes.delete(messageId);
+                setError("permissions");
+                respond(gt`Task not sent. Check the chat mode and permissions.`);
+                return;
+              }
+              notes.set(messageId, task + "\n" + gt`Pending`);
+              setTasks((list) => [
+                ...list,
+                {
+                  messageId,
+                  text,
+                  respond: (result) => {
+                    notes.set(messageId, task + "\n" + excerpt(result, 240));
+                    respond(result);
+                    setTasks((list) => list.filter((task) => task.messageId !== messageId));
+                  },
+                },
+              ]);
             })
-            .catch(failed);
+            .catch(() => call.close("dispatch"));
         };
         if (confirmed) setPending((list) => [...list, { text, decide }]);
         else decide(true);

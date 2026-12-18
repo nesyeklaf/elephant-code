@@ -161,7 +161,9 @@ The **Astra** tab opens on the right. The chat saves the text of both sides of t
 not the audio. Reopen the tab from the right panel to read earlier calls. The agent gets
 recent conversation as context with your next request. Project tasks and results appear in
 the main chat and use its permissions. With full access, review the exact request and choose
-**Send message** or **Cancel**. Hanging up stops the microphone but leaves submitted work running.
+**Send message** or **Cancel**. Hanging up stops the microphone and leaves submitted work running.
+If you hang up before a task is sent, the summary marks it **Not sent**. If you move a queued
+request into a running turn, check the main chat for the combined result.
 
 ## Voice input
 

@@ -5,6 +5,7 @@ import {
   ThreadId,
   TurnItemId,
   WS_METHODS,
+  type OrchestrationV2Command,
   type OrchestrationV2ThreadLaunchInput,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -630,19 +631,55 @@ it("voice dispatches once, refuses stale permissions and releases the mic on dis
     );
     expect(track.readyState).toBe("live");
     expect(tasks()).toHaveLength(1);
+    await act(async () => {
+      useComposerDraftStore
+        .getState()
+        .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), null);
+    });
+    const saved = Promise.withResolvers<void>();
+    const late: OrchestrationV2Command[] = [];
+    using _delayed = answerRpc(
+      ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+      (command: OrchestrationV2Command) => {
+        late.push(command);
+        return Effect.promise(() => saved.promise).pipe(Effect.as({ sequence: 10 }));
+      },
+    );
+    receive({
+      type: "turn.done",
+      turn: { role: "user", start_ms: 3000, transcript: "Check again." },
+    });
+    receive({
+      type: "delegation.created",
+      item: {
+        ...handoff.item,
+        id: "last",
+        content: [{ type: "input_text", text: "Check again." }],
+      },
+    });
+    await userEvent.click(send);
+    await expect.element(send).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(late.some((c) => c.type === "thread.call-entry")).toBe(true));
     dc.dispatchEvent(new Event("close"));
     await expect
       .element(page.getByText("Call disconnected. Accepted tasks continue."))
       .toBeVisible();
     expect(track.readyState).toBe("ended");
+    saved.resolve();
 
     await vi.waitFor(() =>
       expect(
-        dispatchedCommands()
+        [...dispatchedCommands(), ...late]
           .filter((c) => c.type === "thread.call-entry")
           .map((c) => c.voice.speaker),
-      ).toEqual(["user", "assistant", "summary"]),
+      ).toEqual(["user", "assistant", "user", "summary"]),
     );
+    expect(
+      late.find((c) => c.type === "thread.call-entry" && c.voice.speaker === "summary"),
+    ).toMatchObject({
+      text: "Count the lines.\nPending\n\nCheck again.\nNot sent",
+    });
+    expect(late.some((c) => c.type === "message.dispatch")).toBe(false);
     expect(tasks()).toHaveLength(1);
   } finally {
     useComposerDraftStore
