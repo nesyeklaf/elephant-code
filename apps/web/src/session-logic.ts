@@ -654,6 +654,7 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
     const { item } = row;
     if (turnItemIsWorkspacePreparation(item) && !item.deferredWork) continue;
     if (item.type === "checkpoint") continue;
+    if (item.type === "system_notice" && item.voice) continue;
     if (turnItemIsWithdrawnReply(item)) continue;
     if (
       item.type === "user_message" &&

@@ -49,6 +49,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GitFork,
+  PhoneIcon,
   FileDiff,
   Files,
   Globe2,
@@ -182,6 +183,7 @@ export interface RightPanelTabsProps {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  onAddVoice?: (() => void) | undefined;
   /** Absent where subagents are not offered (e.g. non-thread pages). */
   onAddZeitbaum?: (() => void) | undefined;
   onAddSubagents?: (() => void) | undefined;
@@ -366,6 +368,21 @@ function SurfaceMenuItem(props: {
   return <DisabledReasonTooltip reason={props.disabledReason} trigger={item} />;
 }
 
+function voiceAction(onClick: (() => void) | undefined) {
+  return onClick
+    ? [
+        {
+          label: msg("Astra"),
+          icon: PhoneIcon,
+          shortcut: "V",
+          available: true,
+          disabledReason: "",
+          onClick,
+        } as const,
+      ]
+    : [];
+}
+
 function zeitbaumAction(onClick: (() => void) | undefined) {
   return onClick
     ? [
@@ -392,6 +409,7 @@ function RightPanelEmptyState(props: {
   onAddPullRequest: () => void;
   onAddPullRequests: () => void;
   onAddDevice: () => void;
+  onAddVoice?: (() => void) | undefined;
   /** Absent where subagents are not offered. */
   onAddZeitbaum?: (() => void) | undefined;
   onAddSubagents?: (() => void) | undefined;
@@ -472,6 +490,7 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
       onClick: props.onAddDevice,
     },
+    ...voiceAction(props.onAddVoice),
     ...zeitbaumAction(props.onAddZeitbaum),
     ...(props.onAddSubagents
       ? [
@@ -681,6 +700,8 @@ function surfaceTitle(
   switch (surface.kind) {
     case "diff":
       return resolve(msg("Diff"));
+    case "voice":
+      return resolve(msg("Astra"));
     case "zeitbaum":
       return ZEITBAUM_NAME;
     case "files":
@@ -779,6 +800,8 @@ function SurfaceIcon({
       return <PreviewFavicon capturedUrl={previewCapturedUrl} url={previewUrl} />;
     case "diff":
       return <FileDiff className="size-3 shrink-0" />;
+    case "voice":
+      return <PhoneIcon className="size-3 shrink-0" />;
     case "zeitbaum":
       return <GitFork className="size-3 shrink-0" />;
     case "files":
@@ -1428,6 +1451,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.device),
       onClick: props.onAddDevice,
     },
+    ...voiceAction(props.onAddVoice),
     ...zeitbaumAction(props.onAddZeitbaum),
     ...(props.onAddSubagents
       ? [
@@ -1994,6 +2018,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             browserProfiles={browserProfiles}
             onAddTerminal={props.onAddTerminal}
             onAddDiff={props.onAddDiff}
+            onAddVoice={props.onAddVoice}
             onAddZeitbaum={props.onAddZeitbaum}
             onAddFiles={props.onAddFiles}
             onAddPullRequest={props.onAddPullRequest}

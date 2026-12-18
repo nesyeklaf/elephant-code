@@ -1,4 +1,5 @@
-import { SpeechSynthesisError } from "@t3tools/contracts";
+import * as ServerSettings from "../serverSettings.ts";
+import { ProviderInstanceId, SpeechSynthesisError } from "@t3tools/contracts";
 import { decodeSpeechPcmRequestRaw } from "@t3tools/shared/speech";
 import {
   AuthFilesystemReadScope,
@@ -30,6 +31,7 @@ import {
   requireEnvironmentScope,
 } from "../auth/http.ts";
 import * as SpeechPostProcessing from "./postProcessing.ts";
+import { negotiateVoiceCall } from "./voiceCall.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
 import * as OpenRouterSignIn from "./OpenRouterSignIn.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
@@ -136,6 +138,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
   EnvironmentHttpApi,
   "voice",
   Effect.fnUntraced(function* (handlers) {
+    const settings = yield* ServerSettings.ServerSettingsService;
     const speech = yield* SpeechService.SpeechService;
     const cloud = yield* CloudSpeech.CloudSpeech;
     const openRouter = yield* OpenRouterSignIn.OpenRouterSignIn;
@@ -368,6 +371,30 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         Effect.fn("environment.voice.cloudModels")(function* (args) {
           yield* guard(args.endpoint.identifier);
           return { models: yield* cloud.models };
+        }),
+      )
+      .handle(
+        "startVoiceCall",
+        Effect.fn("environment.voice.startVoiceCall")(function* (args) {
+          yield* guard(args.endpoint.identifier);
+          return yield* settings.getSettings.pipe(
+            Effect.flatMap(({ providerInstances }) =>
+              negotiateVoiceCall(
+                args.payload.offer,
+                providerInstances[ProviderInstanceId.make("codex")],
+              ),
+            ),
+            Effect.tapError((cause) =>
+              Effect.logWarning("Voice call setup failed", {
+                reason: typeof cause === "string" ? cause : cause._tag,
+              }),
+            ),
+            Effect.catch((cause) =>
+              failEnvironmentInvalidRequest(
+                cause === "voice_sign_in" ? cause : "speech_unavailable",
+              ),
+            ),
+          );
         }),
       )
       .handle(

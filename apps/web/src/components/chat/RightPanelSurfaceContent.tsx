@@ -13,6 +13,8 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
+import { VoiceCallPanel } from "./VoiceCallPanel";
+import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
 import { Zeitbaum } from "./Zeitbaum";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
@@ -79,6 +81,8 @@ interface RightPanelFileProps {
 }
 
 export function RightPanelSurfaceContent(props: {
+  readonly voiceBarRef?: ((node: HTMLDivElement | null) => void) | undefined;
+  readonly historyControls?: MessagesTimelineHistoryControls | undefined;
   readonly surface: RightPanelSurface | null;
   readonly activeSurfaceId: string | null;
   readonly threadRef: ScopedThreadRef;
@@ -112,6 +116,19 @@ export function RightPanelSurfaceContent(props: {
   const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
+    case "voice":
+      return visible && props.serverThreadRef ? (
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="min-h-0 flex-1">
+            <VoiceCallPanel
+              key={scopedThreadKey(props.serverThreadRef)}
+              threadRef={props.serverThreadRef}
+              history={props.historyControls}
+            />
+          </div>
+          <div ref={props.voiceBarRef} />
+        </div>
+      ) : null;
     case "zeitbaum":
       return visible ? <Zeitbaum environmentId={props.environmentId} /> : null;
     case "preview":

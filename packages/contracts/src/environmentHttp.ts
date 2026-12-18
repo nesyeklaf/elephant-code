@@ -142,6 +142,7 @@ export const EnvironmentRequestInvalidReason = Schema.Literals([
   "thread_transcript_too_large",
   "invalid_audio",
   "speech_unavailable",
+  "voice_sign_in",
   "speech_busy",
   "session_key_required",
 ]);
@@ -1036,6 +1037,16 @@ export class EnvironmentVoiceHttpApi extends HttpApiGroup.make("voice")
       headers: OptionalBearerHeaders,
       success: CloudSpeechModels,
       error: [...EnvironmentScopedOperationErrors, CloudSpeechError],
+    }).middleware(EnvironmentAuthenticatedAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("startVoiceCall", "/api/voice/call", {
+      headers: OptionalBearerHeaders,
+      payload: Schema.Struct({
+        offer: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(65536)),
+      }),
+      success: Schema.Struct({ answer: Schema.String }),
+      error: [...EnvironmentScopedOperationErrors, EnvironmentRequestInvalidError],
     }).middleware(EnvironmentAuthenticatedAuth),
   )
   .add(
