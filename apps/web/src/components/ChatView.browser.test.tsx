@@ -519,7 +519,7 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   expect(editor.element().textContent).toContain("Next draft");
 });
 
-it("voice dispatches once in the open thread and stops on a pending permission change", async () => {
+it("voice dispatches once, refuses stale permissions and releases the mic on disconnect", async () => {
   await page.viewport(1400, 900);
   const history = threadWithHistory("voice-permissions", 1);
   const thread = {
@@ -623,7 +623,18 @@ it("voice dispatches once in the open thread and stops on a pending permission c
     });
     receive({ ...handoff, item: { ...handoff.item, id: "two", user_bidi_turn_id: "next" } });
     await userEvent.click(send);
-    await vi.waitFor(() => expect(track.readyState).toBe("ended"));
+    await vi.waitFor(() =>
+      expect(document.body.innerText).toContain(
+        "Task not sent. Check the chat mode and permissions.",
+      ),
+    );
+    expect(track.readyState).toBe("live");
+    expect(tasks()).toHaveLength(1);
+    dc.dispatchEvent(new Event("close"));
+    await expect
+      .element(page.getByText("Call disconnected. Accepted tasks continue."))
+      .toBeVisible();
+    expect(track.readyState).toBe("ended");
 
     await vi.waitFor(() =>
       expect(

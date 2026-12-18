@@ -50,7 +50,7 @@ export function VoiceCallPanel({
         >{gt`Load earlier turns`}</Button>
       ) : null}
       {entries.length === 0 ? (
-        <p className="text-muted-foreground">{gt`ChatGPT receives live audio. This chat saves the transcript, not the audio.`}</p>
+        <p className="text-muted-foreground">{gt`ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.`}</p>
       ) : null}
       {entries.map((entry, index) => {
         const seconds = Math.floor(entry.offsetMs / 1000);

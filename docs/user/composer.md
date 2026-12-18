@@ -152,8 +152,10 @@ On mobile, **Background playback** allows speech to continue while the app is in
 ## Call Astra
 
 In an existing web or desktop chat, choose **Call Astra** beside the microphone. Calls use
-your ChatGPT sign-in in Codex, regardless of which agent runs the chat. The call sends live
-audio to ChatGPT. It does not use a dictation provider or fall back to an API key.
+your ChatGPT sign-in in Codex, regardless of which agent runs the chat. ChatGPT receives
+live audio. To read results aloud during a call, Astra also sends ChatGPT up to 4,000
+characters of the agent's final reply to each voice task. This can include file contents.
+Calls do not use a dictation provider or fall back to an API key.
 
 The **Astra** tab opens on the right. The chat saves the text of both sides of the call,
 not the audio. Reopen the tab from the right panel to read earlier calls. The agent gets

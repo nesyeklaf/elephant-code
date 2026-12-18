@@ -2233,9 +2233,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
 
   const call = useVoiceCall(
-    hiddenThread || backgroundThread || !canOperateThread || environmentUnavailable !== null
-      ? undefined
-      : props.voiceTarget,
+    hiddenThread || backgroundThread ? undefined : props.voiceTarget,
+    !canOperateThread || environmentUnavailable !== null,
   );
   const dictationDisabled =
     call.active ||

@@ -1,5 +1,7 @@
 {
-  "62b766de1cce85f1": "ChatGPT receives live audio. This chat saves the transcript, not the audio.",
+  "4e581aff48bd8eca": "ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.",
+  "cd6ed1297233a78c": "Task not sent. Check the chat mode and permissions.",
+  "cd4e223acf109a27": "The task changed. Check the result in the chat.",
   "547a04026e556bbb": "Transcript",
   "33bc8867d55b819a": "Call Astra",
   "6939c5c6a91a9138": "Astra",

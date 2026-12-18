@@ -1,5 +1,7 @@
 {
-  "62b766de1cce85f1": "ChatGPT recibe audio en directo. Este chat guarda la transcripción, no el audio.",
+  "4e581aff48bd8eca": "ChatGPT recibe el audio en directo y los resultados de las tareas por voz. Este chat guarda la transcripción, no el audio.",
+  "cd6ed1297233a78c": "No se envió la tarea. Revisa el modo y los permisos del chat.",
+  "cd4e223acf109a27": "La tarea cambió. Consulta el resultado en el chat.",
   "547a04026e556bbb": "Transcripción",
   "33bc8867d55b819a": "Llamar a Astra",
   "6939c5c6a91a9138": "Astra",

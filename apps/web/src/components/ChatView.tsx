@@ -2321,22 +2321,26 @@ export default function ChatView(props: ChatViewProps) {
     () => serverThread?.runtimeMode === "full-access" || runtimeMode === "full-access",
   );
   const sendVoiceTask = useStableCallback(
-    async (text: string, messageId: MessageId, confirmed: boolean) => {
-      if (!confirmed && confirmVoiceTask()) return false;
+    async (
+      text: string,
+      messageId: MessageId,
+      confirmed: boolean,
+    ): Promise<"sent" | "blocked" | "failed"> => {
+      if (!confirmed && confirmVoiceTask()) return "blocked";
       if (
         !serverThread ||
         !activeThreadId ||
         !canOperateThread ||
         activeEnvironmentUnavailableState !== null
       )
-        return false;
+        return "failed";
       // Existing-thread dispatch uses the stored modes, not the composer's pending settings.
       const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
       if (
         (draft?.runtimeMode != null && draft.runtimeMode !== serverThread.runtimeMode) ||
         (draft?.interactionMode != null && draft.interactionMode !== serverThread.interactionMode)
       )
-        return false;
+        return "blocked";
       const result = await startThreadTurn({
         environmentId,
         input: {
@@ -2347,7 +2351,7 @@ export default function ChatView(props: ChatViewProps) {
           dispatchMode: "queue",
         },
       });
-      return result._tag === "Success";
+      return result._tag === "Success" ? "sent" : "failed";
     },
   );
   const sendAppMessage = async (text: string) => {

@@ -105,6 +105,7 @@ export const negotiateVoiceCall = Effect.fn("VoiceCall.negotiate")(
           const message = decoded.value;
           if (message.error || message.method === "thread/realtime/error")
             return yield* unavailable;
+          if (message.method !== undefined && message.id !== undefined) return;
           if (message.id === 1) {
             yield* send("initialized", {});
             yield* send("account/read", { refreshToken: false }, 2);

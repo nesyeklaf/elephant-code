@@ -15,7 +15,7 @@ import { newMessageId, randomUUID } from "~/lib/utils";
 import { Button } from "../ui/button";
 
 type Call = ReturnType<typeof createVoiceCall>;
-type Task = { messageId: MessageId; respond: (text: string) => void };
+type Task = { messageId: MessageId; text: string; respond: (text: string) => void };
 
 function excerpt(text: string, limit: number) {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -45,16 +45,20 @@ export interface VoiceTarget {
     text: string,
   ) => Promise<boolean>;
   requiresConfirmation: () => boolean;
-  send: (text: string, messageId: MessageId, confirmed: boolean) => Promise<boolean>;
+  send: (
+    text: string,
+    messageId: MessageId,
+    confirmed: boolean,
+  ) => Promise<"sent" | "blocked" | "failed">;
 }
 
-export function useVoiceCall(target: VoiceTarget | undefined) {
+export function useVoiceCall(target: VoiceTarget | undefined, unavailable: boolean) {
   const gt = useGT();
   const current = useRef<Call | null>(null);
   const [phase, setPhase] = useState<CallPhase | null>(null);
   const [since, setSince] = useState(0);
   const [muted, setMuted] = useState(false);
-  const [error, setError] = useState<CallError>();
+  const [error, setError] = useState<CallError | "permissions">();
   const [pending, setPending] = useState<
     Array<{ text: string; decide: (accepted: boolean) => void }>
   >([]);
@@ -67,12 +71,21 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
     return undefined;
   }, [target?.threadId, target?.environmentId]);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- stop capture on host disconnect or loss of permission, even if the media connection survives
+  useLayoutEffect(() => {
+    if (unavailable) current.current?.close("disconnected");
+  }, [unavailable]);
+
   const projection = useQuietThreadProjection(
     target && tasks.length ? scopeThreadRef(target.environmentId, target.threadId) : null,
   )?.projection;
   const results = tasks.map((task) => {
     const run = projection?.runs.find((r) => r.userMessageId === task.messageId);
     if (!run?.completedAt) return { task, result: undefined };
+    const request = projection?.messages.find((entry) => entry.id === task.messageId);
+    if (request?.text !== task.text || request.attachments.length > 0) {
+      return { task, result: gt`The task changed. Check the result in the chat.` };
+    }
     const message = projection?.messages.findLast(
       (entry) => entry.runId === run.id && entry.role === "assistant" && !entry.streaming,
     );
@@ -89,7 +102,7 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
   }, [results]);
 
   function start() {
-    if (!target || current.current) return;
+    if (!target || unavailable || current.current) return;
     const connection = readPreparedConnection(target.environmentId);
     if (!connection) return setError("unavailable");
     setError(undefined);
@@ -150,6 +163,7 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
             respond("The user declined this request. Do not retry it.");
             return;
           }
+          setError(undefined);
           const messageId = newMessageId();
           const task = excerpt(text, 240);
           notes.set(messageId, task + "\n" + gt`Pending`);
@@ -157,6 +171,7 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
             ...list,
             {
               messageId,
+              text,
               respond: (result) => {
                 notes.set(messageId, task + "\n" + excerpt(result, 240));
                 respond(result);
@@ -169,13 +184,17 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
             call.close("dispatch");
           };
           void writes
-            .then((saved) => {
-              if (current.current !== call) return false;
-              return saved && target.send(text, messageId, confirmed);
+            .then(async (saved) => {
+              if (!saved || current.current !== call) return;
+              const status = await target.send(text, messageId, confirmed);
+              if (current.current !== call || status === "sent") return;
+              if (status === "failed") return failed();
+              notes.delete(messageId);
+              setTasks((list) => list.filter((task) => task.messageId !== messageId));
+              setError("permissions");
+              respond(gt`Task not sent. Check the chat mode and permissions.`);
             })
-            .then((ok) => {
-              if (!ok) failed();
-            }, failed);
+            .catch(failed);
         };
         if (confirmed) setPending((list) => [...list, { text, decide }]);
         else decide(true);
@@ -186,20 +205,18 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
   }
 
   const label = gt`Call Astra`;
+  const disclosure = gt`ChatGPT receives live audio and results from voice tasks. This chat saves the transcript, not the audio.`;
   return {
     active: phase !== null,
     button: (disabled: boolean) =>
-      target && !phase ? (
+      target && !unavailable && !phase ? (
         <Button
           type="button"
           size="icon-sm"
           variant="ghost"
           aria-label={label}
-          title={
-            label +
-            "\n" +
-            gt`ChatGPT receives live audio. This chat saves the transcript, not the audio.`
-          }
+          aria-description={disclosure}
+          title={label + "\n" + disclosure}
           disabled={disabled}
           onClick={start}
         >
@@ -208,6 +225,12 @@ export function useVoiceCall(target: VoiceTarget | undefined) {
       ) : null,
     bar: phase ? (
       <>
+        {error === "permissions" ? (
+          <p
+            role="alert"
+            className="px-2 pt-1 text-sm"
+          >{gt`Task not sent. Check the chat mode and permissions.`}</p>
+        ) : null}
         {request ? (
           <div className="flex items-center gap-2 px-2 py-1 text-sm">
             <p

@@ -1,5 +1,7 @@
 {
-  "62b766de1cce85f1": "ChatGPT odbiera dźwięk na żywo. Ten czat zapisuje transkrypcję, a nie dźwięk.",
+  "4e581aff48bd8eca": "ChatGPT otrzymuje dźwięk na żywo i wyniki zadań zleconych głosowo. Ten czat zapisuje transkrypcję, a nie dźwięk.",
+  "cd6ed1297233a78c": "Nie wysłano zadania. Sprawdź tryb i uprawnienia czatu.",
+  "cd4e223acf109a27": "Zadanie zostało zmienione. Sprawdź wynik na czacie.",
   "547a04026e556bbb": "Transkrypt",
   "33bc8867d55b819a": "Zadzwoń do Astry",
   "6939c5c6a91a9138": "Astra",
