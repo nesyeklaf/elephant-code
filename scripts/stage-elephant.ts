@@ -172,7 +172,12 @@ export const stageElephant = Effect.fn("stageElephant")(function* (input: { outp
     "sidebar tags": "t3code:sidebar:tags",
     "sidebar views": "boring-sidebar",
   });
-  yield* run(app, "npm", ["install", "--omit=dev", "--no-audit", "--no-fund"]);
+  // This standalone npm package is outside the pnpm workspace's dependency graph.
+  yield* fs.copyFile(
+    path.join(root, "packaging/elephant/package-lock.json"),
+    path.join(app, "package-lock.json"),
+  );
+  yield* run(app, "npm", ["ci", "--omit=dev", "--no-audit", "--no-fund", "--prefer-offline"]);
   if ((yield* sourceCommit(root)) !== commit) {
     return yield* new ElephantBuildError({ message: "Elephant source changed during the build." });
   }
