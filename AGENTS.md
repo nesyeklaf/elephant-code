@@ -1,4 +1,13 @@
-# T3 Code
+# T3 Code Elephant
+
+## Elephant is the build target
+
+- Start new work from **local `main`** in this fork. It contains Elephant changes that may not be on `origin/main`. For a linked worktree, use local `main` as the base without fetching from origin. Bring an older branch up to date before packaging. Never substitute upstream T3 Code for Elephant.
+- Only integrate an upstream release or Nightly when explicitly requested. Building Elephant must not update its T3 base.
+- On Windows, run `vp run build:elephant` from a clean checkout. It rebuilds and checks the package in `release/elephant-<commit>`. Use `--output-dir <new-directory>` for another copy. `build:desktop` only compiles bundles. Do not deploy them as Elephant.
+- Keep the package checks in [stage-elephant.ts](scripts/stage-elephant.ts) in sync with Elephant features. Preserve the separate Elephant profile and disabled upstream updater. Building does not install or activate an update.
+
+## T3 Code
 
 T3 Code is a minimal GUI for coding agents. A Node WebSocket server wraps provider CLIs and agents (Codex, Claude Code, Cursor, Grok, OpenCode, Antigravity, Kiro, Pi, Muse Code, fx) and serves web, desktop, and mobile clients.
 
