@@ -1985,6 +1985,12 @@ export const OrchestrationV2UserMessageInputIntent = Schema.Literals([
 export type OrchestrationV2UserMessageInputIntent =
   typeof OrchestrationV2UserMessageInputIntent.Type;
 
+const VoiceCallEntry = Schema.Struct({
+  callId: TrimmedNonEmptyString.check(Schema.isMaxLength(128)),
+  speaker: Schema.Literals(["user", "assistant", "summary"]),
+  offsetMs: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+
 /** Notices without a level predate it and are warnings. */
 const OrchestrationV2SystemNoticeLevel = Schema.Literals(["info", "warning", "error"]);
 
@@ -2325,6 +2331,7 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       message: Schema.String,
       level: Schema.optional(OrchestrationV2SystemNoticeLevel),
       mcpSignIn: Schema.optional(OrchestrationV2McpSignIn),
+      voice: Schema.optional(VoiceCallEntry),
     }),
     Schema.Struct({
       ...base,
@@ -3692,6 +3699,13 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     orderKey: TrimmedNonEmptyString,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("thread.call-entry"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    voice: VoiceCallEntry,
+    text: TrimmedNonEmptyString.check(Schema.isMaxLength(32000)),
   }),
   Schema.Struct({
     type: Schema.Literal("thread.visit"),

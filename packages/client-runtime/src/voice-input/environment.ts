@@ -78,6 +78,23 @@ const request = Effect.fn("clientRuntime.voiceInput.environmentRequest")(functio
   });
 });
 
+export const startVoiceCall = (prepared: PreparedConnection, offer: string) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.startVoiceCall(),
+    run: ({ client, headers }) => client.startVoiceCall({ headers, payload: { offer } }),
+  }).pipe(
+    Effect.catchIf(
+      (error) => {
+        const cause = error._tag === "RemoteEnvironmentAuthFetchError" ? error.cause : error;
+        return isEnvironmentRequestInvalidError(cause) && cause.reason === "voice_sign_in";
+      },
+      () => Effect.succeed(null),
+    ),
+  );
+
 export const getEnvironmentSpeechStatus = (prepared: PreparedConnection) =>
   request({
     group: "voice",

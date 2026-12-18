@@ -149,6 +149,22 @@ and Linux, and run on macOS, Windows, and Linux with glibc 2.28 or newer.
 
 On mobile, **Background playback** allows speech to continue while the app is in the background.
 
+## Call Astra
+
+In an existing web or desktop chat, choose **Call Astra** beside the microphone. Calls use
+your ChatGPT sign-in in Codex, regardless of which agent runs the chat. ChatGPT receives
+live audio. To read results aloud during a call, Astra also sends ChatGPT up to 4,000
+characters of the agent's final reply to each voice task. This can include file contents.
+Calls do not use a dictation provider or fall back to an API key.
+
+The **Astra** tab opens on the right. The chat saves the text of both sides of the call,
+not the audio. Reopen the tab from the right panel to read earlier calls. The agent gets
+recent conversation as context with your next request. Project tasks and results appear in
+the main chat and use its permissions. With full access, review the exact request and choose
+**Send message** or **Cancel**. Hanging up stops the microphone and leaves submitted work running.
+If you hang up before a task is sent, the summary marks it **Not sent**. If you move a queued
+request into a running turn, check the main chat for the combined result.
+
 ## Voice input
 
 Dictate into the composer with the microphone button or `mod+shift+d` (web and desktop). Audio stays on-device or goes only to an environment/provider you explicitly choose in **Settings → Voice**. See [Voice input](./voice-input.md) for setup, mobile dictation, and microphone priority.
