@@ -7,6 +7,7 @@ import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferenc
 import type { ComposerAttachmentInsertion } from "../composerAttachmentInsertion";
 import { DESKTOP_PASTE_AS_TEXT_EVENT } from "../../lib/desktopPasteAsText";
 import { useOwnerWindow } from "../../lib/ownerWindow";
+import { useVoiceCall, type VoiceTarget } from "./useVoiceCall";
 import { BackgroundThreadContext, HiddenThreadContext } from "./backgroundThread";
 import {
   draftRuntimeModeLimitsInstance,
@@ -459,6 +460,8 @@ export interface ChatComposerHandle {
 }
 
 export interface ChatComposerProps {
+  voiceBarHost?: HTMLDivElement | null;
+  voiceTarget?: VoiceTarget | undefined;
   composerDraftTarget: ScopedThreadRef | DraftId;
   environmentId: EnvironmentId;
   canOperateThread: boolean;
@@ -2229,7 +2232,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   };
   const readComposerSnapshotStable = useStableCallback(readComposerSnapshot);
 
+  const call = useVoiceCall(
+    hiddenThread || backgroundThread ? undefined : props.voiceTarget,
+    !canOperateThread || environmentUnavailable !== null,
+  );
   const dictationDisabled =
+    call.active ||
     !canOperateThread ||
     environmentUnavailable !== null ||
     projectSelectionRequired ||
@@ -2395,6 +2403,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const primaryActionEnvironmentUnavailable =
     environmentUnavailable !== null ||
     (!activePendingProgress && (noProviderAvailable || projectSelectionRequired));
+
   const dictationShortcutLabel = useDictationShortcut({
     keybindings,
     speech: speechInput,
@@ -5000,6 +5009,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}
                   >
+                    {call.button(
+                      voiceInputActive ||
+                        speechInput.busyElsewhere ||
+                        isComposerApprovalState ||
+                        noProviderAvailable,
+                    )}
                     {speechControls}
                     <VoiceInputSetup
                       environmentId={speechInput.transcriptionEnvironmentId}
@@ -5049,6 +5064,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Outside the form: React events bubble through portals into the composer's form handlers.
   return (
     <>
+      {props.voiceBarHost && call.bar ? createPortal(call.bar, props.voiceBarHost) : call.bar}
       {composerForm}
       {addProviderRequest ? (
         <Suspense fallback={null}>

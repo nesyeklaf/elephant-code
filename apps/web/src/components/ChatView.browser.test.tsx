@@ -3,7 +3,9 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import {
   ORCHESTRATION_V2_WS_METHODS,
   ThreadId,
+  TurnItemId,
   WS_METHODS,
+  type OrchestrationV2Command,
   type OrchestrationV2ThreadLaunchInput,
 } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -516,6 +518,239 @@ it("a rejected send leaves the timeline when a new draft was typed meanwhile", a
   await expect.element(page.getByText("Attachment 'sample.png' cannot be sent.")).toBeVisible();
   await expect.element(page.getByText("Failed prompt")).not.toBeInTheDocument();
   expect(editor.element().textContent).toContain("Next draft");
+});
+
+it("voice dispatches once, refuses stale permissions and releases the mic on disconnect", async () => {
+  await page.viewport(1400, 900);
+  const history = threadWithHistory("voice-permissions", 1);
+  const thread = {
+    ...history,
+    items: [
+      ...history.items,
+      ...(["user", "assistant"] as const).map((speaker, i) => ({
+        ...history.items.find((item) => item.type === "user_message")!,
+        id: TurnItemId.make("voice-" + i),
+        ordinal: 2 + i,
+        runId: null,
+        type: "system_notice" as const,
+        voice: { callId: "earlier", speaker, offsetMs: 3000 * i },
+        message: i === 0 ? "What did we decide?" : "Keep the existing layout.",
+      })),
+    ],
+  };
+  using _environment = installFakeEnvironment([thread, threadWithHistory("second-chat", 1)], {
+    acceptCommands: true,
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const phone = page.getByRole("button", { name: "Call Astra" });
+  await expect.element(phone).toBeEnabled();
+  const mic = new AudioContext();
+  const stream = mic.createMediaStreamDestination().stream;
+  const track = stream.getAudioTracks()[0]!;
+  using _capture = vi.spyOn(navigator.mediaDevices, "getUserMedia").mockResolvedValue(stream);
+  const originalFetch = globalThis.fetch;
+  using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    if (String(input instanceof Request ? input.url : input).includes("/api/voice/call"))
+      return Response.json({ answer: "test-answer" });
+    return originalFetch(input, init);
+  });
+  using _answer = vi.spyOn(RTCPeerConnection.prototype, "setRemoteDescription").mockResolvedValue();
+  const channel = vi.spyOn(RTCPeerConnection.prototype, "createDataChannel");
+  try {
+    await userEvent.click(phone);
+    await vi.waitFor(() => expect(_answer).toHaveBeenCalled());
+    const dc = channel.mock.results[0]!.value as RTCDataChannel;
+    const receive = (message: object) =>
+      dc.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
+    await expect.element(page.getByText("What did we decide?")).not.toBeInTheDocument();
+    receive({ type: "session.started" });
+    await expect.element(page.getByRole("log", { name: "Transcript" })).toBeVisible();
+    receive({ type: "turn.created", turn: { role: "user", start_ms: 200 } });
+    await userEvent.click(page.getByRole("button", { name: "Mute", exact: true }));
+    expect(track.enabled).toBe(false);
+    await userEvent.click(page.getByRole("button", { name: "Unmute", exact: true }));
+    expect(track.enabled).toBe(true);
+    const handoff = {
+      type: "delegation.created",
+      item: {
+        id: "one",
+        user_bidi_turn_id: "turn",
+        target: "client",
+        content: [{ type: "input_text", text: "Count the lines." }],
+      },
+    };
+    receive(handoff);
+    receive(handoff);
+    const turn = {
+      type: "turn.done",
+      turn: { role: "user", start_ms: 200, transcript: "Count the lines please." },
+    };
+    receive(turn);
+    receive(turn);
+    receive({
+      type: "turn.done",
+      turn: { role: "assistant", start_ms: 1800, transcript: "On it." },
+    });
+    const tasks = () => dispatchedCommands().filter((c) => c.type === "message.dispatch");
+    const send = page.getByText("Send message", { exact: true });
+    await expect.element(page.getByText("Count the lines.", { exact: true })).toBeVisible();
+    await expect
+      .element(page.getByRole("log", { name: "Transcript" }).getByText("What did we decide?"))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole("log", { name: "Transcript" }).getByText("Keep the existing layout."))
+      .toBeVisible();
+
+    expect(tasks()).toHaveLength(0);
+    await userEvent.click(send);
+    await vi.waitFor(() => expect(tasks()).toHaveLength(1));
+    await expect.element(send).not.toBeInTheDocument();
+    receive({ ...handoff, item: { ...handoff.item, id: "decline" } });
+    await userEvent.click(page.getByText("Cancel", { exact: true }));
+    expect(tasks()).toHaveLength(1);
+    expect(tasks()[0]).toMatchObject({ threadId: thread.id, text: "Count the lines." });
+    await act(async () => {
+      useComposerDraftStore
+        .getState()
+        .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), "approval-required");
+    });
+    receive({ ...handoff, item: { ...handoff.item, id: "two", user_bidi_turn_id: "next" } });
+    await userEvent.click(send);
+    await vi.waitFor(() =>
+      expect(document.body.innerText).toContain(
+        "Task not sent. Check the chat mode and permissions.",
+      ),
+    );
+    expect(track.readyState).toBe("live");
+    expect(tasks()).toHaveLength(1);
+    await act(async () => {
+      useComposerDraftStore
+        .getState()
+        .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), null);
+    });
+    const saved = Promise.withResolvers<void>();
+    const late: OrchestrationV2Command[] = [];
+    using _delayed = answerRpc(
+      ORCHESTRATION_V2_WS_METHODS.dispatchCommand,
+      (command: OrchestrationV2Command) => {
+        late.push(command);
+        return Effect.promise(() => saved.promise).pipe(Effect.as({ sequence: 10 }));
+      },
+    );
+    receive({
+      type: "turn.done",
+      turn: { role: "user", start_ms: 3000, transcript: "Check again." },
+    });
+    receive({
+      type: "delegation.created",
+      item: {
+        ...handoff.item,
+        id: "last",
+        content: [{ type: "input_text", text: "Check again." }],
+      },
+    });
+    await userEvent.click(send);
+    await expect.element(send).not.toBeInTheDocument();
+    await vi.waitFor(() => expect(late.some((c) => c.type === "thread.call-entry")).toBe(true));
+    dc.dispatchEvent(new Event("close"));
+    await expect
+      .element(page.getByText("Call disconnected. Accepted tasks continue."))
+      .toBeVisible();
+    expect(track.readyState).toBe("ended");
+    saved.resolve();
+
+    await vi.waitFor(() =>
+      expect(
+        [...dispatchedCommands(), ...late]
+          .filter((c) => c.type === "thread.call-entry")
+          .map((c) => c.voice.speaker),
+      ).toEqual(["user", "assistant", "user", "summary"]),
+    );
+    expect(
+      late.find((c) => c.type === "thread.call-entry" && c.voice.speaker === "summary"),
+    ).toMatchObject({
+      text: "Count the lines.\nPending\n\nCheck again.\nNot sent",
+    });
+    expect(late.some((c) => c.type === "message.dispatch")).toBe(false);
+    expect(tasks()).toHaveLength(1);
+  } finally {
+    useComposerDraftStore
+      .getState()
+      .setRuntimeMode(scopeThreadRef(ENVIRONMENT_ID, thread.id), null);
+    channel.mockRestore();
+    await mic.close();
+  }
+});
+
+it("denying a call or retrying without voice access releases the mic and leaves the chat usable", async () => {
+  const thread = threadWithHistory("voice-call", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const phone = page.getByRole("button", { name: "Call Astra" });
+  await expect.element(phone).toBeEnabled();
+  using mic = vi
+    .spyOn(navigator.mediaDevices, "getUserMedia")
+    .mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+  await userEvent.click(phone);
+  await expect.element(page.getByText("Allow microphone access and try again.")).toBeVisible();
+  expect(mic).toHaveBeenCalledTimes(1);
+  await expect.element(phone).toBeEnabled();
+  const originalFetch = globalThis.fetch;
+  let reason = "voice_sign_in";
+  using _fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    if (String(input instanceof Request ? input.url : input).includes("/api/voice/call")) {
+      return Response.json(
+        {
+          _tag: "EnvironmentRequestInvalidError",
+          code: "invalid_request",
+          reason,
+          traceId: "test",
+        },
+        { status: 400 },
+      );
+    }
+    return originalFetch(input, init);
+  });
+  const ctx = new AudioContext();
+  try {
+    for (const [failure, expected] of [
+      ["voice_sign_in", "Sign in to Codex"],
+      [
+        "speech_unavailable",
+        "Voice unavailable. Check your ChatGPT sign-in and voice access in Codex.",
+      ],
+    ] as const) {
+      reason = failure;
+      const stream = ctx.createMediaStreamDestination().stream;
+      mic.mockResolvedValueOnce(stream);
+      await userEvent.click(phone);
+      await expect.element(page.getByText(expected, { exact: true })).toBeVisible();
+      expect(stream.getTracks()[0]!.readyState).toBe("ended");
+      await expect.element(phone).toBeEnabled();
+    }
+  } finally {
+    await ctx.close();
+  }
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Still here");
+  await expect.element(page.getByTestId("composer-editor")).toHaveTextContent("Still here");
+  expect(dispatchedCommands().some((command) => command.type === "message.dispatch")).toBe(false);
 });
 
 it("Enter on an empty prompt resumes an interrupted thread", async () => {

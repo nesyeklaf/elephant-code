@@ -791,6 +791,22 @@ export const visitThread = Effect.fn("EnvironmentCommands.visitThread")(function
   });
 });
 
+export const recordCallEntry = Effect.fn("EnvironmentCommands.recordCallEntry")(function* (
+  input: ThreadCommandInput &
+    Pick<Extract<OrchestrationV2Command, { type: "thread.call-entry" }>, "voice" | "text">,
+) {
+  const commandId = yield* allocateCommandId(input);
+  return yield* resendAfterSocketLoss(
+    dispatch({
+      type: "thread.call-entry",
+      commandId,
+      threadId: input.threadId,
+      text: input.text,
+      voice: input.voice,
+    }),
+  );
+});
+
 export const markThreadUnread = Effect.fn("EnvironmentCommands.markThreadUnread")(function* (
   input: MarkThreadUnreadInput,
 ) {

@@ -42,6 +42,7 @@ import {
   forkSideChat,
   forkThreadFromRun,
   markThreadUnread,
+  recordCallEntry,
   mergeThreadBack,
   promoteQueuedRun,
   reorderQueuedRun,
@@ -377,6 +378,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     visit: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:visit",
       execute: visitThread,
+      scheduler,
+      concurrency,
+    }),
+    recordCallEntry: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:record-call-entry",
+      execute: recordCallEntry,
       scheduler,
       concurrency,
     }),

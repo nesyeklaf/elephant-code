@@ -227,6 +227,19 @@ effectIt.effect.each([false, true])(
             context,
           ),
         );
+      if (!allowed) {
+        const denied = yield* Effect.promise(() =>
+          handler(
+            new Request("http://localhost/api/voice/call", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ offer: "v=0" }),
+            }),
+            context,
+          ),
+        );
+        expect(denied.status).toBe(403);
+      }
       const response = yield* call(payload.text);
       const catalog = yield* Effect.promise(() =>
         handler(new Request("http://localhost/api/voice/synthesis/xai/models"), context),
@@ -338,7 +351,10 @@ effectIt.live("transcribes chunked audio longer than five minutes", () =>
       );
       expect(response.status).toBe(200);
       expect(transcribe).toHaveBeenCalledWith(pcm, DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, "float32");
-    }).pipe(Effect.scoped, Effect.provide(NodeHttpServer.layerTest));
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.merge(NodeHttpServer.layerTest, NodeServices.layer)),
+    );
   }),
 );
 

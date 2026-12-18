@@ -24,6 +24,7 @@ export const ZEITBAUM_NAME = "Zeitbaum";
 const RIGHT_PANEL_KINDS = [
   "diff",
   "zeitbaum",
+  "voice",
   "files",
   "file",
   "preview",
@@ -64,6 +65,7 @@ export type RightPanelSurface =
     }
   | { id: "diff"; kind: "diff" }
   | { id: "zeitbaum"; kind: "zeitbaum" }
+  | { id: "voice"; kind: "voice" }
   | {
       id: "files";
       kind: "files";
@@ -359,6 +361,8 @@ const singletonSurface = (
   switch (kind) {
     case "diff":
       return { id: "diff", kind };
+    case "voice":
+      return { id: "voice", kind };
     case "zeitbaum":
       return { id: "zeitbaum", kind };
     case "files":

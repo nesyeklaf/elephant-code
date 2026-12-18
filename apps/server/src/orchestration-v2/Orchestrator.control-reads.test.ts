@@ -546,6 +546,90 @@ it.effect("a change to a thread's tool overrides waits for its work and replaces
   }).pipe(Effect.provide(layerTest)),
 );
 
+it.effect("records one call entry on retry without starting an agent", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const threadId = ThreadId.make("thread:voice-summary");
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create-voice-summary"),
+      threadId,
+      projectId: ProjectId.make("project:voice-summary"),
+      title: "Background task",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    const summary = {
+      type: "thread.call-entry",
+      threadId,
+      commandId: CommandId.make("voice-summary"),
+      voice: { callId: "one", speaker: "user", offsetMs: 1200 },
+      text: "Inspect the project",
+    } as const;
+    yield* orchestrator.dispatch(summary);
+    yield* orchestrator.dispatch(summary);
+    const projection = yield* projections.getThreadProjection(threadId);
+    assert.deepEqual(projection.runs, []);
+    assert.deepEqual(projection.messages, []);
+    assert.deepEqual(
+      projection.turnItems.flatMap((item) => (item.type === "system_notice" ? [item.message] : [])),
+      [summary.text],
+    );
+    yield* orchestrator.dispatch({
+      ...summary,
+      commandId: CommandId.make("voice-reply"),
+      voice: { ...summary.voice, speaker: "assistant", offsetMs: 3400 },
+      text: "Which file?",
+    });
+    const dispatch = (id: string) =>
+      orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make(id),
+        threadId,
+        messageId: MessageId.make(id),
+        text: "Check the README",
+        attachments: [],
+        dispatchMode: { type: "defer_start" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+    const interrupt = (runId: RunId) =>
+      orchestrator.dispatch({
+        type: "run.interrupt",
+        threadId,
+        runId,
+        commandId: CommandId.make(`interrupt-${runId}`),
+      });
+    yield* dispatch("voice-first");
+    yield* interrupt((yield* projections.getThreadProjection(threadId)).runs[0]!.id);
+    yield* orchestrator.dispatch({
+      ...summary,
+      commandId: CommandId.make("voice-follow-up"),
+      text: "Keep it short",
+    });
+    yield* dispatch("voice-next");
+    yield* interrupt((yield* projections.getThreadProjection(threadId)).runs[1]!.id);
+    yield* dispatch("voice-last");
+    const { runs } = yield* projections.getThreadProjection(threadId);
+    assert.deepEqual((yield* projections.getTurnStartContext(threadId, runs[0]!.id)).voiceContext, [
+      { speaker: "user", text: summary.text },
+      { speaker: "assistant", text: "Which file?" },
+    ]);
+    assert.deepEqual((yield* projections.getTurnStartContext(threadId, runs[1]!.id)).voiceContext, [
+      { speaker: "user", text: "Keep it short" },
+    ]);
+    assert.isUndefined(
+      (yield* projections.getTurnStartContext(threadId, runs[2]!.id)).voiceContext,
+    );
+  }).pipe(Effect.provide(layerTest)),
+);
+
 it.effect("marks a never-visited thread's first completion unread", () =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;

@@ -2312,6 +2312,48 @@ export default function ChatView(props: ChatViewProps) {
     scheduleComposerFocusStable();
   };
   const insertArtifactTemplateStable = useStableCallback(insertArtifactTemplate);
+  const [voiceBarHost, setVoiceBarHost] = useState<HTMLDivElement | null>(null);
+  const recordCallEntry = useOrchestrationCommand(threadEnvironment.recordCallEntry);
+  const openVoiceHistory = useStableCallback(() => {
+    if (activeThreadRef) useRightPanelStore.getState().open(activeThreadRef, "voice");
+  });
+  const confirmVoiceTask = useStableCallback(
+    () => serverThread?.runtimeMode === "full-access" || runtimeMode === "full-access",
+  );
+  const sendVoiceTask = useStableCallback(
+    async (
+      text: string,
+      messageId: MessageId,
+      confirmed: boolean,
+    ): Promise<"sent" | "blocked" | "failed"> => {
+      if (!confirmed && confirmVoiceTask()) return "blocked";
+      if (
+        !serverThread ||
+        !activeThreadId ||
+        !canOperateThread ||
+        activeEnvironmentUnavailableState !== null
+      )
+        return "failed";
+      // Existing-thread dispatch uses the stored modes, not the composer's pending settings.
+      const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+      if (
+        (draft?.runtimeMode != null && draft.runtimeMode !== serverThread.runtimeMode) ||
+        (draft?.interactionMode != null && draft.interactionMode !== serverThread.interactionMode)
+      )
+        return "blocked";
+      const result = await startThreadTurn({
+        environmentId,
+        input: {
+          threadId: activeThreadId,
+          message: { messageId, role: "user", text, attachments: [] },
+          runtimeMode,
+          interactionMode: serverThread.interactionMode,
+          dispatchMode: "queue",
+        },
+      });
+      return result._tag === "Success" ? "sent" : "failed";
+    },
+  );
   const sendAppMessage = async (text: string) => {
     if (!isServerThread || activeThreadId === null) {
       throw new Error(gt`Messages from apps need a started thread.`);
@@ -3961,6 +4003,8 @@ export default function ChatView(props: ChatViewProps) {
   const rightPanelContent = activeThreadRef ? (
     <RightPanelSurfaceContent
       surface={renderedRightPanelSurface}
+      historyControls={threadHistoryControls}
+      voiceBarRef={shouldUsePlanSidebarSheet || rightPanelMaximized ? setVoiceBarHost : undefined}
       activeSurfaceId={activeRightPanelSurface?.id ?? null}
       threadRef={activeThreadRef}
       serverThreadRef={routeKind === "server" ? routeThreadRef : null}
@@ -4426,6 +4470,25 @@ export default function ChatView(props: ChatViewProps) {
                                 activeThread={activeThread}
                                 onThreadTyping={onThreadTyping}
                                 activeThreadRuns={serverProjection?.runs ?? EMPTY_RUNS}
+                                voiceBarHost={voiceBarHost}
+                                voiceTarget={
+                                  activeThreadId && isServerThread
+                                    ? {
+                                        environmentId,
+                                        threadId: activeThreadId,
+                                        send: sendVoiceTask,
+                                        requiresConfirmation: confirmVoiceTask,
+                                        openHistory: openVoiceHistory,
+                                        record: async (voice, text) => {
+                                          const result = await recordCallEntry({
+                                            environmentId,
+                                            input: { threadId: activeThreadId, voice, text },
+                                          });
+                                          return result._tag === "Success";
+                                        },
+                                      }
+                                    : undefined
+                                }
                                 readPromptHistory={readPromptHistoryStable}
                                 forceExpandedOnMobile={
                                   forceExpandedMobileComposer && isDraftHeroState
@@ -4852,6 +4915,7 @@ export default function ChatView(props: ChatViewProps) {
           onDuplicateBrowser={duplicateBrowserSurfaceStable}
           onAddTerminal={addTerminalSurfaceStable}
           onAddDiff={addDiffSurfaceStable}
+          onAddVoice={isServerThread ? openVoiceHistory : undefined}
           onAddZeitbaum={
             treeRef ? () => useRightPanelStore.getState().open(treeRef, "zeitbaum") : undefined
           }

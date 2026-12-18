@@ -9,6 +9,7 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import {
   CloudSpeechError,
+  EnvironmentRequestInvalidError,
   OpenRouterSignInError,
   SPEECH_STREAM_PATH,
   SPEECH_SYNTHESIS_AUDIO_PATH,
@@ -36,6 +37,7 @@ import { executeAuthenticatedEnvironmentHttpRequest } from "../state/environment
 import { VoiceTranscriptionError } from "./transcription.ts";
 
 const INFERENCE_OR_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+const isInvalidRequest = Schema.is(EnvironmentRequestInvalidError);
 const isCloudSpeechError = Schema.is(CloudSpeechError);
 const isSpeechSynthesisError = Schema.is(SpeechSynthesisError);
 const isOpenRouterSignInError = Schema.is(OpenRouterSignInError);
@@ -75,6 +77,23 @@ const request = Effect.fn("clientRuntime.voiceInput.environmentRequest")(functio
       Effect.suspend(() => (input.canSend?.() === false ? Effect.interrupt : input.run(args))),
   });
 });
+
+export const startVoiceCall = (prepared: PreparedConnection, offer: string) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.startVoiceCall(),
+    run: ({ client, headers }) => client.startVoiceCall({ headers, payload: { offer } }),
+  }).pipe(
+    Effect.catchIf(
+      (error) => {
+        const cause = error._tag === "RemoteEnvironmentAuthFetchError" ? error.cause : error;
+        return isInvalidRequest(cause) && cause.reason === "voice_sign_in";
+      },
+      () => Effect.succeed(null),
+    ),
+  );
 
 export const getEnvironmentSpeechStatus = (prepared: PreparedConnection) =>
   request({

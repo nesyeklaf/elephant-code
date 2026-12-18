@@ -14,6 +14,7 @@ export class TurnItemPositionStoreError extends Schema.TaggedError<TurnItemPosit
   },
 ) {}
 
+const RUN_RANGE = 1_000_000;
 const isTurnItemPositionStoreError = Schema.is(TurnItemPositionStoreError);
 
 export interface TurnItemPositionStoreV2Shape {
@@ -59,7 +60,7 @@ export function preparePosition(
       ? sql`${runOrdinal}`
       : sql`(SELECT ordinal FROM orchestration_v2_projection_runs
     WHERE thread_id = ${threadId} AND run_id = ${runId})`;
-  const bounds = sql`WITH bounds AS (SELECT ${run} * 1000000 AS base)`;
+  const bounds = sql`WITH bounds AS (SELECT ${run} * ${RUN_RANGE} AS base)`;
   const position = sql<{
     readonly ordinal: number;
   }>`SELECT ordinal FROM orchestration_v2_turn_item_positions
@@ -125,6 +126,12 @@ export const layer: Layer.Layer<TurnItemPositionStoreV2, never, SqlClient.SqlCli
       allocate,
       // Per-event normalization shares the enclosing orchestration span.
       normalize: Effect.fnUntraced(function* (item, runOrdinal, moveToEnd = false) {
+        // A call entry belongs to the thread, not a run. Keep it at the current tail;
+        // the default null-run range precedes every message and falls outside live history.
+        const position =
+          item.type === "system_notice" && item.voice
+            ? Math.floor(item.ordinal / RUN_RANGE)
+            : runOrdinal;
         return yield* allocate({
           threadId: item.threadId,
           turnItemId: item.id,
@@ -132,7 +139,7 @@ export const layer: Layer.Layer<TurnItemPositionStoreV2, never, SqlClient.SqlCli
           // Queued steers keep their submission order until their run starts (see Orchestrator).
           keepExisting: item.status === "pending",
           moveToEnd,
-          ...(runOrdinal === undefined ? {} : { runOrdinal }),
+          ...(position === undefined ? {} : { runOrdinal: position }),
         }).pipe(Effect.map((ordinal) => (item.ordinal === ordinal ? item : { ...item, ordinal })));
       }),
     });
