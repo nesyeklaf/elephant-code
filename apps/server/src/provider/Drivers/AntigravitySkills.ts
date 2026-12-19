@@ -25,7 +25,7 @@ export function resolveAntigravityUserHome(
   return environment.HOME || home;
 }
 
-/** Link private GEMINI_HOME skills to ~/.gemini; ~/.agents/skills is ignored because .agents/skills is project-only. */
+/** User-global skill folders inside GEMINI_HOME; ~/.agents/skills is ignored because .agents/skills is project-only. */
 export function antigravityUserSkillDirectories(
   path: Path.Path,
   geminiHome: string,
@@ -289,7 +289,7 @@ function resolveSkillsConfigPath(
 export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(function* (input: {
   readonly cwd: string;
   readonly userHome: string;
-  /** The instance's GEMINI_HOME, where agy loads plugins from. */
+  /** The instance's GEMINI_HOME (~/.gemini by default, or custom homePath). */
   readonly profileDirectory: string;
   /** Whether this agy expands a leading `~` in the user's skills.json (1.5.30+). */
   readonly expandsHome: boolean;
@@ -300,27 +300,12 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
 > {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const userGemini = path.join(input.userHome, ".gemini");
-  const [configSkills, cliSkills] = antigravityUserSkillDirectories(path, userGemini);
-  const [profileConfigSkills, profileCliSkills] = antigravityUserSkillDirectories(
-    path,
-    input.profileDirectory,
-  );
-  // Profile setup links the global roots over empty placeholders but preserves nonempty directories.
-  const userSkillRoot = Effect.fn("antigravityUserSkillRoot")(function* (
-    profile: string,
-    global: string,
-  ) {
-    const info = yield* readIfPresent(fileSystem.lstat(profile), profile);
-    if (info?.type !== "Directory") return global;
-    const entries = yield* readIfPresent(fileSystem.readDirectory(profile), profile);
-    return entries?.length ? profile : global;
-  });
+  const [configSkills, cliSkills] = antigravityUserSkillDirectories(path, input.profileDirectory);
   const roots = [
-    { directory: yield* userSkillRoot(profileConfigSkills, configSkills), scope: "user" },
+    { directory: configSkills, scope: "user" },
     { directory: path.resolve(input.cwd, ".gemini", "skills"), scope: "project" },
-    { directory: yield* userSkillRoot(profileCliSkills, cliSkills), scope: "user" },
-    { directory: path.join(userGemini, "skills"), scope: "user" },
+    { directory: cliSkills, scope: "user" },
+    { directory: path.join(input.profileDirectory, "skills"), scope: "user" },
     { directory: path.resolve(input.cwd, ".agents", "skills"), scope: "project", agentRoot: true },
     { directory: path.resolve(input.cwd, ".agent", "skills"), scope: "project", agentRoot: true },
   ];
@@ -486,16 +471,9 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
       home: undefined,
       scope: "project",
     },
-    // agy loads this one (GEMINI_HOME); ~/.gemini's is linked or copied in only at launch.
     {
       configPath: path.join(input.profileDirectory, "config", "skills.json"),
       baseDir: path.join(input.profileDirectory, "config"),
-      home: input.expandsHome ? input.userHome : undefined,
-      scope: "user",
-    },
-    {
-      configPath: path.join(input.userHome, ".gemini", "config", "skills.json"),
-      baseDir: path.join(input.userHome, ".gemini", "config"),
       home: input.expandsHome ? input.userHome : undefined,
       scope: "user",
     },
@@ -568,25 +546,14 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
     return preferences._tag === "Some" ? preferences.value.plugins : undefined;
   });
 
-  const seenPlugins = new Set<string>();
-  const pluginRoots = [path.resolve(input.profileDirectory), path.resolve(userGemini)].filter(
-    (root, index, all) => all.indexOf(root) === index,
+  const pluginsDirectory = path.join(input.profileDirectory, "config", "plugins");
+  const plugins = yield* readIfPresent(
+    fileSystem.readDirectoryEntries(pluginsDirectory),
+    pluginsDirectory,
   );
-  const userPluginPreferences = yield* readPluginPreferences(userGemini);
-  for (const geminiRoot of pluginRoots) {
-    const pluginsDirectory = path.join(geminiRoot, "config", "plugins");
-    const plugins = yield* readIfPresent(
-      fileSystem.readDirectoryEntries(pluginsDirectory),
-      pluginsDirectory,
-    );
-    if (plugins === undefined || plugins.length === 0) continue;
-    const pluginPreferences =
-      geminiRoot === path.resolve(userGemini)
-        ? userPluginPreferences
-        : ((yield* readPluginPreferences(geminiRoot)) ?? userPluginPreferences);
+  if (plugins !== undefined && plugins.length > 0) {
+    const pluginPreferences = yield* readPluginPreferences(input.profileDirectory);
     for (const { name: plugin, type } of plugins.toSorted(compareEntryNames)) {
-      if (seenPlugins.has(plugin)) continue;
-      seenPlugins.add(plugin);
       const enabled = pluginPreferences?.[plugin]?.enabled;
       if (enabled === false) continue;
       const pluginDirectory = path.join(pluginsDirectory, plugin);

@@ -5817,6 +5817,11 @@
   "5ce2e1997e265e92": "Ce lien désigne une pull request que T3 Code ne peut pas lire.",
   "7e2a2a42f64ae9aa": "Ce lien ne contient aucun prompt.",
   "a1c2c8fb58478ef7": "Ce lien désigne un dépôt que T3 Code ne peut pas lire.",
+  "39567eba3bd04286": [
+    "After you stop, ",
+    ["environment"],
+    " sends the recording to OpenAI using the default Codex provider's ChatGPT account. No API key is needed."
+  ],
   "f6dd82054d2c8b75": [
     "Une fois l’enregistrement arrêté, ",
     ["environment"],
@@ -6780,6 +6785,7 @@
   "a9d175e987c826db": "Associer une pull request au fil",
   "521642b9445bb6f1": "Afficher les éléments associés",
   "ee6c5844f9bfa854": "Partager avec un invité",
+  "0087d46382b3e43c": "Reload this Pi session",
   "2d3d7b18b952105e": "Redémarrer la session de l’agent",
   "9f8126ae246984b2": "La session de l’agent va redémarrer",
   "d9bbb9ad8b910a4f": "Votre prochain message redémarre l’agent. Cette conversation est conservée.",
@@ -8471,7 +8477,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8480,7 +8490,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -8774,6 +8788,17 @@
   ],
   "536d19946cd9f550": "Les titres actuels conviennent déjà à ces fils.",
   "086b6cef06dbbd41": "Ces titres conviennent déjà à leurs fils.",
+  "3575d64ab031d981": "No active Pi sessions",
+  "96ed004dc9cb759d": [
+    "Pi sessions: ",
+    ["reloaded"],
+    " reloaded, ",
+    ["queued"],
+    " queued, ",
+    ["failed"],
+    " failed"
+  ],
+  "b6c8fe493f1af05a": "Busy sessions will reload after their current turn.",
   "5bbacca51fb6de81": ["Impossible de préparer l’environnement SSH : ", ["message"]],
   "7961921fa0027283": "L’environnement SSH n’a pas émis d’identifiant d’appairage.",
   "5f186df546f1f73c": [
@@ -13714,7 +13739,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15366,7 +15401,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15399,10 +15441,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -16095,7 +16151,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -16390,6 +16455,10 @@
     ["environment"],
     " peut utiliser cette clé API."
   ],
+  "9ae8897376211c56": "Uses your existing ChatGPT login.",
+  "307366d3f81aee0b": "Checking Codex sign-in…",
+  "5e7fad35f0a08cc3": "Codex Voice is unavailable on this environment.",
+  "5100034f1da1ad29": "Sign in with ChatGPT on the default Codex provider in Settings → Providers.",
   "7f4aa5f6eee7e85e": "Enregistrer et activer",
   "55ae05e6ccee9daa": "Enregistrer la clé",
   "a2f4d7c36423bbe5": "Aucun modèle de transcription ne correspond.",
@@ -18364,6 +18433,7 @@
   "082c6baa31baf1c7": "Supprimer le modèle personnalisé",
   "6dd647ab5f06aad0": "Arguments de lancement",
   "1133859d617c8eea": "Chemin CLAUDE_CONFIG_DIR",
+  "e987f369f05f04ef": "GEMINI_HOME path",
   "edc61db5a86061b3": "Compactage automatique après",
   "7fd508716da071e1": "Compacter les fils inactifs",
   "5c23fb5b38762b09": "Projet GCP",
@@ -18392,6 +18462,7 @@
   "2dffea5b1668724a": "Requis pour Gemini Enterprise. Agent Platform l’utilise quand aucune clé d’API n’est définie.",
   "ffa97dd5c4bd21b8": "Région pour Gemini Enterprise ou Agent Platform.",
   "30bad0c6cb77f288": "Exécutable ACP personnalisé. Laissez vide pour une sélection automatique.",
+  "28216c6e83ccfc4e": "Custom Antigravity home and config directory. Leave empty to use ~/.gemini.",
   "932e463812a5ab62": "Identifiant de l’agent dans le registre ACP officiel, par exemple « devin ».",
   "99fa02dff9a66a37": "Exécutable sur cet environnement. Pour les agents du registre, il remplace l’exécutable de la distribution tout en conservant ses arguments et son environnement.",
   "1bcc50cc8d8214f3": "ID facultatif de la méthode d’authentification ACP. Par défaut, la première méthode gérée par l’agent est sélectionnée.",
@@ -18484,6 +18555,7 @@
     ["provider"],
     " à la valeur par défaut"
   ],
+  "60079f2ce4038a8d": "Reload all Pi sessions",
   "1a0c999db1e9896a": "Ajouter un fournisseur",
   "5f4280344b1853ea": "Actualiser le statut du fournisseur",
   "2aa206bd0360e04e": ["Configuration de ", ["name"]],
@@ -23822,8 +23894,21 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "215ec8bfe5df602c": "Insertion des instructions de la compétence dans ce message en cours.",

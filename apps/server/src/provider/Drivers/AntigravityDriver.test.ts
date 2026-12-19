@@ -147,7 +147,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const { usageStdout } = options;
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const config = yield* ServerConfig.ServerConfig;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const nodePath = yield* HostProcess.ExecutablePath;
   const baseEnv = yield* HostProcess.Environment;
@@ -158,8 +157,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     new URL("../../../scripts/acp-mock-agent.ts", import.meta.url),
   );
   const requestLog = path.join(root, "requests.jsonl");
-  const directories = yield* resolveAntigravityInstanceDirectories(config.stateDir, instanceId);
-  const profileDirectory = directories.profile;
   const hasHomeOverride = options.environment?.some((variable) => {
     const upper = variable.name.toUpperCase();
     return upper === "HOME" || upper === "USERPROFILE";
@@ -169,6 +166,9 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
   const effectiveHome = hasHomeOverride
     ? baseEnv.HOME?.trim() || (yield* HostProcess.HomeDirectory)
     : defaultHome;
+  const profileDirectory = options.config?.homePath?.trim()
+    ? path.resolve(options.config.homePath.trim().replace(/^~(?=$|[\\/])/, effectiveHome))
+    : path.join(effectiveHome, ".gemini");
   const instancePath = `${path.join(root, "instance-bin")}:${baseEnv.PATH ?? ""}:${effectiveHome}/.local/bin`;
 
   const agentExecutables = new Set<string>();
@@ -356,7 +356,6 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       { name: "google_api_key", value: "must-not-be-used" },
       { name: "GOOGLE_APPLICATION_CREDENTIALS", value: "/must-not-be-used.json" },
       { name: "GOOGLE_GENAI_USE_VERTEXAI", value: "true" },
-      { name: "GEMINI_HOME", value: "/must-not-be-used" },
       { name: "BROWSER", value: "must-not-run" },
       ...(options.environment ?? []),
     ].map((variable) => ({ ...variable, sensitive: false })),
@@ -1104,6 +1103,7 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
         const path = yield* Path.Path;
         const config = yield* ServerConfig.ServerConfig;
         const instanceId = ProviderInstanceId.make("antigravity-orphan-sweep");
+        const tempHome = yield* fs.makeTempDirectoryScoped({ prefix: "t3-ag-sweep-home-" });
         const directories = yield* resolveAntigravityInstanceDirectories(
           config.stateDir,
           instanceId,
@@ -1119,7 +1119,10 @@ it.layer(layerTest)("AntigravityDriver", (it) => {
           displayName: "Sweep",
           enabled: false,
           config: AntigravityDriver.defaultConfig(),
-          environment: [],
+          environment: [
+            { name: "HOME", value: tempHome, sensitive: false },
+            { name: "USERPROFILE", value: tempHome, sensitive: false },
+          ],
         }).pipe(
           Effect.provideService(
             AntigravityInstallation.AntigravityInstallation,

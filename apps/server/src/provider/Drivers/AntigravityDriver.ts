@@ -72,7 +72,9 @@ import {
   antigravityAuthUsesBrowser,
   buildAntigravityAcpSpawnInput,
   isAntigravitySignInRequiredError,
+  migrateLegacyAntigravityAcpData,
   prepareAntigravityProfile,
+  resolveAntigravityHomePath,
   resolveAntigravityInstanceDirectories,
   type AntigravityAuthConfig,
 } from "../antigravityAuthSupport.ts";
@@ -94,11 +96,7 @@ import {
 import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
-import {
-  defaultProviderContinuationIdentity,
-  type ProviderDriver,
-  type ProviderInstance,
-} from "@t3tools/provider-core/server/driver";
+import { type ProviderDriver, type ProviderInstance } from "@t3tools/provider-core/server/driver";
 import {
   mergeProviderInstanceEnvironment,
   withVendorCliInstallPath,
@@ -442,9 +440,24 @@ export const AntigravityDriver: ProviderDriver<
           }),
       ),
     );
-    const profileDirectory = directories.profile;
-    // Only a session reports whether agy offers Auto, so keep the last answer across restarts.
-    const runtimeModesPath = path.join(profileDirectory, "t3-runtime-modes.json");
+    const profileDirectory = yield* resolveAntigravityHomePath({
+      homePath: settings.homePath,
+      environment: processEnvironment,
+      userHome,
+      platform: hostPlatform,
+    }).pipe(Effect.provideService(Path.Path, path));
+    if (settings.homePath.trim() === "") {
+      yield* migrateLegacyAntigravityAcpData({
+        legacyProfileDirectory: directories.profile,
+        targetProfileDirectory: profileDirectory,
+        platform: hostPlatform,
+      }).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+    }
+    // Keep T3-internal metadata in stateDir rather than polluting the user's GEMINI_HOME.
+    const runtimeModesPath = path.join(directories.profile, "t3-runtime-modes.json");
     const rememberedRuntimeModes = yield* fileSystem.readFileString(runtimeModesPath).pipe(
       Effect.map((contents) =>
         decodeRememberedRuntimeModes(contents).pipe(
@@ -470,20 +483,27 @@ export const AntigravityDriver: ProviderDriver<
       cachedStatus.auth.type === auth.authMethod
         ? { version: cachedStatus.version, slashCommands: cachedStatus.slashCommands }
         : undefined;
-    for (const directory of [
-      directories.runtimeTemp,
-      path.join(profileDirectory, "antigravity-acp", "tmp"),
-    ]) {
+    const retiredTempRoots = [
+      ...new Set([
+        directories.runtimeTemp,
+        path.join(directories.profile, "antigravity-acp", "tmp"),
+        path.join(profileDirectory, "antigravity-acp", "tmp"),
+      ]),
+    ];
+    for (const directory of retiredTempRoots) {
       const removeRetired = yield* retireAntigravityRuntimeTempDirs(directory).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
       );
       yield* Effect.forkScoped(removeRetired);
     }
-    const continuationIdentity = defaultProviderContinuationIdentity({
+    const canonicalProfileDirectory = yield* fileSystem
+      .realPath(profileDirectory)
+      .pipe(Effect.orElseSucceed(() => profileDirectory));
+    const continuationIdentity = {
       driverKind: DRIVER,
-      instanceId,
-    });
+      continuationKey: `antigravity:home:${canonicalProfileDirectory}`,
+    };
     const stampIdentity = withInstanceIdentity({
       instanceId,
       driverKind: DRIVER,
@@ -647,7 +667,6 @@ export const AntigravityDriver: ProviderDriver<
         profileDirectory,
         baseEnv: processEnvironment,
         auth,
-        userHome,
       }).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
@@ -663,7 +682,6 @@ export const AntigravityDriver: ProviderDriver<
             : cause,
         ),
       );
-      // Read after the profile is prepared: on Windows that copies the user's current mcp_config.json.
       const { readAntigravityProfileMcpNames } = yield* loadAcpSupport;
       const profileMcpNames = yield* readAntigravityProfileMcpNames(profileDirectory).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -1148,10 +1166,13 @@ export const AntigravityDriver: ProviderDriver<
       auth: { type: auth.authMethod, label: antigravityAuthLabel(auth.authMethod) },
       ...(rememberedRuntimeModes ? { rememberedRuntimeModes } : {}),
       rememberRuntimeModes: (modes) =>
-        writeFileStringAtomically({
-          filePath: runtimeModesPath,
-          contents: encodeRememberedRuntimeModes({ authMethod: auth.authMethod, modes }),
-        }).pipe(
+        fileSystem.makeDirectory(directories.profile, { recursive: true }).pipe(
+          Effect.andThen(
+            writeFileStringAtomically({
+              filePath: runtimeModesPath,
+              contents: encodeRememberedRuntimeModes({ authMethod: auth.authMethod, modes }),
+            }),
+          ),
           Effect.provideService(FileSystem.FileSystem, fileSystem),
           Effect.provideService(Path.Path, path),
           Effect.catch(() => Effect.logWarning("Could not save Antigravity permission modes.")),

@@ -6501,6 +6501,11 @@
   "5ce2e1997e265e92": "Ten link wskazuje pull request, którego T3 Code nie może odczytać.",
   "7e2a2a42f64ae9aa": "Ten link nie ma promptu.",
   "a1c2c8fb58478ef7": "Ten link wskazuje repozytorium, którego T3 Code nie może odczytać.",
+  "39567eba3bd04286": [
+    "After you stop, ",
+    ["environment"],
+    " sends the recording to OpenAI using the default Codex provider's ChatGPT account. No API key is needed."
+  ],
   "f6dd82054d2c8b75": [
     "Po zatrzymaniu ",
     ["environment"],
@@ -7469,6 +7474,7 @@
   "a9d175e987c826db": "Powiąż pull request z wątkiem",
   "521642b9445bb6f1": "Pokaż powiązane elementy",
   "ee6c5844f9bfa854": "Udostępnij gościowi",
+  "0087d46382b3e43c": "Reload this Pi session",
   "2d3d7b18b952105e": "Uruchom ponownie sesję agenta",
   "9f8126ae246984b2": "Sesja agenta zostanie uruchomiona ponownie",
   "d9bbb9ad8b910a4f": "Twoja następna wiadomość zrestartuje agenta. Ta rozmowa zostanie zachowana.",
@@ -9322,7 +9328,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9331,7 +9341,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9340,7 +9354,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9349,7 +9367,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -9663,6 +9685,17 @@
   ],
   "536d19946cd9f550": "Bieżące tytuły już pasują do tych wątków.",
   "086b6cef06dbbd41": "Te tytuły już pasują do swoich wątków.",
+  "3575d64ab031d981": "No active Pi sessions",
+  "96ed004dc9cb759d": [
+    "Pi sessions: ",
+    ["reloaded"],
+    " reloaded, ",
+    ["queued"],
+    " queued, ",
+    ["failed"],
+    " failed"
+  ],
+  "b6c8fe493f1af05a": "Busy sessions will reload after their current turn.",
   "5bbacca51fb6de81": ["Nie udało się przygotować środowiska SSH: ", ["message"]],
   "7961921fa0027283": "Środowisko SSH nie wydało poświadczenia parowania.",
   "5f186df546f1f73c": [
@@ -14782,7 +14815,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16628,7 +16671,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17404,7 +17454,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -17734,6 +17789,10 @@
     ["environment"],
     " może używać tego klucza API."
   ],
+  "9ae8897376211c56": "Uses your existing ChatGPT login.",
+  "307366d3f81aee0b": "Checking Codex sign-in…",
+  "5e7fad35f0a08cc3": "Codex Voice is unavailable on this environment.",
+  "5100034f1da1ad29": "Sign in with ChatGPT on the default Codex provider in Settings → Providers.",
   "7f4aa5f6eee7e85e": "Zapisz i włącz",
   "55ae05e6ccee9daa": "Zapisz klucz",
   "a2f4d7c36423bbe5": "Żaden model transkrypcji nie pasuje.",
@@ -19743,6 +19802,7 @@
   "082c6baa31baf1c7": "Usuń model niestandardowy",
   "6dd647ab5f06aad0": "Argumenty uruchamiania",
   "1133859d617c8eea": "Ścieżka CLAUDE_CONFIG_DIR",
+  "e987f369f05f04ef": "GEMINI_HOME path",
   "edc61db5a86061b3": "Automatyczne kompaktowanie po",
   "7fd508716da071e1": "Kompaktuj bezczynne wątki",
   "5c23fb5b38762b09": "Projekt GCP",
@@ -19771,6 +19831,7 @@
   "2dffea5b1668724a": "Wymagany dla Gemini Enterprise. Agent Platform używa go, gdy nie ustawiono klucza API.",
   "ffa97dd5c4bd21b8": "Region dla Gemini Enterprise lub Agent Platform.",
   "30bad0c6cb77f288": "Niestandardowy plik wykonywalny ACP. Zostaw puste, aby wybrać automatycznie.",
+  "28216c6e83ccfc4e": "Custom Antigravity home and config directory. Leave empty to use ~/.gemini.",
   "932e463812a5ab62": "Identyfikator agenta z oficjalnego rejestru ACP, na przykład 'devin'.",
   "99fa02dff9a66a37": "Plik wykonywalny na tym środowisku. Dla agentów z rejestru nadpisuje to plik wykonywalny dystrybucji, zachowując jego argumenty i środowisko.",
   "1bcc50cc8d8214f3": "Opcjonalny identyfikator metody uwierzytelniania ACP. Domyślnie wybierana jest pierwsza metoda zarządzana przez agenta.",
@@ -19855,6 +19916,7 @@
   "dafdcff7a36c60ef": "Konto Grok Build",
   "5c1087e4c251fd0e": "Używa CURSOR_API_KEY. Usuń go ze środowiska tego dostawcy, aby użyć logowania przez przeglądarkę.",
   "8692642720160391": ["Przywróć domyślne ustawienia dostawcy ", ["provider"]],
+  "60079f2ce4038a8d": "Reload all Pi sessions",
   "1a0c999db1e9896a": "Dodaj dostawcę",
   "5f4280344b1853ea": "Odśwież status dostawcy",
   "2aa206bd0360e04e": ["Konfiguracja ", ["name"]],
@@ -25417,8 +25479,21 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Nie udało się wstawić instrukcji umiejętności. Wybierz kompletny, czytelny lokalny plik umiejętności.",
   "215ec8bfe5df602c": "Nadal trwa wstawianie instrukcji umiejętności do tej wiadomości.",

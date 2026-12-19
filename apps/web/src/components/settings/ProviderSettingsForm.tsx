@@ -109,6 +109,7 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   ["Shadow home path", msg("Shadow home path")],
   ["Launch arguments", msg("Launch arguments")],
   ["CLAUDE_CONFIG_DIR path", msg("CLAUDE_CONFIG_DIR path")],
+  ["GEMINI_HOME path", msg("GEMINI_HOME path")],
   ["Auto-compact after", msg("Auto-compact after")],
   ["Compact idle threads", msg("Compact idle threads")],
   ["Sign-in method", msg("Sign-in method")],
@@ -183,6 +184,10 @@ const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
   [
     "Custom ACP executable. Leave empty to select automatically.",
     msg("Custom ACP executable. Leave empty to select automatically."),
+  ],
+  [
+    "Custom Antigravity home and config directory. Leave empty to use ~/.gemini.",
+    msg("Custom Antigravity home and config directory. Leave empty to use ~/.gemini."),
   ],
   [
     "Agent identifier from the official ACP Registry, for example 'devin'.",

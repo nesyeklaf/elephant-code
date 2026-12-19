@@ -23,10 +23,11 @@ const makeWorkspace = Effect.fn("makeWorkspace")(function* () {
   const temporaryDirectory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "t3-antigravity-skills-",
   });
+  const userHome = path.join(temporaryDirectory, "home");
   return {
     cwd: path.join(temporaryDirectory, "workspace"),
-    userHome: path.join(temporaryDirectory, "home"),
-    profileDirectory: path.join(temporaryDirectory, "profile"),
+    userHome,
+    profileDirectory: path.join(userHome, ".gemini"),
     expandsHome: true,
   };
 });

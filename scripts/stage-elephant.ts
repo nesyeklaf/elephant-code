@@ -165,7 +165,7 @@ export const stageElephant = Effect.fn("stageElephant")(function* (input: { outp
     "Astra agent launch": "voice_task",
     "Pi reload": "t3-reload-resources",
     "ChatGPT dictation": "chatgpt.com/backend-api/transcribe",
-    "Antigravity settings": ".t3-rule-copies.json",
+    "Antigravity settings": "GEMINI_HOME path",
   });
   yield* checkBundles(path.join(serverDist, "client/assets"), ".js", {
     Astra: "delegation.context.append",

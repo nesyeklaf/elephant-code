@@ -5370,6 +5370,11 @@
   "5ce2e1997e265e92": "이 링크는 T3 Code가 읽을 수 없는 풀 리퀘스트를 가리킵니다.",
   "7e2a2a42f64ae9aa": "이 링크에는 프롬프트가 없습니다.",
   "a1c2c8fb58478ef7": "이 링크는 T3 Code가 읽을 수 없는 저장소를 가리킵니다.",
+  "39567eba3bd04286": [
+    "After you stop, ",
+    ["environment"],
+    " sends the recording to OpenAI using the default Codex provider's ChatGPT account. No API key is needed."
+  ],
   "f6dd82054d2c8b75": [
     "녹음을 멈추면 ",
     ["environment"],
@@ -6273,6 +6278,7 @@
   "a9d175e987c826db": "스레드에 풀 리퀘스트 연결",
   "521642b9445bb6f1": "연결된 항목 표시",
   "ee6c5844f9bfa854": "게스트와 공유",
+  "0087d46382b3e43c": "Reload this Pi session",
   "2d3d7b18b952105e": "에이전트 세션 다시 시작",
   "9f8126ae246984b2": "에이전트 세션이 다시 시작됩니다",
   "d9bbb9ad8b910a4f": "다음 메시지를 보내면 에이전트가 다시 시작됩니다. 이 대화는 유지됩니다.",
@@ -7860,7 +7866,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -8147,6 +8161,17 @@
   ],
   "536d19946cd9f550": "현재 제목이 이미 이 스레드들에 적합합니다.",
   "086b6cef06dbbd41": "해당 제목이 이미 각 스레드에 적합합니다.",
+  "3575d64ab031d981": "No active Pi sessions",
+  "96ed004dc9cb759d": [
+    "Pi sessions: ",
+    ["reloaded"],
+    " reloaded, ",
+    ["queued"],
+    " queued, ",
+    ["failed"],
+    " failed"
+  ],
+  "b6c8fe493f1af05a": "Busy sessions will reload after their current turn.",
   "5bbacca51fb6de81": ["SSH 환경을 준비할 수 없습니다: ", ["message"]],
   "7961921fa0027283": "SSH 환경에서 페어링 자격 증명을 발급하지 않았습니다.",
   "5f186df546f1f73c": [
@@ -12900,9 +12925,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14444,7 +14475,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14476,8 +14514,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -15121,7 +15175,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -15395,6 +15457,10 @@
     ["environment"],
     "에 받아쓰기 액세스 권한이 있는 사람은 누구나 이 API 키를 사용할 수 있습니다."
   ],
+  "9ae8897376211c56": "Uses your existing ChatGPT login.",
+  "307366d3f81aee0b": "Checking Codex sign-in…",
+  "5e7fad35f0a08cc3": "Codex Voice is unavailable on this environment.",
+  "5100034f1da1ad29": "Sign in with ChatGPT on the default Codex provider in Settings → Providers.",
   "7f4aa5f6eee7e85e": "저장하고 사용",
   "55ae05e6ccee9daa": "키 저장",
   "a2f4d7c36423bbe5": "일치하는 받아쓰기 모델이 없습니다.",
@@ -17302,6 +17368,7 @@
   "082c6baa31baf1c7": "사용자 지정 모델 제거",
   "6dd647ab5f06aad0": "실행 인수",
   "1133859d617c8eea": "CLAUDE_CONFIG_DIR 경로",
+  "e987f369f05f04ef": "GEMINI_HOME path",
   "edc61db5a86061b3": "자동 압축 기준",
   "7fd508716da071e1": "유휴 스레드 압축",
   "5c23fb5b38762b09": "GCP 프로젝트",
@@ -17330,6 +17397,7 @@
   "2dffea5b1668724a": "Gemini Enterprise에 필요합니다. API 키가 설정되지 않으면 Agent Platform에서 사용합니다.",
   "ffa97dd5c4bd21b8": "Gemini Enterprise 또는 Agent Platform의 리전입니다.",
   "30bad0c6cb77f288": "사용자 지정 ACP 실행 파일입니다. 비워 두면 자동으로 선택합니다.",
+  "28216c6e83ccfc4e": "Custom Antigravity home and config directory. Leave empty to use ~/.gemini.",
   "932e463812a5ab62": "공식 ACP 레지스트리의 에이전트 식별자입니다(예: 'devin').",
   "99fa02dff9a66a37": "이 환경의 실행 파일입니다. 레지스트리 에이전트의 경우 인수와 환경은 유지하면서 배포판 실행 파일을 재정의합니다.",
   "1bcc50cc8d8214f3": "선택 사항인 ACP 인증 방법 ID입니다. 기본적으로 에이전트가 관리하는 첫 번째 방법이 선택됩니다.",
@@ -17414,6 +17482,7 @@
   "dafdcff7a36c60ef": "Grok Build 계정",
   "5c1087e4c251fd0e": "CURSOR_API_KEY를 사용 중입니다. 브라우저 로그인을 사용하려면 이 제공자의 환경에서 제거하세요.",
   "8692642720160391": [["provider"], " 제공자 설정 기본값으로 재설정"],
+  "60079f2ce4038a8d": "Reload all Pi sessions",
   "1a0c999db1e9896a": "제공자 추가",
   "5f4280344b1853ea": "제공자 상태 새로 고침",
   "2aa206bd0360e04e": [["name"], " 설정"],
@@ -22368,8 +22437,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22384,8 +22469,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22459,8 +22560,21 @@
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "215ec8bfe5df602c": "스킬 지침을 아직 이 메시지에 삽입하는 중입니다.",

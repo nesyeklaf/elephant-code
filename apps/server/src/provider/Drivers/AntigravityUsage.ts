@@ -21,7 +21,10 @@ import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
-import { resolveAntigravityInstanceDirectories } from "../antigravityAuthSupport.ts";
+import {
+  resolveAntigravityHomePath,
+  resolveAntigravityInstanceDirectories,
+} from "../antigravityAuthSupport.ts";
 import {
   ANTIGRAVITY_CACHE_FILE_NAME,
   antigravityRateModel,
@@ -219,7 +222,14 @@ const make = Effect.gen(function* () {
     if (instances.length === 0) return [];
     yield* ensureLoaded;
     const roots: Array<string> = [];
-    for (const instance of instances) roots.push(...(yield* dataRoots(instance.environment)));
+    for (const instance of instances) {
+      roots.push(...(yield* dataRoots(instance.environment)));
+      const home = yield* resolveAntigravityHomePath({
+        homePath: instance.config?.homePath,
+        environment: instance.environment,
+      }).pipe(Effect.provideService(Path.Path, path));
+      roots.push(path.join(home, "antigravity-acp"));
+    }
     for (const { instanceId } of instances) {
       roots.push(path.join(yield* profileDirectory(instanceId), "antigravity-acp"));
     }
