@@ -3890,6 +3890,377 @@ describe("PiAdapter", () => {
       assert.equal((yield* turn.awaitTerminal()).status, "completed");
     }),
   );
+
+  piTest(
+    "advertises native todo projection through the public session",
+    Effect.gen(function* () {
+      const { harness } = yield* openPi();
+      assert.isTrue(harness.session.providerSession.capabilities.planning.emitsTodoList);
+      assert.isTrue(harness.session.providerSession.capabilities.planning.emitsPlanUpdated);
+    }),
+  );
+
+  piEach(
+    [
+      {
+        extension: "rpiv-todo",
+        initial: {
+          action: "list",
+          tasks: [
+            { id: 1, subject: " Research ", status: "in_progress" },
+            { id: 2, subject: "Verify", status: "pending" },
+            { id: 3, subject: "Removed", status: "deleted" },
+          ],
+          nextId: 4,
+        },
+        completed: {
+          action: "update",
+          tasks: [
+            { id: 1, subject: "Research", status: "completed" },
+            { id: 2, subject: "Verify", status: "completed" },
+          ],
+          nextId: 4,
+        },
+        empty: {
+          action: "delete",
+          tasks: [{ id: 2, subject: "Verify", status: "deleted" }],
+          nextId: 4,
+        },
+        cleared: { action: "clear", tasks: [], nextId: 1 },
+        updateArgs: { action: "update", id: 2, status: "completed" },
+        initialStatuses: ["running", "pending"],
+      },
+      {
+        extension: "Pi bundled todo example",
+        initial: {
+          action: "list",
+          todos: [
+            { id: 1, text: " Research ", done: false },
+            { id: 2, text: "Verify", done: false },
+          ],
+          nextId: 3,
+        },
+        completed: {
+          action: "toggle",
+          todos: [
+            { id: 1, text: "Research", done: true },
+            { id: 2, text: "Verify", done: true },
+          ],
+          nextId: 3,
+        },
+        empty: { action: "clear", todos: [], nextId: 1 },
+        cleared: { action: "clear", todos: [], nextId: 1 },
+        updateArgs: { action: "toggle", id: 2 },
+        initialStatuses: ["pending", "pending"],
+      },
+    ],
+    "projects authoritative native snapshots from $extension",
+    (fixture) =>
+      Effect.gen(function* () {
+        const { fake, harness, thread } = yield* openPi();
+        const turn = yield* beginTurn(thread, fake, "Track work");
+        const calls = [
+          { id: "list", args: { action: "list" }, details: fixture.initial, isError: false },
+          { id: "failed", args: fixture.updateArgs, details: fixture.completed, isError: true },
+          {
+            id: "rejected",
+            args: fixture.updateArgs,
+            details: { ...fixture.completed, error: "Invalid transition" },
+            isError: false,
+          },
+          { id: "update", args: fixture.updateArgs, details: fixture.completed, isError: false },
+          {
+            id: "remove",
+            args: { action: fixture.empty.action, id: 2 },
+            details: fixture.empty,
+            isError: false,
+          },
+          {
+            id: "clear",
+            args: {
+              action: "clear",
+              subject: "Stale argument",
+              todos: [{ content: "Stale argument" }],
+            },
+            details: fixture.cleared,
+            isError: false,
+          },
+          {
+            id: "missing-result",
+            args: {
+              action: "clear",
+              subject: "Stale argument",
+              todos: [{ content: "Stale argument" }],
+            },
+            details: undefined,
+            isError: false,
+          },
+        ];
+        for (const call of calls) {
+          yield* fake.emitAll(
+            {
+              type: "tool_execution_start",
+              toolCallId: call.id,
+              toolName: "todo",
+              args: call.args,
+            },
+            {
+              type: "tool_execution_update",
+              toolCallId: call.id,
+              toolName: "todo",
+              partialResult: { details: fixture.empty },
+            },
+            {
+              type: "tool_execution_end",
+              toolCallId: call.id,
+              toolName: "todo",
+              isError: call.isError,
+              result: { content: [{ type: "text", text: call.id }], details: call.details },
+            },
+          );
+        }
+        yield* fake.emit(pi.settled());
+        yield* turn.awaitTerminal();
+        const events = harness.events();
+        const plans = events.flatMap((event) =>
+          event.type === "plan.updated" && event.plan.kind === "todo_list" ? [event.plan] : [],
+        );
+        assert.equal(plans.length, 4);
+        assert.deepEqual(
+          plans.map((plan) => plan.steps.map((step) => step.text)),
+          [["Research", "Verify"], ["Research", "Verify"], [], []],
+        );
+        assert.deepEqual(
+          plans[0]!.steps.map((step) => step.status),
+          fixture.initialStatuses,
+        );
+        assert.deepEqual(
+          plans[0]!.steps.map((step) => step.id),
+          ["1", "2"],
+        );
+        assert.deepEqual(
+          plans.map((plan) => plan.status),
+          ["active", "completed", "active", "active"],
+        );
+        assert.isTrue(plans.every((plan) => plan.id === plans[0]!.id));
+        const items = events.flatMap((event) =>
+          event.type === "turn_item.updated" && event.turnItem.type === "todo_list"
+            ? [event.turnItem]
+            : [],
+        );
+        const running = items.filter((item) => item.status === "running");
+        assert.isAbove(running.length, 0);
+        assert.isTrue(
+          running
+            .filter(
+              (item) =>
+                item.nativeItemRef?.nativeId !== "missing-result" &&
+                item.nativeItemRef?.nativeId !== "clear",
+            )
+            .every((item) => item.steps.length === 2),
+        );
+        assert.isTrue(
+          items
+            .filter(
+              (item) =>
+                item.nativeItemRef?.nativeId === "missing-result" ||
+                item.nativeItemRef?.nativeId === "clear",
+            )
+            .every((item) => item.steps.length === 0),
+        );
+        const failures = events.flatMap((event) =>
+          event.type === "turn_item.updated" &&
+          event.turnItem.type === "dynamic_tool" &&
+          event.turnItem.status === "failed"
+            ? [event.turnItem]
+            : [],
+        );
+        assert.deepEqual(
+          failures.map((item) => item.output),
+          ["failed", "rejected"],
+        );
+        assert.isTrue(items.every((item) => item.planId === plans[0]!.id));
+        const completedItem = items.find((item) => item.nativeItemRef?.nativeId === "list");
+        assert.equal(completedItem?.nodeId, plans[0]!.nodeId);
+        assert.isTrue(
+          events.some(
+            (event) =>
+              event.type === "node.updated" &&
+              event.node.id === completedItem?.nodeId &&
+              event.node.kind === "todo_list",
+          ),
+        );
+      }),
+  );
+
+  piTest(
+    "owns todo snapshots per turn and ignores stale or cancelled completions",
+    Effect.gen(function* () {
+      const { fake, harness, thread } = yield* openPi();
+      const firstDetails = { tasks: [{ id: 1, subject: "First turn", status: "pending" }] };
+
+      const turn1 = yield* beginTurn(thread, fake, "Track work 1");
+      yield* fake.emitAll(
+        {
+          type: "tool_execution_start",
+          toolCallId: "first",
+          toolName: "todo",
+          args: { action: "list" },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "first",
+          toolName: "todo",
+          isError: false,
+          result: { details: firstDetails },
+        },
+        pi.settled(),
+      );
+      yield* turn1.awaitTerminal();
+
+      const turn2 = yield* beginTurn(thread, fake, "Track work 2");
+      yield* fake.emitAll(
+        {
+          type: "tool_execution_end",
+          toolCallId: "first",
+          toolName: "todo",
+          isError: false,
+          result: { details: firstDetails },
+        },
+        {
+          type: "tool_execution_start",
+          toolCallId: "no-snapshot",
+          toolName: "todo",
+          args: { action: "update", id: 1 },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "no-snapshot",
+          toolName: "todo",
+          isError: false,
+          result: {},
+        },
+        {
+          type: "tool_execution_start",
+          toolCallId: "second",
+          toolName: "todo",
+          args: { action: "list" },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "second",
+          toolName: "todo",
+          isError: false,
+          result: {
+            details: { tasks: [{ id: " ", subject: "Second turn", status: "in_progress" }] },
+          },
+        },
+        {
+          type: "tool_execution_start",
+          toolCallId: "cancelled",
+          toolName: "todo",
+          args: { action: "clear" },
+        },
+      );
+      yield* awaitItem(
+        harness,
+        "todo_list",
+        (item) => item.nativeItemRef?.nativeId === "cancelled",
+      );
+      yield* turn2.interrupt();
+      yield* fake.emitAll(
+        {
+          type: "tool_execution_end",
+          toolCallId: "cancelled",
+          toolName: "todo",
+          isError: false,
+          result: { details: { tasks: [] } },
+        },
+        pi.settled(),
+      );
+      yield* turn2.awaitTerminal();
+
+      const events = harness.events();
+      const plans = events.flatMap((event) =>
+        event.type === "plan.updated" && event.plan.kind === "todo_list" ? [event.plan] : [],
+      );
+      assert.equal(plans.length, 2);
+      assert.notEqual(plans[0]!.id, plans[1]!.id);
+      assert.notEqual(plans[0]!.runId, plans[1]!.runId);
+      assert.deepEqual(
+        plans.map((plan) => plan.steps.map((step) => step.text)),
+        [["First turn"], ["Second turn"]],
+      );
+      assert.equal(plans[1]!.steps[0]!.id, "todo-1");
+      const cancelled = events.flatMap((event) =>
+        event.type === "turn_item.updated" &&
+        event.turnItem.type === "todo_list" &&
+        event.turnItem.status === "interrupted"
+          ? [event.turnItem]
+          : [],
+      );
+      assert.equal(cancelled.length, 1);
+      assert.deepEqual(cancelled[0]!.steps, plans[1]!.steps);
+      assert.isFalse(
+        events.some(
+          (event) =>
+            event.type === "turn_item.updated" &&
+            event.turnItem.runId === plans[1]!.runId &&
+            event.turnItem.nativeItemRef?.nativeId === "first",
+        ),
+      );
+      assert.isTrue(
+        events.some(
+          (event) =>
+            event.type === "turn_item.updated" &&
+            event.turnItem.nativeItemRef?.nativeId === "no-snapshot" &&
+            event.turnItem.type === "dynamic_tool",
+        ),
+      );
+    }),
+  );
+
+  piTest(
+    "keeps unrelated and malformed todo results as ordinary tools",
+    Effect.gen(function* () {
+      const { fake, harness, thread } = yield* openPi();
+      const turn = yield* beginTurn(thread, fake, "Track work");
+      for (const [index, result] of [
+        {
+          content: [{ type: "text", text: "Third-party mutation" }],
+          structuredContent: { todos: [{ content: "Unverified", status: "pending" }] },
+        },
+        { details: { tasks: [{ id: 1, subject: "Broken", status: "unknown" }] } },
+        { details: { todos: [{ id: 1, text: "Broken", done: "false" }] } },
+        { details: { tasks: [{ id: 1, subject: " ", status: "pending" }] } },
+      ].entries()) {
+        yield* fake.emitAll(
+          {
+            type: "tool_execution_start",
+            toolCallId: `other-${index}`,
+            toolName: "todo",
+            args: { subject: "Not a snapshot" },
+          },
+          {
+            type: "tool_execution_end",
+            toolCallId: `other-${index}`,
+            toolName: "todo",
+            isError: false,
+            result,
+          },
+        );
+      }
+      yield* fake.emit(pi.settled());
+      yield* turn.awaitTerminal();
+      const events = harness.events();
+      assert.isFalse(events.some((event) => event.type === "plan.updated"));
+      const items = events.flatMap((event) =>
+        event.type === "turn_item.updated" ? [event.turnItem] : [],
+      );
+      assert.equal(items.length, 8);
+      assert.isTrue(items.every((item) => item.type === "dynamic_tool"));
+    }),
+  );
 });
 
 describe("PiRpc framing", () => {

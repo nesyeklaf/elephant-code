@@ -164,6 +164,7 @@ export const stageElephant = Effect.fn("stageElephant")(function* (input: { outp
     "Astra task routing": "/api/voice/request",
     "Astra agent launch": "voice_task",
     "Pi reload": "t3-reload-resources",
+    "Pi todo": "piTodoSteps",
     "ChatGPT dictation": "chatgpt.com/backend-api/transcribe",
     "Antigravity settings": "GEMINI_HOME path",
   });
