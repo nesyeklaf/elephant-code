@@ -7,6 +7,7 @@ import baseConfig from "../../vite.config.ts";
 import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
 import rootPackageJson from "../../package.json" with { type: "json" };
+import { buildStandalonePiBrainBundle } from "../../packages/pi-brain/src/bundle.ts";
 import packageJson from "./package.json" with { type: "json" };
 import { WeightedShardSequencer } from "./src/testUtils/weightedShardSequencer.ts";
 
@@ -21,6 +22,10 @@ export { shouldBundleCliDependency };
 
 const repoEnv = loadRepoEnv();
 const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
+const piBrainBundledSourcePath = NodePath.resolve(
+  import.meta.dirname,
+  "../../packages/pi-brain/src/bundledSource.ts",
+);
 // The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
 const buildVersion =
   process.env.APP_VERSION?.trim() ||
@@ -98,6 +103,17 @@ export default mergeConfig(
             return {
               code: JSON.stringify({ ...packageJson, version: buildVersion }),
               moduleType: "json",
+            };
+          },
+        },
+        {
+          // Embed the standalone pi-brain extension at bundle time so dist/ never reads .ts source files.
+          name: "t3code:pi-brain-bundle",
+          load(id) {
+            if (NodePath.resolve(id) !== piBrainBundledSourcePath) return;
+            return {
+              code: `export const PREBUILT_PI_BRAIN_BUNDLE = ${JSON.stringify(buildStandalonePiBrainBundle())};\n`,
+              moduleType: "js",
             };
           },
         },

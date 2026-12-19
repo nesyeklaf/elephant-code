@@ -166,6 +166,7 @@ export const stageElephant = Effect.fn("stageElephant")(function* (input: { outp
     "Pi reload": "t3-reload-resources",
     "Pi todo": "piTodoSteps",
     "Pi Brain": "pi-brain-extension.ts",
+    "Pi Brain bundle": "artifact_write",
     "Knowledge store": "t3/knowledge/KnowledgeStore",
     "Thread artifacts": "t3/orchestration-v2/ThreadArtifactService",
     "Antigravity artifacts": "artifact:antigravity:",
