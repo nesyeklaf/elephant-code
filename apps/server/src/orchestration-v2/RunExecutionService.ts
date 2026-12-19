@@ -43,6 +43,8 @@ import * as SqlError from "effect/sql/SqlError";
 import * as Stream from "effect/Stream";
 
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
+import * as KnowledgePrompt from "../knowledge/knowledgePrompt.ts";
+import * as KnowledgeStore from "../knowledge/KnowledgeStore.ts";
 import * as McpAppModelContext from "../mcpApps/McpAppModelContext.ts";
 import * as PreviewAgentActivity from "../preview/PreviewAgentActivity.ts";
 import * as ServerSettings from "../serverSettings.ts";
@@ -456,6 +458,8 @@ export function makeProviderSnapshotFilter(
         return possibleOwner(event.node);
       case "plan.updated":
         return possibleOwner(event.plan);
+      case "artifact.updated":
+        return possibleOwner(event.artifact);
     }
     return true;
   };
@@ -631,6 +635,13 @@ export function routeProviderEvent(
         ownsRun(event.plan.runId) ||
           ownsChildThread(event.plan.threadId) ||
           adoptsEarlierPlan(event.plan.threadId),
+        state,
+      ];
+    case "artifact.updated":
+      return [
+        ownsRun(event.artifact.runId) ||
+          ownsChildThread(event.artifact.threadId) ||
+          adoptsEarlierPlan(event.artifact.threadId),
         state,
       ];
     case "runtime_request.updated":
@@ -810,6 +821,45 @@ export const layer: Layer.Layer<
       Effect.orElseSucceed(() => true),
     );
     const mcpAppModelContext = yield* McpAppModelContext.McpAppModelContext;
+    // The server provides the store beneath the runtime; runtimes without it skip the index.
+    const knowledgeStore = yield* Effect.serviceOption(KnowledgeStore.KnowledgeStore);
+    /** The knowledge index entry for the agent's prompt, or none when it is off or empty. */
+    const knowledgeContext = Effect.fn("RunExecutionService.knowledgeContext")(
+      function* (thread: OrchestrationV2AppThread, driver: string) {
+        if (Option.isNone(knowledgeStore)) return [];
+        const settings = resolveProjectSettings(
+          yield* serverSettings.getSettings,
+          thread.projectId,
+        ).settings;
+        // pi-brain puts the same index in Pi's prompt.
+        if (
+          !settings.knowledgeEnabled ||
+          settings.knowledgePromptTokenBudget <= 0 ||
+          (driver === "pi" && settings.piBrainAutoLoad)
+        )
+          return [];
+        const index = yield* knowledgeStore.value.buildPromptIndex({
+          projectId: thread.projectId,
+          tokenBudget: settings.knowledgePromptTokenBudget,
+        });
+        return index.length === 0
+          ? []
+          : [
+              {
+                key: KnowledgePrompt.KNOWLEDGE_INDEX_CONTEXT_KEY,
+                text: KnowledgePrompt.knowledgeIndexContextText(index),
+              },
+            ];
+      },
+      (effect) =>
+        effect.pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("knowledge index left out of the prompt", { cause }).pipe(
+              Effect.as([]),
+            ),
+          ),
+        ),
+    );
     const previewAgentActivity = yield* PreviewAgentActivity.PreviewAgentActivity;
     const turnItemPositions = yield* TurnItemPositionStore.TurnItemPositionStoreV2;
     const finalizationObserver = yield* RunFinalizationService.RunFinalizationObserver;
@@ -2600,10 +2650,10 @@ export const layer: Layer.Layer<
           (providerEventFiber) =>
             Effect.gen(function* () {
               yield* touchMcpCredential;
-              const appContext = yield* McpAppModelContext.forProvider(
-                mcpAppModelContext,
-                input.run.threadId,
-              );
+              const appContext = [
+                ...(yield* McpAppModelContext.forProvider(mcpAppModelContext, input.run.threadId)),
+                ...(yield* knowledgeContext(input.appThread, input.session.driver)),
+              ];
               // Ingestion can settle the run during the context read. A failed
               // ownership read fails the start below.
               const shouldStart =
@@ -2618,6 +2668,21 @@ export const layer: Layer.Layer<
         );
         if (prepared === null) return;
         const { providerEventFiber, appContext, shouldStart } = prepared;
+        const learn = KnowledgePrompt.parseLearnCommand(
+          input.message.text,
+          input.message.attachments.length,
+        );
+        const learnWithPiBrain =
+          learn !== null &&
+          input.session.driver === "pi" &&
+          (yield* serverSettings.getSettings.pipe(
+            Effect.map(
+              (settings) =>
+                resolveProjectSettings(settings, input.appThread.projectId).settings
+                  .piBrainAutoLoad,
+            ),
+            Effect.orElseSucceed(() => true),
+          ));
         const turnInput = {
           appThread: input.appThread,
           threadId: input.run.threadId,
@@ -2635,7 +2700,18 @@ export const layer: Layer.Layer<
           attemptId: input.attemptId,
           rootNodeId: input.rootNode.id,
           providerThread: input.providerThread,
-          message: input.message,
+          message:
+            learn === null
+              ? input.message
+              : {
+                  ...input.message,
+                  text: KnowledgePrompt.learnInstruction(
+                    learn.note,
+                    learnWithPiBrain
+                      ? KnowledgePrompt.PI_BRAIN_KNOWLEDGE_TOOLS
+                      : KnowledgePrompt.T3_KNOWLEDGE_TOOLS,
+                  ),
+                },
           modelSelection: input.modelSelection,
           runtimePolicy: input.runtimePolicy,
           ...(appContext.length === 0 ? {} : { appContext }),

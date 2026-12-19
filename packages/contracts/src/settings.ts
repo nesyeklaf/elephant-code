@@ -1268,6 +1268,17 @@ export const WorktreeCleanup = Schema.NullOr(
 );
 export type WorktreeCleanup = typeof WorktreeCleanup.Type;
 
+export const KnowledgeDistillIdleMinutes = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: 24 * 60 }),
+);
+export const KnowledgeDistillMinTurns = Schema.Int.check(
+  Schema.isBetween({ minimum: 1, maximum: 1000 }),
+);
+/** Zero leaves the knowledge index out of agent prompts. */
+export const KnowledgePromptTokenBudget = Schema.Int.check(
+  Schema.isBetween({ minimum: 0, maximum: 32_000 }),
+);
+
 export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "worktreeCleanup",
   "defaultModelSelection",
@@ -1298,6 +1309,17 @@ export const PROJECT_SCOPED_SERVER_SETTING_KEYS = [
   "speechProjectCustomWords",
   "mcpServers",
   "disabledSkills",
+  "artifactsEnabled",
+  "artifactsAutoOpenOnFeedback",
+  "piBrainAutoLoad",
+  "knowledgeEnabled",
+  "knowledgeAutoDistill",
+  "knowledgeDistillIdleMinutes",
+  "knowledgeDistillMinTurns",
+  "knowledgeModelSelection",
+  "knowledgeInstructions",
+  "knowledgePromptTokenBudget",
+  "knowledgeDirectory",
 ] as const;
 export type ProjectScopedServerSettingKey = (typeof PROJECT_SCOPED_SERVER_SETTING_KEYS)[number];
 
@@ -1342,6 +1364,17 @@ export const ProjectSettingsOverrides = Schema.Struct({
   // Sparse: merged per name over the environment's value, not a replacement.
   mcpServers: ForwardCompatibleOptional(McpServerProjectOverrides),
   disabledSkills: ForwardCompatibleOptional(DisabledSkillsProjectOverride),
+  artifactsEnabled: Schema.optionalKey(Schema.Boolean),
+  artifactsAutoOpenOnFeedback: Schema.optionalKey(Schema.Boolean),
+  piBrainAutoLoad: Schema.optionalKey(Schema.Boolean),
+  knowledgeEnabled: Schema.optionalKey(Schema.Boolean),
+  knowledgeAutoDistill: Schema.optionalKey(Schema.Boolean),
+  knowledgeDistillIdleMinutes: Schema.optionalKey(KnowledgeDistillIdleMinutes),
+  knowledgeDistillMinTurns: Schema.optionalKey(KnowledgeDistillMinTurns),
+  knowledgeModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  knowledgeInstructions: Schema.optionalKey(TrimmedString),
+  knowledgePromptTokenBudget: Schema.optionalKey(KnowledgePromptTokenBudget),
+  knowledgeDirectory: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
 } satisfies Record<ProjectScopedServerSettingKey | "providerInstances", unknown>);
 export type ProjectSettingsOverrides = typeof ProjectSettingsOverrides.Type;
 
@@ -1369,6 +1402,8 @@ const NULLABLE_PROJECT_SETTINGS_OVERRIDES: ReadonlySet<ProjectScopedServerSettin
   "reviewGuideModelSelection",
   "pullRequestMergeMethod",
   "sidebarAutoSettleAfterDays",
+  "knowledgeModelSelection",
+  "knowledgeDirectory",
 ]);
 
 /** Reclaimable bytes from which the offline `t3 doctor` repair is worth suggesting. */
@@ -1774,6 +1809,31 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  artifactsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  artifactsAutoOpenOnFeedback: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(true)),
+  ),
+  piBrainAutoLoad: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  knowledgeEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  knowledgeAutoDistill: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  knowledgeDistillIdleMinutes: KnowledgeDistillIdleMinutes.pipe(
+    Schema.withDecodingDefault(Effect.succeed(5)),
+  ),
+  knowledgeDistillMinTurns: KnowledgeDistillMinTurns.pipe(
+    Schema.withDecodingDefault(Effect.succeed(2)),
+  ),
+  /** Null uses `textGenerationModelSelection`. */
+  knowledgeModelSelection: Schema.NullOr(ModelSelection).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
+  knowledgeInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
+  knowledgePromptTokenBudget: KnowledgePromptTokenBudget.pipe(
+    Schema.withDecodingDefault(Effect.succeed(1500)),
+  ),
+  /** Null uses `<stateDir>/knowledge/`. */
+  knowledgeDirectory: Schema.NullOr(TrimmedNonEmptyString).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
 });
 export type ServerSettings = typeof ServerSettings.Type;
 
@@ -2496,6 +2556,17 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  artifactsEnabled: Schema.optionalKey(Schema.Boolean),
+  artifactsAutoOpenOnFeedback: Schema.optionalKey(Schema.Boolean),
+  piBrainAutoLoad: Schema.optionalKey(Schema.Boolean),
+  knowledgeEnabled: Schema.optionalKey(Schema.Boolean),
+  knowledgeAutoDistill: Schema.optionalKey(Schema.Boolean),
+  knowledgeDistillIdleMinutes: Schema.optionalKey(KnowledgeDistillIdleMinutes),
+  knowledgeDistillMinTurns: Schema.optionalKey(KnowledgeDistillMinTurns),
+  knowledgeModelSelection: Schema.optionalKey(Schema.NullOr(ModelSelection)),
+  knowledgeInstructions: Schema.optionalKey(TrimmedString),
+  knowledgePromptTokenBudget: Schema.optionalKey(KnowledgePromptTokenBudget),
+  knowledgeDirectory: Schema.optionalKey(Schema.NullOr(TrimmedNonEmptyString)),
 });
 export type ServerSettingsPatch = typeof ServerSettingsPatch.Type;
 

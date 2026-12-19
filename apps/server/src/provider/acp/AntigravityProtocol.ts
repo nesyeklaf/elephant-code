@@ -1,6 +1,7 @@
 import type {
   ProviderApprovalOption,
   ProviderUserInputAnswers,
+  ThreadArtifactKind,
   UserInputQuestion,
 } from "@t3tools/contracts";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/filePreview";
@@ -769,7 +770,7 @@ function namesSamePaths(
 function withSentRawInputPaths(sent: unknown, bounded: unknown): unknown {
   if (!Predicate.isObject(sent) || !Predicate.isObject(bounded)) return bounded;
   const paths: Record<string, string> = {};
-  for (const key of ACP_RAW_INPUT_PATH_KEYS) {
+  for (const key of [...ACP_RAW_INPUT_PATH_KEYS, ...ANTIGRAVITY_EDIT_PATH_KEYS]) {
     const path = sent[key];
     if (path === undefined || path === null || path === bounded[key]) continue;
     paths[key] = typeof path === "string" && path.length <= TOOL_TEXT_LIMIT ? path : "";
@@ -1620,5 +1621,264 @@ export function createAntigravityPromptSteerBoundary(): AcpPromptSteerBoundary {
       replyOpen = true;
       answeredSteer = false;
     },
+  };
+}
+
+const ANTIGRAVITY_BRAIN_EXCLUDED_TOP_DIRS = new Set([".system_generated", ".user_uploaded"]);
+const ANTIGRAVITY_ARTIFACT_EXCLUDED_TOP_DIRS = new Set([
+  ".system_generated",
+  ".user_uploaded",
+  "scratch",
+]);
+const ANTIGRAVITY_ARTIFACT_TITLE_LIMIT = 200;
+const ANTIGRAVITY_ARTIFACT_SUMMARY_LIMIT = 2_000;
+const ANTIGRAVITY_BRAIN_PATH_KEYS = [
+  "Path",
+  "TargetFile",
+  "target_file",
+  "AbsolutePath",
+  "absolute_path",
+  "path",
+  "filePath",
+  "file_path",
+] as const;
+
+export interface AntigravityBrainArtifactMetadata {
+  readonly userFacing?: boolean;
+  readonly requestFeedback?: boolean;
+  readonly summary?: string;
+  readonly updatedAt?: string;
+}
+
+export interface AntigravityBrainArtifactMatch {
+  readonly name: string;
+  readonly hostPath: string;
+  readonly kind: ThreadArtifactKind;
+  readonly title: string;
+  readonly metadata: AntigravityBrainArtifactMetadata;
+  readonly hasInlineMetadata: boolean;
+}
+
+/** Normalizes Windows drive paths reported with a leading slash, e.g. `/C:/Users/...` -> `C:/Users/...`. */
+export function normalizeAntigravityWindowsPath(rawPath: string): string {
+  const trimmed = rawPath.trim();
+  return /^\/[A-Za-z]:[\\/]/.test(trimmed) ? trimmed.slice(1) : trimmed;
+}
+
+function isSafeBrainSessionId(sessionId: string): boolean {
+  return (
+    sessionId.length > 0 &&
+    sessionId !== "." &&
+    sessionId !== ".." &&
+    !/[/\\\x00-\x1f\x7f]/.test(sessionId)
+  );
+}
+
+function extractAntigravityBrainSegments(
+  rawPath: string,
+  sessionId: string,
+  excludedTopDirs: ReadonlySet<string>,
+  excludeMetadataSidecar: boolean,
+): { readonly relativePath: string; readonly hostPath: string } | undefined {
+  const cleanSession = sessionId.trim();
+  if (!isSafeBrainSessionId(cleanSession)) return undefined;
+  if (typeof rawPath !== "string" || /[\x00-\x1f\x7f]/.test(rawPath)) return undefined;
+
+  const hostPath = normalizeAntigravityWindowsPath(rawPath);
+  if (hostPath.length === 0) return undefined;
+  const posix = hostPath.replace(/\\/g, "/");
+  const segments = posix.split("/");
+  if (segments.some((segment) => segment === "." || segment === "..")) return undefined;
+
+  let brainIndex = -1;
+  for (let index = 0; index + 2 < segments.length; index += 1) {
+    if (
+      segments[index] === "antigravity-acp" &&
+      segments[index + 1] === "brain" &&
+      segments[index + 2] === cleanSession
+    ) {
+      brainIndex = index + 3;
+    }
+  }
+  if (brainIndex === -1) return undefined;
+
+  const relativeSegments = segments.slice(brainIndex);
+  if (relativeSegments.length === 0 || relativeSegments.some((segment) => segment.length === 0)) {
+    return undefined;
+  }
+  const topDir = relativeSegments[0]!.toLowerCase();
+  if (excludedTopDirs.has(topDir)) return undefined;
+  const relativePath = relativeSegments.join("/");
+  if (excludeMetadataSidecar && relativePath.toLowerCase().endsWith(".metadata.json")) {
+    return undefined;
+  }
+  return { relativePath, hostPath };
+}
+
+/** True when `rawPath` targets a writable file strictly inside `antigravity-acp/brain/<sessionId>/`. */
+export function isAntigravitySessionBrainPath(rawPath: string, sessionId: string): boolean {
+  return (
+    extractAntigravityBrainSegments(
+      rawPath,
+      sessionId,
+      ANTIGRAVITY_BRAIN_EXCLUDED_TOP_DIRS,
+      false,
+    ) !== undefined
+  );
+}
+
+export function resolveAntigravityBrainArtifactPath(
+  rawPath: string,
+  sessionId: string,
+): { readonly relativePath: string; readonly hostPath: string } | undefined {
+  return extractAntigravityBrainSegments(
+    rawPath,
+    sessionId,
+    ANTIGRAVITY_ARTIFACT_EXCLUDED_TOP_DIRS,
+    true,
+  );
+}
+
+export function inferAntigravityArtifactKind(name: string): ThreadArtifactKind {
+  const lower = name.toLowerCase();
+  if (lower.includes("plan")) return "plan";
+  if (lower.includes("walkthrough")) return "walkthrough";
+  if (lower.includes("report") || lower.includes("analysis")) return "report";
+  return "note";
+}
+
+export function inferAntigravityArtifactTitle(content: unknown, name: string): string {
+  if (typeof content === "string" && !content.startsWith(TOOL_TEXT_TRUNCATED)) {
+    const match = /^\s*#\s+(.+?)\s*$/m.exec(content);
+    const heading = match?.[1]?.trim();
+    if (heading) {
+      return heading.length <= ANTIGRAVITY_ARTIFACT_TITLE_LIMIT
+        ? heading
+        : heading.slice(0, ANTIGRAVITY_ARTIFACT_TITLE_LIMIT).trimEnd();
+    }
+  }
+  const base = name.split("/").at(-1) ?? name;
+  const stem = base.replace(/\.[^.]+$/, "");
+  const formatted = stem
+    .split(/[-_\s]+/)
+    .filter((part) => part.length > 0)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+  const title = formatted.length > 0 ? formatted : name;
+  return title.length <= ANTIGRAVITY_ARTIFACT_TITLE_LIMIT
+    ? title
+    : title.slice(0, ANTIGRAVITY_ARTIFACT_TITLE_LIMIT).trimEnd();
+}
+
+export function parseAntigravityArtifactSidecar(
+  raw: unknown,
+): AntigravityBrainArtifactMetadata | undefined {
+  if (!Predicate.isObject(raw) || Array.isArray(raw)) return undefined;
+  const record = raw as Record<string, unknown>;
+  const userFacing =
+    typeof record.userFacing === "boolean"
+      ? record.userFacing
+      : typeof record.UserFacing === "boolean"
+        ? record.UserFacing
+        : undefined;
+  const requestFeedback =
+    typeof record.requestFeedback === "boolean"
+      ? record.requestFeedback
+      : typeof record.RequestFeedback === "boolean"
+        ? record.RequestFeedback
+        : undefined;
+  const rawSummary =
+    typeof record.summary === "string"
+      ? record.summary
+      : typeof record.Summary === "string"
+        ? record.Summary
+        : undefined;
+  const summary =
+    rawSummary === undefined
+      ? undefined
+      : rawSummary.trim().slice(0, ANTIGRAVITY_ARTIFACT_SUMMARY_LIMIT);
+  const rawUpdatedAt =
+    typeof record.updatedAt === "string"
+      ? record.updatedAt
+      : typeof record.UpdatedAt === "string"
+        ? record.UpdatedAt
+        : undefined;
+  const updatedAt =
+    rawUpdatedAt && rawUpdatedAt.trim().length > 0 ? rawUpdatedAt.trim() : undefined;
+  if (
+    userFacing === undefined &&
+    requestFeedback === undefined &&
+    summary === undefined &&
+    updatedAt === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    ...(userFacing === undefined ? {} : { userFacing }),
+    ...(requestFeedback === undefined ? {} : { requestFeedback }),
+    ...(summary === undefined ? {} : { summary }),
+    ...(updatedAt === undefined ? {} : { updatedAt }),
+  };
+}
+
+function firstLocationPath(locations: unknown): string | undefined {
+  if (!Array.isArray(locations)) return undefined;
+  for (const entry of locations) {
+    if (
+      Predicate.isObject(entry) &&
+      typeof entry.path === "string" &&
+      entry.path.trim().length > 0
+    ) {
+      return entry.path;
+    }
+  }
+  return undefined;
+}
+
+function firstDiffPath(content: unknown): string | undefined {
+  if (!Array.isArray(content)) return undefined;
+  for (const entry of content) {
+    if (
+      Predicate.isObject(entry) &&
+      entry.type === "diff" &&
+      typeof entry.path === "string" &&
+      entry.path.trim().length > 0
+    ) {
+      return entry.path;
+    }
+  }
+  return undefined;
+}
+
+/** Detects an Antigravity edit targeting `antigravity-acp/brain/<sessionId>/` and parses its artifact metadata. */
+export function extractAntigravityBrainArtifact(
+  sessionId: string,
+  toolCall: Pick<AcpToolCallState, "kind" | "data">,
+): AntigravityBrainArtifactMatch | undefined {
+  if (toolCall.kind !== "edit") return undefined;
+  const rawInput =
+    Predicate.isObject(toolCall.data.rawInput) && !Array.isArray(toolCall.data.rawInput)
+      ? (toolCall.data.rawInput as Record<string, unknown>)
+      : undefined;
+  // Prefer rawInput.Path (native Windows path) over locations[0].path (which can carry a leading `/C:/`).
+  const candidatePath =
+    firstNonBlankString(rawInput, ANTIGRAVITY_BRAIN_PATH_KEYS) ??
+    firstLocationPath(toolCall.data.locations) ??
+    firstDiffPath(toolCall.data.content);
+  if (candidatePath === undefined) return undefined;
+
+  const resolved = resolveAntigravityBrainArtifactPath(candidatePath, sessionId);
+  if (resolved === undefined) return undefined;
+
+  const rawMeta = rawInput?.ArtifactMetadata ?? rawInput?.artifactMetadata;
+  const metadata = parseAntigravityArtifactSidecar(rawMeta);
+  const content = rawInput?.Content ?? rawInput?.content;
+  return {
+    name: resolved.relativePath,
+    hostPath: resolved.hostPath,
+    kind: inferAntigravityArtifactKind(resolved.relativePath),
+    title: inferAntigravityArtifactTitle(content, resolved.relativePath),
+    metadata: metadata ?? {},
+    hasInlineMetadata: metadata !== undefined,
   };
 }

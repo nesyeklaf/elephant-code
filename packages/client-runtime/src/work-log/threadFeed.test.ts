@@ -11,6 +11,7 @@ import {
   ProviderTurnId,
   RunId,
   RunAttemptId,
+  ThreadArtifactId,
   ThreadId,
   TurnItemId,
   type OrchestrationV2RunAttempt,
@@ -3867,3 +3868,98 @@ it.each(["hideAll", "hideSuccessful"] as const)(
     expect(legacyCollapsed.some((row) => row.type === "run-fold")).toBe(false);
   },
 );
+
+it("emits user-facing artifact items as standalone feed entries kept outside collapsed folds and hides internal ones", () => {
+  const userMessage: OrchestrationV2TurnItem = {
+    ...base("user-1", "2026-08-29T00:00:00.000Z", 1),
+    type: "user_message",
+    messageId: MessageId.make("msg-user-1"),
+    text: "Write a plan",
+    attachments: [],
+    inputIntent: "turn_start",
+    createdBy: "user",
+    creationSource: "web",
+  };
+  const command: OrchestrationV2TurnItem = {
+    ...base("cmd-1", "2026-08-29T00:00:01.000Z", 2),
+    type: "command_execution",
+    input: "ls",
+    output: "ok",
+  };
+  const visibleArtifact: OrchestrationV2TurnItem = {
+    ...base("artifact-item-1", "2026-08-29T00:00:02.000Z", 3),
+    title: "Implementation Plan",
+    type: "artifact",
+    artifactId: ThreadArtifactId.make("artifact-1"),
+    name: "plan.md",
+    kind: "plan",
+    summary: "Steps for rollout",
+    userFacing: true,
+    requestFeedback: true,
+    artifactStatus: "active",
+    revision: 1,
+  };
+  const hiddenArtifact: OrchestrationV2TurnItem = {
+    ...base("artifact-item-2", "2026-08-29T00:00:03.000Z", 4),
+    title: "Scratch Notes",
+    type: "artifact",
+    artifactId: ThreadArtifactId.make("artifact-2"),
+    name: "scratch/notes.md",
+    kind: "note",
+    summary: "Internal scratchpad",
+    userFacing: false,
+    requestFeedback: false,
+    artifactStatus: "active",
+    revision: 1,
+  };
+  const assistantMessage: OrchestrationV2TurnItem = {
+    ...base("asst-1", "2026-08-29T00:00:04.000Z", 5),
+    type: "assistant_message",
+    messageId: MessageId.make("msg-asst-1"),
+    text: "Plan ready for review.",
+    streaming: false,
+  };
+
+  const feed = buildThreadFeed([
+    projected(userMessage, 0),
+    projected(command, 1),
+    projected(visibleArtifact, 2),
+    projected(hiddenArtifact, 3),
+    projected(assistantMessage, 4),
+  ]);
+
+  const artifactEntries = feed.filter((entry) => entry.type === "artifact");
+  expect(artifactEntries).toHaveLength(1);
+  expect(artifactEntries[0]).toMatchObject({
+    type: "artifact",
+    itemId: visibleArtifact.id,
+    sourceThreadId: threadId,
+    artifact: {
+      artifactId: "artifact-1",
+      name: "plan.md",
+      kind: "plan",
+      title: "Implementation Plan",
+      summary: "Steps for rollout",
+      userFacing: true,
+      requestFeedback: true,
+      artifactStatus: "active",
+      revision: 1,
+    },
+  });
+  expect(threadFeedEntryMatchesSource(artifactEntries[0]!, visibleArtifact.id)).toBe(true);
+
+  const presented = deriveThreadFeedPresentation(
+    feed,
+    {
+      runId,
+      status: "completed",
+      startedAt: "2026-08-29T00:00:00.000Z",
+      completedAt: "2026-08-29T00:00:04.000Z",
+    },
+    new Set(),
+    new Set(),
+    null,
+    false,
+  );
+  expect(presented.some((row) => row.type === "artifact")).toBe(true);
+});

@@ -17,8 +17,10 @@ import {
   NodeId,
   ProviderThreadId,
   RunId,
+  ThreadArtifactId,
   ThreadId,
   TurnItemId,
+  type ThreadArtifact,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
 
@@ -1335,5 +1337,75 @@ describe("compacted reasoning live settle", () => {
       textOmitted: true,
       streaming: false,
     });
+  });
+
+  it("upserts thread artifacts on artifact.updated events by id", () => {
+    const artifactId = ThreadArtifactId.make("artifact-1");
+    const first: ThreadArtifact = {
+      id: artifactId,
+      threadId,
+      runId,
+      provider: ProviderDriverKind.make("pi"),
+      name: "plan.md",
+      kind: "plan",
+      title: "Implementation Plan",
+      summary: "Initial draft",
+      hostPath: "/tmp/brain/session-1/plan.md",
+      userFacing: true,
+      requestFeedback: true,
+      status: "active",
+      revision: 1,
+      createdAt: "2026-06-20T00:00:00.000Z",
+      updatedAt: "2026-06-20T00:00:00.000Z",
+    };
+    const updated: ThreadArtifact = {
+      ...first,
+      summary: "Approved plan",
+      requestFeedback: false,
+      status: "approved",
+      revision: 2,
+      updatedAt: "2026-06-20T00:05:00.000Z",
+    };
+    const second: ThreadArtifact = {
+      ...first,
+      id: ThreadArtifactId.make("artifact-2"),
+      name: "walkthrough.md",
+      kind: "walkthrough",
+      title: "Walkthrough",
+      summary: "Verification summary",
+    };
+
+    const afterInsert = applyOrchestrationV2ProjectionEvent(emptyProjection, {
+      id: EventId.make("event-artifact-1"),
+      type: "artifact.updated",
+      threadId,
+      occurredAt: now,
+      payload: first,
+    });
+    expect(afterInsert?.artifacts).toEqual([first]);
+
+    const afterUpdate = applyOrchestrationV2ProjectionEvent(afterInsert, {
+      id: EventId.make("event-artifact-2"),
+      type: "artifact.updated",
+      threadId,
+      occurredAt: now,
+      payload: updated,
+    });
+    expect(afterUpdate?.artifacts).toEqual([updated]);
+    expect(
+      getProjectionArrayReplacementIndex(
+        afterInsert?.artifacts ?? [],
+        afterUpdate?.artifacts ?? [],
+      ),
+    ).toBe(0);
+
+    const afterSecond = applyOrchestrationV2ProjectionEvent(afterUpdate, {
+      id: EventId.make("event-artifact-3"),
+      type: "artifact.updated",
+      threadId,
+      occurredAt: now,
+      payload: second,
+    });
+    expect(afterSecond?.artifacts).toEqual([updated, second]);
   });
 });

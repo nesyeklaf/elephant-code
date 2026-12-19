@@ -234,6 +234,7 @@ import { MarkdownTable } from "./chat/MarkdownTable";
 import { MarkdownDetails } from "./chat/MarkdownDetails";
 import {
   authoredImageSizeStyle,
+  type ChatMarkdownAssetResource,
   ChatMarkdownAssetImage,
   ChatMarkdownImage,
   ChatMarkdownImageFallback,
@@ -297,6 +298,10 @@ interface ChatMarkdownProps {
   sourceControlMedia?: boolean | undefined;
   /** The change request's repository, when it can differ from the checkout at `cwd`. */
   sourceControlMediaRepository?: string | undefined;
+  /** Resolves relative image paths inside a thread or knowledge artifact to a signed asset resource. */
+  resolveRelativeImageAsset?:
+    | ((relativePath: string) => ChatMarkdownAssetResource | null)
+    | undefined;
   headingLevelOffset?: number | undefined;
 }
 
@@ -769,6 +774,7 @@ function useChatMarkdownState(
     headingLevelOffset = 0,
     sourceControlMedia = false,
     sourceControlMediaRepository,
+    resolveRelativeImageAsset,
   }: ChatMarkdownProps,
   streamingBlocks: MarkdownStreamBlocks | null | undefined,
 ) {
@@ -1406,6 +1412,7 @@ function useChatMarkdownState(
     issuesEnabled,
     skills,
     threadRef,
+    resolveRelativeImageAsset,
     updateThreadPullRequestLink,
     windowsDrivePaths,
   };
@@ -2014,6 +2021,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       imageBaseDir,
       mediaSizes,
       threadRef,
+      resolveRelativeImageAsset,
       workspaceMutationId,
       renderContextReference,
       fileLinkChip,
@@ -2041,6 +2049,33 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const authoredSizeStyle = authoredImageSizeStyle(width, height);
     const imageSource = classifyMarkdownImageSource(classifiedSrc, imageBaseDir ?? cwd);
     const mediaKind = mediaKindFromPath(classifiedSrc);
+    if (
+      resolveRelativeImageAsset &&
+      environmentId !== null &&
+      classifiedSrc.length > 0 &&
+      !/^(?:https?:|data:|blob:|file:|\/\/|\/|[a-zA-Z]:[\\/])/u.test(classifiedSrc)
+    ) {
+      const cleanPath = (classifiedSrc.split(/[?#]/, 1)[0] ?? "").replace(/^\.\//u, "");
+      const artifactAsset = cleanPath ? resolveRelativeImageAsset(cleanPath) : null;
+      if (artifactAsset !== null) {
+        return (
+          <ChatMarkdownAssetImage
+            environmentId={environmentId}
+            resource={artifactAsset}
+            alt={altText}
+            kind={mediaKind === "video" ? "video" : "image"}
+            copyMarkdown={copyMarkdown}
+            srcFragment={markdownImageSourceFragment(classifiedSrc)}
+            standalone={standalone}
+            style={authoredSizeStyle}
+            knownSize={mediaSizes?.[markdownImageSizeKey(classifiedSrc)]}
+            workspaceRoot={cwd}
+            workspaceMutationId={workspaceMutationId}
+            onImageExpand={imageExpand}
+          />
+        );
+      }
+    }
     if (mediaKind === "audio") {
       const filePath = imageSource._tag === "WorkspaceFile" ? imageSource.path : null;
       const name =

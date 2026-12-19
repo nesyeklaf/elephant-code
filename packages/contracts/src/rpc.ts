@@ -499,6 +499,27 @@ import {
   HomeWidgetListInput,
   HomeWidgetListResult,
 } from "./homeWidget.ts";
+import {
+  ArtifactsApproveInput,
+  ArtifactsApproveResult,
+  ArtifactsListInput,
+  ArtifactsListResult,
+  KnowledgeDeleteInput,
+  KnowledgeDeleteResult,
+  KnowledgeDistillNowInput,
+  KnowledgeDistillNowResult,
+  KnowledgeError,
+  KnowledgeItemResult,
+  KnowledgeListInput,
+  KnowledgeListResult,
+  KnowledgeReadInput,
+  KnowledgeReadResult,
+  KnowledgeSearchInput,
+  KnowledgeSearchResult,
+  KnowledgeUpdateMetaInput,
+  KnowledgeWriteInput,
+  ThreadArtifactError,
+} from "./brainArtifacts.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
@@ -713,6 +734,15 @@ export const WS_METHODS = {
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
+  artifactsList: "artifacts.list",
+  artifactsApprove: "artifacts.approve",
+  knowledgeList: "knowledge.list",
+  knowledgeRead: "knowledge.read",
+  knowledgeWrite: "knowledge.write",
+  knowledgeUpdateMeta: "knowledge.updateMeta",
+  knowledgeDelete: "knowledge.delete",
+  knowledgeSearch: "knowledge.search",
+  knowledgeDistillNow: "knowledge.distillNow",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2709,6 +2739,63 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
 });
 
+const ArtifactRpcError = Schema.Union([ThreadArtifactError, EnvironmentAuthorizationError]);
+const KnowledgeRpcError = Schema.Union([KnowledgeError, EnvironmentAuthorizationError]);
+
+const WsArtifactsListRpc = Rpc.make(WS_METHODS.artifactsList, {
+  payload: ArtifactsListInput,
+  success: ArtifactsListResult,
+  error: ArtifactRpcError,
+});
+
+const WsArtifactsApproveRpc = Rpc.make(WS_METHODS.artifactsApprove, {
+  payload: ArtifactsApproveInput,
+  success: ArtifactsApproveResult,
+  error: ArtifactRpcError,
+});
+
+const WsKnowledgeListRpc = Rpc.make(WS_METHODS.knowledgeList, {
+  payload: KnowledgeListInput,
+  success: KnowledgeListResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeReadRpc = Rpc.make(WS_METHODS.knowledgeRead, {
+  payload: KnowledgeReadInput,
+  success: KnowledgeReadResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeWriteRpc = Rpc.make(WS_METHODS.knowledgeWrite, {
+  payload: KnowledgeWriteInput,
+  success: KnowledgeItemResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeUpdateMetaRpc = Rpc.make(WS_METHODS.knowledgeUpdateMeta, {
+  payload: KnowledgeUpdateMetaInput,
+  success: KnowledgeItemResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeDeleteRpc = Rpc.make(WS_METHODS.knowledgeDelete, {
+  payload: KnowledgeDeleteInput,
+  success: KnowledgeDeleteResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeSearchRpc = Rpc.make(WS_METHODS.knowledgeSearch, {
+  payload: KnowledgeSearchInput,
+  success: KnowledgeSearchResult,
+  error: KnowledgeRpcError,
+});
+
+const WsKnowledgeDistillNowRpc = Rpc.make(WS_METHODS.knowledgeDistillNow, {
+  payload: KnowledgeDistillNowInput,
+  success: KnowledgeDistillNowResult,
+  error: KnowledgeRpcError,
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2868,6 +2955,15 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,
+  WsArtifactsListRpc,
+  WsArtifactsApproveRpc,
+  WsKnowledgeListRpc,
+  WsKnowledgeReadRpc,
+  WsKnowledgeWriteRpc,
+  WsKnowledgeUpdateMetaRpc,
+  WsKnowledgeDeleteRpc,
+  WsKnowledgeSearchRpc,
+  WsKnowledgeDistillNowRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

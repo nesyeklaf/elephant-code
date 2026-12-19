@@ -628,6 +628,7 @@ export const makeFakePiAdapter = Effect.fn("FakePi.makeAdapter")(function* (
     readonly instanceId?: ProviderInstanceId;
     readonly forkFake?: FakePi;
     readonly spawner?: ChildProcessSpawner.ChildProcessSpawner["Service"];
+    readonly environment?: NodeJS.ProcessEnv;
     readonly continuationRequests?: PiAdapterOptions["continuationRequests"];
   } = {},
 ) {
@@ -658,7 +659,9 @@ export const makeFakePiAdapter = Effect.fn("FakePi.makeAdapter")(function* (
       }),
     );
   }
-  return yield* makePiAdapter({ instanceId, settings: config, environment: {} }).pipe(
-    Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-  );
+  return yield* makePiAdapter({
+    instanceId,
+    settings: config,
+    environment: options.environment ?? {},
+  }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 });

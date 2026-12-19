@@ -38,6 +38,7 @@ import {
 } from "./chat/optimisticUserMessages";
 import { useTimelineRewind } from "./chat/useTimelineRewind";
 import { useThreadLifecycle } from "./chat/useThreadLifecycle";
+import { useThreadArtifacts } from "../state/brainArtifacts";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
@@ -2611,6 +2612,30 @@ export default function ChatView(props: ChatViewProps) {
         visiblePullRequests.map((link) => [link.host, link.repository, link.number]).sort(),
       )
     : linkedThreadPullRequestKey;
+  const activeThreadArtifacts = useThreadArtifacts(isServerThread ? activeThreadRef : null);
+  const autoOpenFeedbackArtifact =
+    isServerThread &&
+    !embedded &&
+    activeProjectSettings.settings.artifactsEnabled &&
+    activeProjectSettings.settings.artifactsAutoOpenOnFeedback
+      ? ([...activeThreadArtifacts]
+          .filter(
+            (artifact) =>
+              artifact.userFacing && artifact.requestFeedback && artifact.status === "active",
+          )
+          .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))[0] ?? null)
+      : null;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens a newly arrived feedback-requesting artifact once per (artifactId, revision) in the right panel store
+  useEffect(() => {
+    if (!activeThreadRef || !autoOpenFeedbackArtifact) return;
+    useRightPanelStore.getState().openArtifactOnFeedback(activeThreadRef, {
+      threadId: autoOpenFeedbackArtifact.threadId,
+      artifactId: autoOpenFeedbackArtifact.id,
+      name: autoOpenFeedbackArtifact.name,
+      title: autoOpenFeedbackArtifact.title,
+      revision: autoOpenFeedbackArtifact.revision,
+    });
+  }, [activeThreadRef, autoOpenFeedbackArtifact]);
   const activeRunningTurnId = activeRuntime?.activeRunId ?? null;
   useProactivePanels({
     threadRef: isServerThread && !embedded ? activeThreadRef : null,
@@ -3771,6 +3796,42 @@ export default function ChatView(props: ChatViewProps) {
     void onSend(undefined, "auto", "foreground", { annotation, image });
   };
   const sendPreviewAnnotationStable = useStableCallback(sendPreviewAnnotation);
+  const onApproveArtifact = (artifact: {
+    readonly id: string;
+    readonly title: string;
+    readonly name: string;
+  }) => {
+    const composer = composerRef.current;
+    const pendingPrompt = composer?.getSendContext().prompt.trim() ?? "";
+    if (pendingPrompt.length > 0) {
+      void onSend();
+      return;
+    }
+    const label = artifact.title || artifact.name;
+    void sendAppMessage(gt`Approved "${{ title: label }}". Please continue.`).catch((error) => {
+      toastManager.add({
+        type: "error",
+        title: gt`Could not continue thread`,
+        description: error instanceof Error ? error.message : gt`An error occurred while sending.`,
+      });
+    });
+  };
+  const onApproveArtifactStable = useStableCallback(onApproveArtifact);
+  const onSendArtifactComments = () => {
+    const composer = composerRef.current;
+    const pendingPrompt = composer?.getSendContext().prompt.trim() ?? "";
+    if (pendingPrompt.length > 0) {
+      void onSend();
+      return;
+    }
+    composer?.focusAtEnd();
+    toastManager.add({
+      type: "info",
+      title: gt`Add comments first`,
+      description: gt`Select text in the artifact to leave inline comments, or type in the composer.`,
+    });
+  };
+  const onSendArtifactCommentsStable = useStableCallback(onSendArtifactComments);
   const onComposerResumeStable = useStableCallback(onResume);
   const onComposerCompactContextStable = useStableCallback(onCompactContext);
   // Rebuilt on every item update but only read from key handlers, so the composer can skip those.
@@ -4087,6 +4148,11 @@ export default function ChatView(props: ChatViewProps) {
       sideChatParentPanel={sideChatParentPanel}
       onBackToSubagents={subagentsSurfaceAvailable ? addSubagentsSurfaceStable : undefined}
       onOpenInMainView={openSurfaceInMainView}
+      artifact={{
+        onCiteAssistantText: citeAssistantTextStable,
+        onApproveArtifact: onApproveArtifactStable,
+        onSendComments: onSendArtifactCommentsStable,
+      }}
       terminal={{
         launchContext: activeTerminalLaunchContext ?? null,
         keybindings,

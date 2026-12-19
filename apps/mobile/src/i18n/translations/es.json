@@ -3249,6 +3249,8 @@
   "6c91097864a2f81e": "Comprobando claves de API…",
   "f48e45a740513248": ["El audio se envía a través de ", ["environment"], " con su clave de API."],
   "e4b437458f47d6e7": "Actualiza el entorno para usar este proveedor",
+  "7f6a1d5b169e401c": "Uses your ChatGPT login",
+  "ee8f2354c56ee441": "Sign in with ChatGPT in Providers",
   "48f6766374016e4a": [["model"], " · Toca para cambiar el modelo o la clave"],
   "1923e86125bf5ba8": [["model"], " · Toca para cambiar el modelo"],
   "eda17bb5374ff774": "Toca para gestionar la clave",
@@ -7130,6 +7132,66 @@
       }
     ]
   ],
+  "729bcf37876f7192": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched knowledge ", ["count"], " time"],
+        "other": ["Searched knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "640d7651bc96098a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search knowledge ", ["count"], " time"],
+        "other": ["Tried to search knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "51cf9917fef0a68d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " knowledge item"],
+        "other": ["Read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "de4ed5c0232ac0e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " knowledge item"],
+        "other": ["Tried to read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "f4f4a59d39c385af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " knowledge item"],
+        "other": ["Saved ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "c88c37da19313afe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " knowledge item"],
+        "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Hilo copiado",
   "f8dd92a3549f906f": "No se pudo copiar el hilo",
   "86dc00963b0c0848": "Enlace de la PR copiado",
@@ -8078,7 +8140,13 @@
   "82aeb2358dc16045": ["Esperando a ", ["groups"]],
   "1bd9dfcadea4c554": ["Ejecutando ", ["groups"]],
   "5caab9cd43475707": ["Esperándote · ", ["kind"]],
-  "ece450a743ee54dc": ["Esperándote · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "Esperándote · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Te necesita",
   "94d9357656f20c22": ["Esperándote · ", ["tasks"]],
   "d0a56145cb89b208": "Esperando a un subagente",
@@ -10098,6 +10166,7 @@
   "804788512db53b4b": ["Vincular ", ["target"]],
   "3731506899160dae": "Llamada a herramienta",
   "91fd96002f12aebc": "Plan actualizado",
+  "ef327596025a8dba": "Artifact",
   "dcd6d2153897f9d9": "Mensaje del usuario",
   "f43267cdde770d6a": "Mensaje del asistente",
   "1b8bff3c6b607a41": [["completed"], "/", ["total"], " completados"],
@@ -10193,6 +10262,11 @@
   "5ce2e1997e265e92": "Este enlace apunta a una pull request que T3 Code no puede leer.",
   "7e2a2a42f64ae9aa": "Este enlace no tiene prompt.",
   "a1c2c8fb58478ef7": "Este enlace apunta a un repositorio que T3 Code no puede leer.",
+  "39567eba3bd04286": [
+    "After you stop, ",
+    ["environment"],
+    " sends the recording to OpenAI using the default Codex provider's ChatGPT account. No API key is needed."
+  ],
   "f6dd82054d2c8b75": [
     "Cuando te detengas, ",
     ["environment"],
@@ -13643,7 +13717,14 @@
   "9f93cd2411723c4a": "Mantén pulsado un hilo. Elige «Más» → «Añadir al grupo» o, si ya está agrupado, «Más» → «Grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "3842b7c563d94e76": "Mantén pulsado un hilo. En «Más» y luego «Organizar» si aparece, elige «Añadir al grupo» o «Mover al grupo». Las bifurcaciones y los hilos iniciados por el agente se añaden automáticamente. Los subagentes quedan aparte.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " hilo"], "other": [["shown"], " hilos"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " hilo"],
+        "other": [["shown"], " hilos"]
+      }
+    ]
   ],
   "5ca008b1629ffacb": ["Pull requests: ", ["count"]],
   "3e9a8eef15d24479": "Muestra los hilos del grupo.",
@@ -14312,6 +14393,48 @@
         "inProgress": "Buscando herramientas de T3",
         "other": "Buscando herramientas de T3",
         "stopped": "Se dejó de buscar herramientas de T3"
+      }
+    ]
+  ],
+  "127609489eaa1164": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched knowledge items",
+        "declined": "Declined to search knowledge items",
+        "failed": "Failed to search knowledge items",
+        "inProgress": "Searching knowledge items",
+        "other": "Searching knowledge items",
+        "stopped": "Stopped searching knowledge items"
+      }
+    ]
+  ],
+  "8b22423ae46cda8c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a knowledge item",
+        "declined": "Declined to read a knowledge item",
+        "failed": "Failed to read a knowledge item",
+        "inProgress": "Reading a knowledge item",
+        "other": "Reading a knowledge item",
+        "stopped": "Stopped reading a knowledge item"
+      }
+    ]
+  ],
+  "c03466df58f37278": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a knowledge item",
+        "declined": "Declined to save a knowledge item",
+        "failed": "Failed to save a knowledge item",
+        "inProgress": "Saving a knowledge item",
+        "other": "Saving a knowledge item",
+        "stopped": "Stopped saving a knowledge item"
       }
     ]
   ],

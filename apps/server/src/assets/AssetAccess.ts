@@ -18,6 +18,9 @@ import {
   NativeAppIconReference,
   TurnItemId,
   EnvironmentThemeId,
+  KnowledgeArtifactFileName,
+  KnowledgeItemId,
+  ThreadArtifactId,
 } from "@t3tools/contracts";
 import {
   hostPreviewMimeTypeFromExtension,
@@ -51,6 +54,8 @@ import { parseAttachmentFileExtension, resolveAttachmentPathById } from "../atta
 import * as ServerConfig from "../config.ts";
 import { findThemeBackground } from "../environmentTheme.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
+import { ProjectionStoreV2 } from "../orchestration-v2/ProjectionStore.ts";
+import { KnowledgeStore } from "../knowledge/KnowledgeStore.ts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProjectFaviconResolver from "../project/ProjectFaviconResolver.ts";
 import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
@@ -201,6 +206,21 @@ const AssetClaimsSchema = Schema.Union([
   }),
   Schema.Struct({
     version: Schema.Literal(1),
+    kind: Schema.Literal("thread-artifact"),
+    threadId: ThreadId,
+    artifactId: ThreadArtifactId,
+    relativePath: Schema.optionalKey(Schema.String),
+    expiresAt: Schema.Number,
+  }),
+  Schema.Struct({
+    version: Schema.Literal(1),
+    kind: Schema.Literal("knowledge-artifact"),
+    knowledgeId: KnowledgeItemId,
+    fileName: KnowledgeArtifactFileName,
+    expiresAt: Schema.Number,
+  }),
+  Schema.Struct({
+    version: Schema.Literal(1),
     kind: Schema.Literal(SOURCE_CONTROL_MEDIA_ASSET),
     /** A host's `fetchUrl`, narrowed at mint time; the signature is what keeps it there. */
     url: Schema.String,
@@ -284,6 +304,80 @@ const readToolOutputImage = Effect.fn("AssetAccess.readToolOutputImage")(functio
     ? null
     : { mimeType: image.mimeType, bytes: Buffer.from(image.data, "base64") };
 });
+
+const BRAIN_TEXT_MIME_TYPES = new Map([
+  [".md", "text/markdown"],
+  [".markdown", "text/markdown"],
+  [".mdx", "text/markdown"],
+  [".txt", "text/plain"],
+]);
+
+// Brain folders hold Markdown and the images it embeds; nothing they hold may run as a page.
+const brainFileMimeType = (path: Path.Path, filePath: string) => {
+  const extension = path.extname(filePath).toLowerCase();
+  const image = hostPreviewMimeTypeFromExtension(extension);
+  return (
+    BRAIN_TEXT_MIME_TYPES.get(extension) ??
+    (image?.startsWith("image/") && image !== "image/svg+xml" ? image : null)
+  );
+};
+
+/** The canonical file, if it is still inside `folder` once links are followed. */
+const canonicalFileInside = Effect.fn("AssetAccess.canonicalFileInside")(function* (
+  filePath: string,
+  folder: string,
+) {
+  const fileSystem = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const canonicalFolder = yield* fileSystem.realPath(folder).pipe(Effect.orElseSucceed(() => null));
+  const canonicalFile = yield* resolveCanonicalFile(filePath);
+  if (canonicalFolder === null || canonicalFile === null) return null;
+  if (!isWithinRoot(path, canonicalFile, canonicalFolder)) return null;
+  const mimeType = brainFileMimeType(path, canonicalFile);
+  return mimeType === null ? null : { path: canonicalFile, mimeType };
+});
+
+/** Looked up on every request, so a rolled back thread or deleted artifact stops serving. */
+const locateThreadArtifactFile = Effect.fn("AssetAccess.locateThreadArtifactFile")(
+  function* (input: {
+    readonly threadId: ThreadId;
+    readonly artifactId: ThreadArtifactId;
+    readonly relativePath?: string;
+  }) {
+    const path = yield* Path.Path;
+    const projections = yield* ProjectionStoreV2;
+    const artifact = yield* projections.getArtifact(input.threadId, input.artifactId);
+    if (artifact === undefined) return null;
+    const brainFolder = path.dirname(artifact.hostPath);
+    if (input.relativePath === undefined) {
+      return yield* canonicalFileInside(artifact.hostPath, brainFolder);
+    }
+    if (
+      input.relativePath.includes("\0") ||
+      path.isAbsolute(input.relativePath) ||
+      input.relativePath
+        .split(/[\\/]/)
+        .some((segment) => segment === ".." || segment.startsWith("."))
+    ) {
+      return null;
+    }
+    return yield* canonicalFileInside(path.resolve(brainFolder, input.relativePath), brainFolder);
+  },
+);
+
+const locateKnowledgeArtifactFile = Effect.fn("AssetAccess.locateKnowledgeArtifactFile")(
+  function* (input: {
+    readonly knowledgeId: KnowledgeItemId;
+    readonly fileName: KnowledgeArtifactFileName;
+  }) {
+    const path = yield* Path.Path;
+    const knowledge = yield* KnowledgeStore;
+    const filePath = yield* knowledge.resolveArtifactPath(input.knowledgeId, input.fileName);
+    return filePath === undefined
+      ? null
+      : yield* canonicalFileInside(filePath, path.dirname(filePath));
+  },
+);
 
 // Browsers cannot draw .icns; serve its embedded PNG.
 const projectFaviconAsset = Effect.fn("AssetAccess.projectFaviconAsset")(function* (
@@ -945,6 +1039,47 @@ export const issueAssetUrl = Effect.fn("AssetAccess.issueAssetUrl")(function* (i
       fileName = "native-app-icon.png";
       break;
     }
+    case "thread-artifact": {
+      const file = yield* locateThreadArtifactFile(input.resource).pipe(
+        Effect.mapError(
+          (cause) => new AssetWorkspaceAssetInspectionError({ resource: input.resource, cause }),
+        ),
+      );
+      if (file === null) {
+        return yield* new AssetWorkspaceAssetNotFoundError({ resource: input.resource });
+      }
+      claims = {
+        version: 1,
+        kind: "thread-artifact",
+        threadId: input.resource.threadId,
+        artifactId: input.resource.artifactId,
+        ...(input.resource.relativePath === undefined
+          ? {}
+          : { relativePath: input.resource.relativePath }),
+        expiresAt,
+      };
+      fileName = path.basename(file.path);
+      break;
+    }
+    case "knowledge-artifact": {
+      const file = yield* locateKnowledgeArtifactFile(input.resource).pipe(
+        Effect.mapError(
+          (cause) => new AssetWorkspaceAssetInspectionError({ resource: input.resource, cause }),
+        ),
+      );
+      if (file === null) {
+        return yield* new AssetWorkspaceAssetNotFoundError({ resource: input.resource });
+      }
+      claims = {
+        version: 1,
+        kind: "knowledge-artifact",
+        knowledgeId: input.resource.knowledgeId,
+        fileName: input.resource.fileName,
+        expiresAt,
+      };
+      fileName = path.basename(file.path);
+      break;
+    }
     case SOURCE_CONTROL_MEDIA_ASSET: {
       const media = sourceControlDefinitions.mediaUrl(input.resource.url);
       const drivers = yield* BuiltInDrivers.SourceControlDrivers;
@@ -1101,6 +1236,37 @@ export const resolveAsset = Effect.fn("AssetAccess.resolveAsset")(function* (
       Effect.orElseSucceed(() => null),
     );
     return image ? ({ kind: "bytes", ...image } satisfies ResolvedAsset) : null;
+  }
+
+  if (claims.kind === "thread-artifact" || claims.kind === "knowledge-artifact") {
+    const logged = Effect.tapError((cause: unknown) =>
+      Effect.logError("Failed to locate artifact asset.", { kind: claims.kind, cause }),
+    );
+    const located =
+      claims.kind === "thread-artifact"
+        ? yield* locateThreadArtifactFile(claims).pipe(
+            logged,
+            Effect.orElseSucceed(() => null),
+          )
+        : yield* locateKnowledgeArtifactFile(claims).pipe(
+            logged,
+            Effect.orElseSucceed(() => null),
+          );
+    if (located === null) return null;
+    const file = yield* openMediaFile(located.path).pipe(
+      Effect.tapError((cause) =>
+        Effect.logError("Failed to open artifact asset.", { path: located.path, cause }),
+      ),
+      Effect.orElseSucceed(() => null),
+    );
+    return file
+      ? ({
+          kind: "file",
+          path: located.path,
+          mimeType: located.mimeType,
+          file,
+        } satisfies ResolvedAsset)
+      : null;
   }
 
   if (claims.kind === "environment-theme-background") {

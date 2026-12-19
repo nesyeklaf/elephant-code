@@ -6,10 +6,11 @@ import { type ChatAttachment, type ModelSelection, TextGenerationError } from "@
 import { formatGeneratedBranchName, sanitizeFeatureBranchName } from "@t3tools/shared/git";
 import { extractJsonObject } from "@t3tools/shared/schemaJson";
 
-import type { ProviderTextGeneration } from "./textGeneration.ts";
+import type { KnowledgeDistillationResult, ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildKnowledgeDistillationPrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
@@ -248,6 +249,18 @@ export function fromRunner(
     });
   });
 
+  const distillKnowledge: ProviderTextGeneration["distillKnowledge"] = Effect.fn(
+    `${name}.distillKnowledge`,
+  )(function* (input) {
+    const generated = yield* run({
+      operation: "distillKnowledge",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      ...buildKnowledgeDistillationPrompt(input),
+    });
+    return knowledgeDistillationResult(generated);
+  });
+
   return {
     generateCommitMessage,
     generatePrContent,
@@ -255,5 +268,26 @@ export function fromRunner(
     generateThreadTitle,
     generateReviewGuide,
     generateTranscriptionPostProcessing,
+    distillKnowledge,
   } satisfies ProviderTextGeneration;
 }
+
+/** Structured output needs every key, so the prompt asks for null where the result omits one. */
+export const knowledgeDistillationResult = (generated: {
+  readonly operations: ReadonlyArray<{
+    readonly action: "create" | "update" | "skip";
+    readonly scope: "project" | "global";
+    readonly slug: string;
+    readonly title: string;
+    readonly summary: string;
+    readonly fileName: string | null;
+    readonly content: string;
+    readonly reason: string | null;
+  }>;
+}): KnowledgeDistillationResult => ({
+  operations: generated.operations.map(({ fileName, reason, ...operation }) => ({
+    ...operation,
+    ...(fileName === null || fileName.trim() === "" ? {} : { fileName: fileName.trim() }),
+    ...(reason === null || reason.trim() === "" ? {} : { reason: reason.trim() }),
+  })),
+});

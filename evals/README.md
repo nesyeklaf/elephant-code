@@ -14,6 +14,7 @@ Write or run an eval when a change affects what a model sees or does: agent inst
 | [voice-request](voice-request/)           | Whether one spoken request to Astra is classified into the right action and target, without a task invented from context. |
 | [test-signal](test-signal/)               | Whether a cheap model running the test-signal check flags low-signal tests.                                               |
 | [workflow-authoring](workflow-authoring/) | Whether a model writes a working workflow file from the `t3-workflows` skill alone.                                       |
+| [brain-artifacts](brain-artifacts/)       | Whether agents write and update session artifacts properly, load knowledge progressively, and stay quiet on simple chats. |
 
 ## Run an eval
 

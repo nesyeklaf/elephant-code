@@ -2716,6 +2716,75 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "knowledge-search": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Searched knowledge ${{ count }} time`,
+                other: part`Searched knowledge ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to search knowledge ${{ count }} time`,
+                other: part`Tried to search knowledge ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "knowledge-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read ${{ count }} knowledge item`,
+                other: part`Read ${{ count }} knowledge items`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read ${{ count }} knowledge item`,
+                other: part`Tried to read ${{ count }} knowledge items`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "knowledge-write": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Saved ${{ count }} knowledge item`,
+                other: part`Saved ${{ count }} knowledge items`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to save ${{ count }} knowledge item`,
+                other: part`Tried to save ${{ count }} knowledge items`,
+              },
+            )}`,
+          );
+      break;
+    }
   }
   return { label, failedCount };
 }

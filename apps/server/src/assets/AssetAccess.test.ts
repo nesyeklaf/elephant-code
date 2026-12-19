@@ -8,10 +8,12 @@ import {
   AssetPreviewTypeValidationError,
   CommandId,
   EventId,
+  KnowledgeArtifactFileName,
   ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   SOURCE_CONTROL_MEDIA_ASSET,
+  ThreadArtifactId,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
@@ -59,6 +61,8 @@ import * as BuiltInDrivers from "../sourceControl/builtInDrivers.ts";
 import { sourceControlDefinitions } from "../sourceControl/sourceControlDefinitions.ts";
 import { sourceControlMediaResponse } from "./sourceControlMediaResponse.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { KnowledgeStore } from "../knowledge/KnowledgeStore.ts";
+import { ProjectionStoreV2 } from "../orchestration-v2/ProjectionStore.ts";
 
 const decodeCreateUrlInput = Schema.decodeEffect(AssetCreateUrlInput);
 const decodeCreateUrlResult = Schema.decodeEffect(AssetCreateUrlResult);
@@ -290,6 +294,139 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       expect(yield* resolveAsset(token, suffix.slice(separator + 1))).toBeNull();
     }).pipe(Effect.scoped, Effect.provide(layerTest)),
   );
+
+  describe("brain artifacts", () => {
+    const fileAt = Effect.fn(function* (
+      resource: Extract<
+        AssetCreateUrlInput["resource"],
+        { _tag: "thread-artifact" | "knowledge-artifact" }
+      >,
+    ) {
+      const issued = yield* issueAssetUrl({ resource });
+      const suffix = issued.relativeUrl.slice(`${ASSET_ROUTE_PREFIX}/`.length);
+      const separator = suffix.indexOf("/");
+      return { token: suffix.slice(0, separator), fileName: suffix.slice(separator + 1) };
+    });
+
+    it.effect(
+      "serves a thread artifact and the images beside it, never a file outside its folder",
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const directory = yield* fs.makeTempDirectoryScoped({ prefix: "t3-brain-" });
+          const brain = path.join(directory, "brain", "session");
+          const outside = path.join(directory, "outside");
+          yield* fs.makeDirectory(path.join(brain, "shots"), { recursive: true });
+          yield* fs.makeDirectory(outside);
+          yield* fs.writeFileString(path.join(brain, "plan.md"), "# Plan");
+          yield* fs.writeFile(path.join(brain, "shots", "before.png"), screenshotPng);
+          yield* fs.writeFileString(path.join(brain, "page.html"), "<script>alert(1)</script>");
+          yield* fs.writeFileString(path.join(outside, "secret.md"), "secret");
+          if (symlinksSupported) {
+            yield* fs.symlink(path.join(outside, "secret.md"), path.join(brain, "linked.md"));
+          }
+          const now = yield* DateTime.now;
+          const artifactId = ThreadArtifactId.make("artifact:asset-plan");
+          yield* (yield* EventSink.EventSinkV2).write({
+            events: [
+              {
+                id: EventId.make("event:asset-plan"),
+                type: "artifact.updated",
+                threadId: screenshotItem.threadId,
+                providerInstanceId: codexInstanceId,
+                occurredAt: now,
+                payload: {
+                  id: artifactId,
+                  threadId: screenshotItem.threadId,
+                  runId: null,
+                  provider: ProviderDriverKind.make("codex"),
+                  name: "plan.md",
+                  kind: "plan",
+                  title: "Plan",
+                  summary: "",
+                  hostPath: path.join(brain, "plan.md"),
+                  userFacing: true,
+                  requestFeedback: false,
+                  status: "active",
+                  revision: 1,
+                  createdAt: DateTime.formatIso(now),
+                  updatedAt: DateTime.formatIso(now),
+                },
+              },
+            ],
+          });
+          const resource = {
+            _tag: "thread-artifact" as const,
+            threadId: screenshotItem.threadId,
+            artifactId,
+          };
+
+          const plan = yield* fileAt(resource);
+          const served = yield* resolveAsset(plan.token, plan.fileName);
+          expect(served).toMatchObject({
+            kind: "file",
+            path: yield* fs.realPath(path.join(brain, "plan.md")),
+            mimeType: "text/markdown",
+          });
+          const image = yield* fileAt({ ...resource, relativePath: "shots/before.png" });
+          expect(yield* resolveAsset(image.token, image.fileName)).toMatchObject({
+            kind: "file",
+            mimeType: "image/png",
+          });
+
+          for (const relativePath of [
+            "../../outside/secret.md",
+            path.join(outside, "secret.md"),
+            "page.html",
+            ".hidden.md",
+            ...(symlinksSupported ? ["linked.md"] : []),
+          ]) {
+            const refused = yield* fileAt({ ...resource, relativePath }).pipe(Effect.flip);
+            expect(refused._tag, relativePath).toBe("AssetWorkspaceAssetNotFoundError");
+          }
+          const unknown = yield* fileAt({
+            ...resource,
+            artifactId: ThreadArtifactId.make("artifact:missing"),
+          }).pipe(Effect.flip);
+          expect(unknown._tag).toBe("AssetWorkspaceAssetNotFoundError");
+
+          // A URL already issued stops serving once the file leaves.
+          yield* fs.remove(path.join(brain, "plan.md"));
+          expect(yield* resolveAsset(plan.token, plan.fileName)).toBeNull();
+        }).pipe(Effect.scoped, Effect.provide(layerTest)),
+    );
+
+    it.effect("serves a knowledge item's files until the item is deleted", () =>
+      Effect.gen(function* () {
+        const knowledge = yield* KnowledgeStore;
+        const item = yield* knowledge.write({
+          scope: "global",
+          slug: "asset-access",
+          title: "Asset access",
+          summary: "Knowledge files are served read-only.",
+          content: "# Served",
+        });
+        const resource = {
+          _tag: "knowledge-artifact" as const,
+          knowledgeId: item.id,
+          fileName: KnowledgeArtifactFileName.make("overview.md"),
+        };
+        const overview = yield* fileAt(resource);
+        const served = yield* resolveAsset(overview.token, overview.fileName);
+        expect(served).toMatchObject({ kind: "file", mimeType: "text/markdown" });
+
+        const missing = yield* fileAt({
+          ...resource,
+          fileName: KnowledgeArtifactFileName.make("missing.md"),
+        }).pipe(Effect.flip);
+        expect(missing._tag).toBe("AssetWorkspaceAssetNotFoundError");
+
+        yield* knowledge.delete(item.id);
+        expect(yield* resolveAsset(overview.token, overview.fileName)).toBeNull();
+      }).pipe(Effect.provide(layerTest)),
+    );
+  });
 
   it.effect("issues exact URLs for media and browser documents outside the workspace", () =>
     Effect.gen(function* () {
@@ -1963,7 +2100,12 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
       Effect.gen(function* () {
         const orchestrator = yield* Orchestrator.OrchestratorV2;
         const shared = yield* Layer.build(
-          Layer.mergeAll(layerTest, Layer.succeed(Orchestrator.OrchestratorV2, orchestrator)),
+          Layer.mergeAll(
+            layerTest,
+            Layer.succeed(Orchestrator.OrchestratorV2, orchestrator),
+            Layer.succeed(ProjectionStoreV2, yield* ProjectionStoreV2),
+            Layer.succeed(KnowledgeStore, yield* KnowledgeStore),
+          ),
         );
         const issued = yield* issueAssetUrl({
           resource: {
@@ -2014,7 +2156,12 @@ it.layer(layerOrchestrator, { excludeTestServices: true })("AssetAccess", (it) =
         Effect.gen(function* () {
           const orchestrator = yield* Orchestrator.OrchestratorV2;
           const shared = yield* Layer.build(
-            Layer.mergeAll(layerTest, Layer.succeed(Orchestrator.OrchestratorV2, orchestrator)),
+            Layer.mergeAll(
+              layerTest,
+              Layer.succeed(Orchestrator.OrchestratorV2, orchestrator),
+              Layer.succeed(ProjectionStoreV2, yield* ProjectionStoreV2),
+              Layer.succeed(KnowledgeStore, yield* KnowledgeStore),
+            ),
           );
           const fs = yield* FileSystem.FileSystem;
           const path = yield* Path.Path;

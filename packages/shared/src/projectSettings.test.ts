@@ -14,7 +14,7 @@ import {
   resolveSendEnvMode,
   resolveWorktreeCleanup,
 } from "./projectSettings.ts";
-import { applyServerSettingsPatch } from "./serverSettings.ts";
+import { applyServerSettingsPatch, resolveKnowledgeModelSelection } from "./serverSettings.ts";
 
 const projectId = ProjectId.make("project-a");
 const otherProjectId = ProjectId.make("project-b");
@@ -50,6 +50,33 @@ describe("resolveProjectSettings", () => {
     expect(resolved.sources.sidebarAutoSettleAfterDays).toBe("project");
     expect(resolved.sources.defaultThreadEnvMode).toBe("environment");
     expect(resolveProjectSettings(settings, otherProjectId).settings.defaultAutoPull).toBe(true);
+  });
+
+  it("lets a project clear the environment's knowledge model and directory back to their fallbacks", () => {
+    const knowledgeModel = createModelSelection(ProviderInstanceId.make("codex"), "gpt-5.4-mini");
+    const settings = applyServerSettingsPatch(DEFAULT_SERVER_SETTINGS, {
+      knowledgeModelSelection: knowledgeModel,
+      knowledgeDirectory: "/srv/knowledge",
+      projectSettingsOverrides: {
+        [projectId]: {
+          knowledgeModelSelection: null,
+          knowledgeDirectory: null,
+          knowledgeAutoDistill: false,
+        },
+      },
+    });
+    const resolved = resolveProjectSettings(settings, projectId).settings;
+    expect(resolved.knowledgeModelSelection).toBeNull();
+    expect(resolved.knowledgeDirectory).toBeNull();
+    expect(resolved.knowledgeAutoDistill).toBe(false);
+    expect(resolveKnowledgeModelSelection(resolved, undefined, projectId)).toEqual(
+      settings.textGenerationModelSelection,
+    );
+    const environment = resolveProjectSettings(settings, otherProjectId).settings;
+    expect(resolveKnowledgeModelSelection(environment, undefined, otherProjectId)).toEqual(
+      knowledgeModel,
+    );
+    expect(environment.knowledgeDirectory).toBe("/srv/knowledge");
   });
 
   it("honours the aggregate's own fields only until the server has folded them", () => {

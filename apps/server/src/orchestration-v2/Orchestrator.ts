@@ -18545,6 +18545,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             effectTypes: [
               "provider-runtime.continue",
               "thread-title.generate",
+              "knowledge.distill",
               "provider-turn.start",
               "provider-turn.restart",
               "provider-thread.rollback",

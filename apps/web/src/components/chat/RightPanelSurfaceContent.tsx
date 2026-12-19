@@ -1,5 +1,6 @@
 import { useGT } from "gt-react";
 import type {
+  AssistantCitation,
   EditorId,
   EnvironmentId,
   IssueTrackerKind,
@@ -8,11 +9,14 @@ import type {
   ProjectScript,
   ResolvedKeybindingsConfig,
   ScopedThreadRef,
+  ThreadArtifact,
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
+import type { AssistantCitationSourceAnchor } from "../../lib/assistantTextSelection";
+import { ArtifactReviewPanel } from "./ArtifactReviewPanel";
 import { VoiceCallPanel } from "./VoiceCallPanel";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
 import { Zeitbaum } from "./Zeitbaum";
@@ -80,7 +84,10 @@ interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
-export function RightPanelSurfaceContent(props: {
+export function RightPanelSurfaceContent({
+  voiceBarRef,
+  ...props
+}: {
   readonly voiceBarRef?: ((node: HTMLDivElement | null) => void) | undefined;
   readonly historyControls?: MessagesTimelineHistoryControls | undefined;
   readonly surface: RightPanelSurface | null;
@@ -111,6 +118,15 @@ export function RightPanelSurfaceContent(props: {
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
+  readonly artifact?: {
+    readonly onCiteAssistantText?:
+      | ((citation: AssistantCitation, sourceAnchor: AssistantCitationSourceAnchor) => boolean)
+      | undefined;
+    readonly onApproveArtifact?:
+      | ((artifact: Pick<ThreadArtifact, "id" | "title" | "name">) => void)
+      | undefined;
+    readonly onSendComments?: (() => void) | undefined;
+  };
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
@@ -126,7 +142,7 @@ export function RightPanelSurfaceContent(props: {
               history={props.historyControls}
             />
           </div>
-          <div ref={props.voiceBarRef} />
+          <div ref={voiceBarRef} />
         </div>
       ) : null;
     case "zeitbaum":
@@ -329,6 +345,21 @@ export function RightPanelSurfaceContent(props: {
             }}
           />
         </Suspense>
+      );
+    case "artifact":
+      return (
+        <ArtifactReviewPanel
+          key={`${scopedThreadKey(threadRef)}:${surface.id}`}
+          environmentId={props.environmentId}
+          threadRef={threadRef}
+          surface={surface}
+          cwd={props.files.workspaceRoot}
+          workspaceRoot={props.files.workspaceRoot}
+          getShortcutContext={props.getShortcutContext}
+          onCiteAssistantText={props.artifact?.onCiteAssistantText}
+          onApproveArtifact={props.artifact?.onApproveArtifact}
+          onSendComments={props.artifact?.onSendComments}
+        />
       );
     case "files":
     case "file": {

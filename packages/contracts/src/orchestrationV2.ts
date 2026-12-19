@@ -51,6 +51,14 @@ import {
 } from "./baseSchemas.ts";
 import { AuthMcpClientAccess } from "./auth.ts";
 import { AssetImageDimensions } from "./assets.ts";
+import {
+  ThreadArtifact,
+  ThreadArtifactId,
+  ThreadArtifactKind,
+  ThreadArtifactName,
+  ThreadArtifactStatus,
+  ThreadArtifactSummary,
+} from "./brainArtifacts.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
@@ -2254,6 +2262,20 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       steps: Schema.Array(OrchestrationV2PlanStep),
       explanation: Schema.optional(Schema.String),
     }),
+    // Metadata only: the body stays in the provider's brain folder, fetched as an asset.
+    // The artifact's title is the item's `title`.
+    Schema.Struct({
+      ...base,
+      type: Schema.Literal("artifact"),
+      artifactId: ThreadArtifactId,
+      name: ThreadArtifactName,
+      kind: ThreadArtifactKind,
+      summary: ThreadArtifactSummary,
+      userFacing: Schema.Boolean,
+      requestFeedback: Schema.Boolean,
+      artifactStatus: ThreadArtifactStatus,
+      revision: NonNegativeInt,
+    }),
     Schema.Struct({
       ...base,
       type: Schema.Literal("user_input_request"),
@@ -2622,6 +2644,11 @@ export const OrchestrationV2DomainEvent = Schema.Union([
   }),
   Schema.Struct({
     ...OrchestrationV2EventBase.fields,
+    type: Schema.Literal("artifact.updated"),
+    payload: ThreadArtifact,
+  }),
+  Schema.Struct({
+    ...OrchestrationV2EventBase.fields,
     type: Schema.Literal("checkpoint-scope.created"),
     payload: OrchestrationV2CheckpointScope,
   }),
@@ -2665,6 +2692,8 @@ export const OrchestrationV2ThreadProjection = Schema.Struct({
   runtimeRequests: Schema.Array(OrchestrationV2RuntimeRequest),
   messages: Schema.Array(OrchestrationV2ConversationMessage),
   plans: Schema.Array(OrchestrationV2PlanArtifact),
+  /** Omitted when the thread has none, so threads without artifacts cost nothing on the wire. */
+  artifacts: Schema.optionalKey(Schema.Array(ThreadArtifact)),
   turnItems: turnItemArray(OrchestrationV2TurnItem),
   checkpointScopes: Schema.Array(OrchestrationV2CheckpointScope),
   checkpoints: Schema.Array(OrchestrationV2Checkpoint),
@@ -3502,6 +3531,11 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
     ...OrchestrationV2JsonEventBaseFields,
     type: Schema.Literal("plan.updated"),
     payload: OrchestrationV2PlanArtifact,
+  }),
+  Schema.Struct({
+    ...OrchestrationV2JsonEventBaseFields,
+    type: Schema.Literal("artifact.updated"),
+    payload: ThreadArtifact,
   }),
   Schema.Struct({
     ...OrchestrationV2JsonEventBaseFields,

@@ -25,6 +25,7 @@ import { isMuseUsageLimitFailure } from "./usageLimits.ts";
 import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
 import {
   generatedThreadTitle,
+  knowledgeDistillationResult,
   investigationUnsupported,
   timeoutResponse,
   TranscriptionPostProcessingOutput,
@@ -32,6 +33,7 @@ import {
 import {
   buildBranchNamePrompt,
   buildCommitMessagePrompt,
+  buildKnowledgeDistillationPrompt,
   buildPrContentPrompt,
   buildThreadTitlePrompt,
 } from "@t3tools/provider-core/server/textGenerationPrompts";
@@ -397,7 +399,18 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const distillKnowledge: ProviderTextGeneration["distillKnowledge"] = Effect.fn(
+    "MuseTextGeneration.distillKnowledge",
+  )(function* (input) {
+    const generated = yield* runMuseJson({
+      operation: "distillKnowledge",
+      ...buildKnowledgeDistillationPrompt(input),
+      modelSelection: input.modelSelection,
+    });
+    return knowledgeDistillationResult(generated);
+  });
   return {
+    distillKnowledge,
     generateCommitMessage,
     generatePrContent,
     generateBranchName,

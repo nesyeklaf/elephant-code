@@ -390,7 +390,7 @@ export function ChatMarkdownVideo(props: {
   );
 }
 
-type ChatMarkdownAssetResource = Extract<
+export type ChatMarkdownAssetResource = Extract<
   AssetResource,
   {
     readonly _tag:
@@ -399,7 +399,9 @@ type ChatMarkdownAssetResource = Extract<
       | "draft-workspace-file"
       | "media-file"
       | typeof SOURCE_CONTROL_MEDIA_ASSET
-      | "tool-output-image";
+      | "tool-output-image"
+      | "thread-artifact"
+      | "knowledge-artifact";
   }
 >;
 

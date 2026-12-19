@@ -18,7 +18,17 @@ import * as NodePath from "effect/Path";
 import * as NodeFS from "effect/FileSystem";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
+  PI_BRAIN_EXTENSION_FILENAME,
+  T3_KNOWLEDGE_DIR_ENV,
+  T3_KNOWLEDGE_ENABLED_ENV,
+  T3_KNOWLEDGE_PROJECT_KEY_ENV,
+  T3_KNOWLEDGE_PROMPT_BUDGET_ENV,
+  T3_PI_BRAIN_SESSION_ID_ENV,
+  buildStandalonePiBrainBundle,
+} from "@t3tools/pi-brain";
+import {
   buildPiRpcLaunch,
+  materializePiBrainExtension,
   materializePiT3McpExtension,
   piReadOnlyLaunchViolation,
   resolvePiLaunchArgs,
@@ -378,5 +388,82 @@ describe("materializePiT3McpExtension", () => {
       yield* Fiber.interrupt(reader);
       expect(anomalies).toEqual([]);
     }).pipe(Effect.provide(NodeServices.layer)),
+  );
+});
+
+describe("pi-brain extension injection", () => {
+  it("injects pi-brain extension and brain env vars while skipping read-only and disabled runs", () => {
+    const enabled = buildPiRpcLaunch({
+      launchArgs: [],
+      environment: {
+        [T3_KNOWLEDGE_DIR_ENV]: "/stale/knowledge",
+        [T3_PI_BRAIN_SESSION_ID_ENV]: "stale-session",
+      },
+      mcpSession,
+      extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
+      brainExtensionPath: "/tmp/cache/pi-brain-extension.ts",
+      brainEnv: {
+        knowledgeDir: "/state/knowledge",
+        knowledgeProjectKey: "proj-1",
+        knowledgePromptBudget: 2048,
+        knowledgeEnabled: true,
+        sessionId: "thread-42",
+      },
+    });
+    assert.deepEqual(enabled.args, [
+      "--mode",
+      "rpc",
+      "--extension",
+      "/tmp/cache/pi-t3-mcp-extension.ts",
+      "--extension",
+      "/tmp/cache/pi-brain-extension.ts",
+    ]);
+    assert.equal(enabled.env[T3_KNOWLEDGE_DIR_ENV], "/state/knowledge");
+    assert.equal(enabled.env[T3_KNOWLEDGE_PROJECT_KEY_ENV], "proj-1");
+    assert.equal(enabled.env[T3_KNOWLEDGE_PROMPT_BUDGET_ENV], "2048");
+    assert.equal(enabled.env[T3_KNOWLEDGE_ENABLED_ENV], "1");
+    assert.equal(enabled.env[T3_PI_BRAIN_SESSION_ID_ENV], "thread-42");
+
+    for (const restricted of [
+      { disableExtensions: true as const },
+      { readOnlyResearch: "files" as const },
+    ]) {
+      const launch = buildPiRpcLaunch({
+        launchArgs: [],
+        environment: {
+          [T3_KNOWLEDGE_DIR_ENV]: "/stale/knowledge",
+          [T3_KNOWLEDGE_PROJECT_KEY_ENV]: "stale-project",
+          [T3_KNOWLEDGE_PROMPT_BUDGET_ENV]: "999",
+          [T3_KNOWLEDGE_ENABLED_ENV]: "1",
+          [T3_PI_BRAIN_SESSION_ID_ENV]: "stale-session",
+        },
+        mcpSession,
+        extensionPath: "/tmp/cache/pi-t3-mcp-extension.ts",
+        brainExtensionPath: "/tmp/cache/pi-brain-extension.ts",
+        brainEnv: {
+          knowledgeDir: "/state/knowledge",
+          sessionId: "thread-42",
+        },
+        ...restricted,
+      });
+      assert.notInclude(launch.args, "/tmp/cache/pi-brain-extension.ts");
+      assert.isUndefined(launch.env[T3_KNOWLEDGE_DIR_ENV]);
+      assert.isUndefined(launch.env[T3_KNOWLEDGE_PROJECT_KEY_ENV]);
+      assert.isUndefined(launch.env[T3_KNOWLEDGE_PROMPT_BUDGET_ENV]);
+      assert.isUndefined(launch.env[T3_KNOWLEDGE_ENABLED_ENV]);
+      assert.isUndefined(launch.env[T3_PI_BRAIN_SESSION_ID_ENV]);
+    }
+  });
+
+  it.effect("materializes the standalone pi-brain extension bundle atomically", () =>
+    Effect.gen(function* () {
+      const fs = yield* NodeFS.FileSystem;
+      const path = yield* NodePath.Path;
+      const dir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pi-brain-ext-" });
+      const dest = yield* materializePiBrainExtension(dir);
+      assert.isTrue(dest.endsWith(`/${PI_BRAIN_EXTENSION_FILENAME}`));
+      const written = yield* fs.readFileString(path.join(dir, PI_BRAIN_EXTENSION_FILENAME));
+      assert.equal(written, buildStandalonePiBrainBundle());
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 });

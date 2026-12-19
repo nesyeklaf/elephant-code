@@ -30,6 +30,7 @@ export type SettingsPath =
   | "/settings/providers"
   | "/settings/tools"
   | "/settings/threads"
+  | "/settings/knowledge"
   | "/settings/browser"
   | "/settings/devices"
   | "/settings/scheduled-tasks"
@@ -112,6 +113,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/snap-shot": msg("SnapShots"),
   "/settings/providers": msg("Providers"),
   "/settings/threads": msg("Threads"),
+  "/settings/knowledge": msg("Artifacts & Knowledge"),
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
@@ -162,6 +164,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/providers",
       "/settings/tools",
       "/settings/threads",
+      "/settings/knowledge",
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
@@ -1115,6 +1118,83 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("generated thread titles prompt custom style naming rename regenerate")],
   },
   {
+    id: "artifacts-enabled",
+    title: msg("Enable thread artifacts"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("artifacts brain plan walkthrough report note review")],
+  },
+  {
+    id: "artifacts-auto-open-on-feedback",
+    title: msg("Auto-open artifacts requesting review"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("artifacts feedback review open right panel automatically")],
+  },
+  {
+    id: "pi-brain-auto-load",
+    title: msg("Auto-load Pi Brain extension"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("pi brain extension artifacts knowledge autoload")],
+  },
+  {
+    id: "knowledge-enabled",
+    title: msg("Enable persistent knowledge"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge memory brain items persistent cross thread")],
+  },
+  {
+    id: "knowledge-auto-distill",
+    title: msg("Auto-distill threads into knowledge"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge distill background automatic extract memory")],
+  },
+  {
+    id: "knowledge-model-selection",
+    title: msg("Knowledge distillation model"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge model text generation distiller llm")],
+  },
+  {
+    id: "knowledge-distill-idle-minutes",
+    title: msg("Distillation idle delay"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge distill idle minutes delay wait debounce")],
+  },
+  {
+    id: "knowledge-distill-min-turns",
+    title: msg("Minimum turns before distillation"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge distill min turns threshold")],
+  },
+  {
+    id: "knowledge-prompt-token-budget",
+    title: msg("Knowledge prompt token budget"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge token budget index prompt injection context")],
+  },
+  {
+    id: "knowledge-directory",
+    title: msg("Knowledge storage directory"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge directory folder path storage location")],
+  },
+  {
+    id: "knowledge-instructions",
+    title: msg("Knowledge distillation instructions"),
+    to: "/settings/knowledge",
+    scope: "project-defaults",
+    searchTerms: [msg("knowledge instructions custom prompt guidelines rules")],
+  },
+  {
     id: "app-version",
     title: msg("Version"),
     to: "/settings/about",
@@ -1743,6 +1823,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/keybindings": null,
   "/settings/providers": null,
   "/settings/threads": null,
+  "/settings/knowledge": "project-defaults",
   "/settings/browser": null,
   "/settings/devices": null,
   "/settings/source-control": "environment-defaults",

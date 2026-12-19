@@ -1,3 +1,12 @@
+import {
+  PI_BRAIN_EXTENSION_FILENAME,
+  T3_KNOWLEDGE_DIR_ENV,
+  T3_KNOWLEDGE_ENABLED_ENV,
+  T3_KNOWLEDGE_PROJECT_KEY_ENV,
+  T3_KNOWLEDGE_PROMPT_BUDGET_ENV,
+  T3_PI_BRAIN_SESSION_ID_ENV,
+  buildStandalonePiBrainBundle,
+} from "@t3tools/pi-brain";
 import { trimUnescapedCliArgEdges } from "@t3tools/contracts";
 import { tokenizeCliArgs } from "@t3tools/shared/cliArgs";
 import * as Effect from "effect/Effect";
@@ -289,26 +298,78 @@ function piT3McpExtensionDestPath(cacheDir: string): string {
   return `${cacheDir.replace(/\\/g, "/")}/${PI_T3_MCP_EXTENSION_FILENAME}`;
 }
 
-export const materializePiT3McpExtension = Effect.fn("materializePiT3McpExtension")(function* (
+function piBrainExtensionDestPath(cacheDir: string): string {
+  return `${cacheDir.replace(/\\/g, "/")}/${PI_BRAIN_EXTENSION_FILENAME}`;
+}
+
+let cachedPiBrainBundle: string | undefined;
+
+function readPiBrainExtensionBundle(): string {
+  cachedPiBrainBundle ??= buildStandalonePiBrainBundle();
+  return cachedPiBrainBundle;
+}
+
+export interface PiBrainLaunchEnv {
+  readonly knowledgeDir?: string | undefined;
+  readonly knowledgeProjectKey?: string | undefined;
+  readonly knowledgePromptBudget?: number | undefined;
+  readonly knowledgeEnabled?: boolean | undefined;
+  readonly sessionId?: string | undefined;
+}
+
+const materializePiExtensionFile = Effect.fn("materializePiExtensionFile")(function* (
   cacheDir: string,
+  fileName: string,
+  dest: string,
+  source: string,
 ) {
   const fs = yield* FileSystem.FileSystem;
   yield* fs.makeDirectory(cacheDir, { recursive: true });
-  const dest = piT3McpExtensionDestPath(cacheDir);
   const existing = yield* fs.readFileString(dest).pipe(Effect.orElseSucceed(() => ""));
-  if (existing !== PI_T3_MCP_EXTENSION_SOURCE) {
+  if (existing !== source) {
     // Concurrent pi launches read this file: stage it in a per-call directory
     // and rename so readers and other writers never see a partial file.
     yield* Effect.scoped(
       Effect.gen(function* () {
         const stagingDir = yield* fs.makeTempDirectoryScoped({ directory: cacheDir });
-        const staging = `${stagingDir.replace(/\\/g, "/")}/${PI_T3_MCP_EXTENSION_FILENAME}`;
-        yield* fs.writeFileString(staging, PI_T3_MCP_EXTENSION_SOURCE);
-        yield* fs.rename(staging, dest).pipe(Effect.retry({ times: 3 }));
+        const staging = `${stagingDir.replace(/\\/g, "/")}/${fileName}`;
+        yield* fs.writeFileString(staging, source);
+        yield* fs.rename(staging, dest).pipe(
+          Effect.catch((error) =>
+            fs.readFileString(dest).pipe(
+              Effect.orElseSucceed(() => ""),
+              Effect.flatMap((current) => (current === source ? Effect.void : Effect.fail(error))),
+            ),
+          ),
+          Effect.retry({ times: 10 }),
+        );
       }),
     );
   }
   return dest;
+});
+
+export const materializePiT3McpExtension = Effect.fn("materializePiT3McpExtension")(function* (
+  cacheDir: string,
+) {
+  return yield* materializePiExtensionFile(
+    cacheDir,
+    PI_T3_MCP_EXTENSION_FILENAME,
+    piT3McpExtensionDestPath(cacheDir),
+    PI_T3_MCP_EXTENSION_SOURCE,
+  );
+});
+
+export const materializePiBrainExtension = Effect.fn("materializePiBrainExtension")(function* (
+  cacheDir: string,
+) {
+  const source = yield* Effect.sync(readPiBrainExtensionBundle);
+  return yield* materializePiExtensionFile(
+    cacheDir,
+    PI_BRAIN_EXTENSION_FILENAME,
+    piBrainExtensionDestPath(cacheDir),
+    source,
+  );
 });
 
 export function buildPiRpcLaunch(input: {
@@ -316,6 +377,8 @@ export function buildPiRpcLaunch(input: {
   readonly environment: NodeJS.ProcessEnv;
   readonly mcpSession: McpProviderSessionConfig | undefined;
   readonly extensionPath: string | undefined;
+  readonly brainExtensionPath?: string | undefined;
+  readonly brainEnv?: PiBrainLaunchEnv | undefined;
   readonly sessionPath?: string | undefined;
   readonly ephemeral?: boolean;
   // T3 stops these processes as soon as they answer. They run --offline because Pi's startup
@@ -334,6 +397,8 @@ export function buildPiRpcLaunch(input: {
     typeof readOnlyResearch === "object" ? readOnlyResearch.webSearchExtension : undefined;
   const hasT3Extension =
     input.disableExtensions !== true && !readOnlyResearch && input.extensionPath !== undefined;
+  const hasBrainExtension =
+    input.disableExtensions !== true && !readOnlyResearch && input.brainExtensionPath !== undefined;
   const hasT3Mcp = hasT3Extension && input.mcpSession !== undefined;
   const extensionSafeArgs =
     input.disableExtensions === true || readOnlyResearch
@@ -385,12 +450,24 @@ export function buildPiRpcLaunch(input: {
   ) {
     args.push("--extension", input.extensionPath);
   }
+  if (
+    hasBrainExtension &&
+    input.brainExtensionPath !== undefined &&
+    !hasExplicitExtension(args, input.brainExtensionPath)
+  ) {
+    args.push("--extension", input.brainExtensionPath);
+  }
   const environment = { ...input.environment };
-  // MCP credentials belong to this T3 session; discard inherited server/parent credentials.
+  // MCP and brain settings belong to this T3 session; discard inherited server/parent values.
   delete environment[T3_MCP_URL_ENV];
   delete environment[T3_MCP_BEARER_ENV];
   delete environment[T3_MCP_BROWSER_TOOLS_ENV];
   delete environment[T3_PI_MCP_EXTENSION_PATH_ENV];
+  delete environment[T3_KNOWLEDGE_DIR_ENV];
+  delete environment[T3_KNOWLEDGE_PROJECT_KEY_ENV];
+  delete environment[T3_KNOWLEDGE_PROMPT_BUDGET_ENV];
+  delete environment[T3_KNOWLEDGE_ENABLED_ENV];
+  delete environment[T3_PI_BRAIN_SESSION_ID_ENV];
 
   return {
     args,
@@ -413,6 +490,25 @@ export function buildPiRpcLaunch(input: {
             [T3_MCP_BEARER_ENV]: bearerTokenFromAuthorizationHeader(
               input.mcpSession.authorizationHeader,
             ),
+          }
+        : {}),
+      ...(hasBrainExtension && input.brainEnv !== undefined
+        ? {
+            ...(input.brainEnv.knowledgeDir !== undefined
+              ? { [T3_KNOWLEDGE_DIR_ENV]: input.brainEnv.knowledgeDir }
+              : {}),
+            ...(input.brainEnv.knowledgeProjectKey !== undefined
+              ? { [T3_KNOWLEDGE_PROJECT_KEY_ENV]: input.brainEnv.knowledgeProjectKey }
+              : {}),
+            ...(input.brainEnv.knowledgePromptBudget !== undefined
+              ? { [T3_KNOWLEDGE_PROMPT_BUDGET_ENV]: String(input.brainEnv.knowledgePromptBudget) }
+              : {}),
+            ...(input.brainEnv.knowledgeEnabled !== undefined
+              ? { [T3_KNOWLEDGE_ENABLED_ENV]: input.brainEnv.knowledgeEnabled ? "1" : "0" }
+              : {}),
+            ...(input.brainEnv.sessionId !== undefined
+              ? { [T3_PI_BRAIN_SESSION_ID_ENV]: input.brainEnv.sessionId }
+              : {}),
           }
         : {}),
     },

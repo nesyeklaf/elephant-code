@@ -3723,4 +3723,149 @@ describe("AntigravityAdapter forwarded child tool calls", () => {
         assert.deepEqual(rootReadStatuses, ["running", "completed"]);
       }).pipe(Effect.provide(layerSession)),
   );
+
+  it.effect(
+    "emits artifact.updated and artifact turn items for brain edits using inline metadata and sidecar fallback",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const profileDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-artifact-" });
+        const brainDir = path.join(profileDir, "antigravity-acp", "brain", SESSION_ID);
+        yield* fs.makeDirectory(brainDir, { recursive: true });
+        const planPath = path.join(brainDir, "probe_plan.md");
+        const hiddenPath = path.join(brainDir, "internal_note.md");
+        const windowsLocation = (filePath: string) =>
+          /^[A-Za-z]:[\\/]/.test(filePath) ? `/${filePath.replace(/\\/g, "/")}` : filePath;
+
+        yield* fs.writeFileString(planPath, "# Refined Plan\n\nUpdated body.");
+        yield* fs.writeFileString(
+          `${planPath}.metadata.json`,
+          JSON.stringify({
+            summary: "Updated from sidecar",
+            updatedAt: "2026-06-20T01:00:00.000Z",
+            requestFeedback: false,
+            userFacing: true,
+          }),
+        );
+
+        const agy = yield* openAgyHarness({
+          profileDirectory: profileDir,
+          runtime: {
+            onPrompt: Effect.fn("artifact.onPrompt")(function* (_p, _o, ctrl) {
+              const emit = (update: EffectAcpSchema.SessionUpdate) =>
+                ctrl.emitSessionUpdate(
+                  normalizeAntigravitySessionUpdate({ sessionId: SESSION_ID, update }).update,
+                );
+              // 1. write_file with inline ArtifactMetadata + Windows leading-slash location on completion.
+              yield* emit({
+                sessionUpdate: "tool_call",
+                toolCallId: "write_plan",
+                kind: "edit",
+                title: "Write probe_plan.md",
+                status: "in_progress",
+                rawInput: {
+                  Path: planPath,
+                  Content: "# Initial Plan\n\nBody.",
+                  Overwrite: true,
+                  ArtifactMetadata: {
+                    UserFacing: true,
+                    RequestFeedback: true,
+                    Summary: "Initial plan summary",
+                  },
+                },
+              });
+              yield* emit({
+                sessionUpdate: "tool_call_update",
+                toolCallId: "write_plan",
+                kind: "edit",
+                status: "completed",
+                locations: [{ path: windowsLocation(planPath) }],
+              });
+              // 2. edit_file without ArtifactMetadata: falls back to <name>.metadata.json sidecar.
+              yield* emit({
+                sessionUpdate: "tool_call",
+                toolCallId: "edit_plan",
+                kind: "edit",
+                title: "Edit probe_plan.md",
+                status: "in_progress",
+                rawInput: {
+                  Path: planPath,
+                  Target: "Body.",
+                  Replacement: "Updated body.",
+                },
+              });
+              yield* emit({
+                sessionUpdate: "tool_call_update",
+                toolCallId: "edit_plan",
+                kind: "edit",
+                status: "completed",
+                locations: [{ path: windowsLocation(planPath) }],
+              });
+              // 3. write_file with UserFacing: false stays a normal file_change, not a user-facing artifact.
+              yield* emit({
+                sessionUpdate: "tool_call",
+                toolCallId: "write_hidden",
+                kind: "edit",
+                title: "Write internal_note.md",
+                status: "completed",
+                rawInput: {
+                  Path: hiddenPath,
+                  Content: "# Hidden",
+                  ArtifactMetadata: {
+                    UserFacing: false,
+                    RequestFeedback: false,
+                    Summary: "Hidden note",
+                  },
+                },
+              });
+              yield* emit(u.msg("Plan written."));
+              yield* emit(AGY_USAGE);
+              return END_TURN;
+            }),
+          },
+        });
+
+        yield* agy.thread.turn("write a plan");
+        const artifacts = agy.harness
+          .events()
+          .flatMap((event) => (event.type === "artifact.updated" ? [event.artifact] : []));
+        assert.equal(artifacts.length, 2);
+        assert.equal(artifacts[0]!.id, artifacts[1]!.id);
+        assert.equal(artifacts[0]!.name, "probe_plan.md");
+        assert.equal(artifacts[0]!.kind, "plan");
+        assert.equal(artifacts[0]!.title, "Initial Plan");
+        assert.equal(artifacts[0]!.summary, "Initial plan summary");
+        assert.equal(artifacts[0]!.requestFeedback, true);
+        assert.equal(artifacts[0]!.revision, 1);
+
+        assert.equal(artifacts[1]!.title, "Refined Plan");
+        assert.equal(artifacts[1]!.summary, "Updated from sidecar");
+        assert.equal(artifacts[1]!.requestFeedback, false);
+        assert.equal(artifacts[1]!.revision, 2);
+        assert.equal(artifacts[1]!.updatedAt, "2026-06-20T01:00:00.000Z");
+
+        const artifactItems = agy.harness
+          .events()
+          .flatMap((event) =>
+            event.type === "turn_item.updated" && event.turnItem.type === "artifact"
+              ? [event.turnItem]
+              : [],
+          );
+        assert.equal(artifactItems.length, 2);
+        assert.equal(artifactItems[0]!.artifactId, artifacts[0]!.id);
+        assert.equal(artifactItems[1]!.revision, 2);
+
+        const completedFileChanges = agy.harness
+          .events()
+          .flatMap((event) =>
+            event.type === "turn_item.updated" &&
+            event.turnItem.type === "file_change" &&
+            event.turnItem.status === "completed"
+              ? [event.turnItem.nativeItemRef?.nativeId]
+              : [],
+          );
+        assert.deepEqual(completedFileChanges, ["write_hidden"]);
+      }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(layerSession, NodeServices.layer))),
+  );
 });

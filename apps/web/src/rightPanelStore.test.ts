@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, RunId, ThreadArtifactId, ThreadId } from "@t3tools/contracts";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { useClosedViewStore } from "./closedViewStore";
@@ -1067,6 +1067,72 @@ describe("rightPanelStore", () => {
       "file:README.md",
       "diff",
       "file:src/next.ts",
+    ]);
+  });
+
+  it("opens artifacts, auto-opens feedback artifacts once per (artifactId, revision), and migrates persisted artifact surfaces", () => {
+    const store = useRightPanelStore.getState();
+    const artifactId = ThreadArtifactId.make("art-1");
+    const target = {
+      threadId: refA.threadId,
+      artifactId,
+      name: "implementation_plan.md",
+      title: "Implementation Plan",
+    };
+
+    expect(store.openArtifactOnFeedback(refA, { ...target, revision: 1 })).toBe(true);
+    expect(selectActiveRightPanel(useRightPanelStore.getState().byThreadKey, refA)).toBe(
+      "artifact",
+    );
+    // Closing and seeing the same (artifactId, revision) does not reopen automatically.
+    store.closeSurface(refA, `artifact:${artifactId}`);
+    expect(store.openArtifactOnFeedback(refA, { ...target, revision: 1 })).toBe(false);
+    expect(
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA).isOpen,
+    ).toBe(false);
+
+    // A new revision opens once again automatically.
+    expect(
+      store.openArtifactOnFeedback(refA, {
+        ...target,
+        title: "Implementation Plan v2",
+        revision: 2,
+      }),
+    ).toBe(true);
+    const active = selectActiveRightPanelSurface(useRightPanelStore.getState().byThreadKey, refA);
+    expect(active).toEqual({
+      id: `artifact:${artifactId}`,
+      kind: "artifact",
+      threadId: refA.threadId,
+      artifactId,
+      name: "implementation_plan.md",
+      title: "Implementation Plan v2",
+    });
+
+    const migrated = migratePersistedRightPanelState({
+      byThreadKey: {
+        "env-1:thread-A": {
+          isOpen: true,
+          activeSurfaceId: `artifact:${artifactId}`,
+          surfaces: [
+            {
+              id: `artifact:${artifactId}`,
+              kind: "artifact",
+              threadId: "thread-A",
+              artifactId: "art-1",
+              name: "implementation_plan.md",
+              title: "Implementation Plan v2",
+            },
+            { id: "artifact:bad", kind: "artifact", threadId: "", artifactId: "" },
+          ],
+          proactiveArtifactKeys: ["art-1:1", "art-1:2"],
+        },
+      },
+    });
+    expect(migrated.byThreadKey["env-1:thread-A"]?.surfaces).toHaveLength(1);
+    expect(migrated.byThreadKey["env-1:thread-A"]?.proactiveArtifactKeys).toEqual([
+      "art-1:1",
+      "art-1:2",
     ]);
   });
 });

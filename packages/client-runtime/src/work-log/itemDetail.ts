@@ -684,6 +684,8 @@ export function turnItemHasDetail(item: OrchestrationV2TurnItem): boolean {
       return item.failure.message.trim().length > 0;
     case "proposed_plan":
       return item.markdown.trim().length > 0;
+    case "artifact":
+      return item.summary.trim().length > 0;
     case "todo_list":
       return item.steps.length > 0;
     case "subagent":

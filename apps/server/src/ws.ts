@@ -157,6 +157,9 @@ import * as NativeChildWorkQuery from "./orchestration-v2/NativeChildWorkQuery.t
 import * as ServerConfig from "./config.ts";
 import * as EnvironmentTheme from "./environmentTheme.ts";
 import * as HomeWidgets from "./homeWidgets.ts";
+import * as KnowledgeDistiller from "./knowledge/KnowledgeDistiller.ts";
+import * as KnowledgeStore from "./knowledge/KnowledgeStore.ts";
+import * as ThreadArtifacts from "./orchestration-v2/ThreadArtifactService.ts";
 import * as Keybindings from "./keybindings.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as ThreadManagementService from "./orchestration-v2/ThreadManagementService.ts";
@@ -3374,6 +3377,9 @@ const layerWsRpc = (
         const providerSessionManager = yield* ProviderSessionManager.ProviderSessionManagerV2;
         const scheduledTasks = yield* ScheduledTasks.ScheduledTaskService;
         const homeWidgets = yield* HomeWidgets.HomeWidgetService;
+        const threadArtifacts = yield* ThreadArtifacts.ThreadArtifactService;
+        const knowledge = yield* KnowledgeStore.KnowledgeStore;
+        const knowledgeDistiller = yield* KnowledgeDistiller.KnowledgeDistiller;
         const workflows = yield* Workflows.Workflows;
         const workflowDefinitions = yield* WorkflowRuntime.WorkflowDefinitions;
         // The service's messages are built from its own attributes, so they are safe to send.
@@ -3971,6 +3977,23 @@ const layerWsRpc = (
             Effect.annotateCurrentSpan({ "scheduled_task.id": input.id }).pipe(
               Effect.andThen(scheduledTasks.setEnabled(input)),
             ),
+          [WS_METHODS.artifactsList]: (input) =>
+            threadArtifacts.list(input.threadId).pipe(Effect.map((artifacts) => ({ artifacts }))),
+          [WS_METHODS.artifactsApprove]: (input) =>
+            threadArtifacts.approve(input).pipe(Effect.map((artifact) => ({ artifact }))),
+          [WS_METHODS.knowledgeList]: (input) =>
+            knowledge.list(input).pipe(Effect.map((items) => ({ items }))),
+          [WS_METHODS.knowledgeRead]: (input) => knowledge.read(input),
+          [WS_METHODS.knowledgeWrite]: (input) =>
+            knowledge.write(input).pipe(Effect.map((item) => ({ item }))),
+          [WS_METHODS.knowledgeUpdateMeta]: (input) =>
+            knowledge.updateMeta(input).pipe(Effect.map((item) => ({ item }))),
+          [WS_METHODS.knowledgeDelete]: (input) =>
+            knowledge.delete(input.knowledgeId).pipe(Effect.map((deleted) => ({ deleted }))),
+          [WS_METHODS.knowledgeSearch]: (input) =>
+            knowledge.search(input).pipe(Effect.map((items) => ({ items }))),
+          [WS_METHODS.knowledgeDistillNow]: (input) =>
+            knowledgeDistiller.distillNow(input.threadId),
           [WS_METHODS.homeWidgetsSubscribe]: (_input) => homeWidgets.subscribeList(),
           [WS_METHODS.homeWidgetsApplyEdits]: (input) =>
             Effect.annotateCurrentSpan({ "home_widget.id": input.id }).pipe(
@@ -4693,6 +4716,9 @@ const layerWsRpc = (
                 input.resource._tag === "native-app-icon" ||
                 input.resource._tag === "environment-theme-background" ||
                 input.resource._tag === "tool-output-image" ||
+                // Both are looked up by id; their paths never come from the client.
+                input.resource._tag === "thread-artifact" ||
+                input.resource._tag === "knowledge-artifact" ||
                 input.resource._tag === SOURCE_CONTROL_MEDIA_ASSET ||
                 // A network path is served only from the thread's project, looked up below.
                 (input.resource._tag === "media-file" &&

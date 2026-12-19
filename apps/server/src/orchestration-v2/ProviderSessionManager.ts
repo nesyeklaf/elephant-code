@@ -3212,7 +3212,9 @@ export const layerWithOptions = (
                   ? event.node.threadId
                   : event.type === "plan.updated"
                     ? event.plan.threadId
-                    : undefined;
+                    : event.type === "artifact.updated"
+                      ? event.artifact.threadId
+                      : undefined;
           if (threadId === undefined) return;
           for (const item of runningRetries.values()) {
             if (item.threadId === threadId) activeSinceCheck.add(item.providerTurnId);

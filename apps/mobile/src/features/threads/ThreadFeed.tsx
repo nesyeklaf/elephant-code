@@ -2485,6 +2485,7 @@ function renderFeedEntry(
   }
 
   if (entry.type === "home-widget") return <ThreadHomeWidgetUnsupported />;
+  if (entry.type === "artifact") return null;
 
   if (entry.type === "sent-message") {
     return (

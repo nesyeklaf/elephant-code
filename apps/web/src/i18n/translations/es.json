@@ -2670,6 +2670,66 @@
       }
     ]
   ],
+  "729bcf37876f7192": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched knowledge ", ["count"], " time"],
+        "other": ["Searched knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "640d7651bc96098a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search knowledge ", ["count"], " time"],
+        "other": ["Tried to search knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "51cf9917fef0a68d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " knowledge item"],
+        "other": ["Read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "de4ed5c0232ac0e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " knowledge item"],
+        "other": ["Tried to read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "f4f4a59d39c385af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " knowledge item"],
+        "other": ["Saved ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "c88c37da19313afe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " knowledge item"],
+        "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Hilo copiado",
   "f8dd92a3549f906f": "No se pudo copiar el hilo",
   "86dc00963b0c0848": "Enlace de la PR copiado",
@@ -5679,6 +5739,7 @@
   "3731506899160dae": "Llamada a herramienta",
   "16f96e4020f1904a": "Plan propuesto",
   "91fd96002f12aebc": "Plan actualizado",
+  "ef327596025a8dba": "Artifact",
   "dcd6d2153897f9d9": "Mensaje del usuario",
   "f43267cdde770d6a": "Mensaje del asistente",
   "9e04b82c3fc2dbe5": [
@@ -6666,6 +6727,11 @@
   "04c97ae61f290b83": "Los chats laterales empiezan después del primer mensaje.",
   "48b6684ebd5e0190": "Disponible cuando el worktree del hilo esté configurado.",
   "f8abce94738017ae": "No se pudo compactar el contexto.",
+  "6feab469702f9bcc": ["Approved \"", ["title"], "\". Please continue."],
+  "5c3e070738a54520": "Could not continue thread",
+  "8b4418e3c54c9ec8": "An error occurred while sending.",
+  "fb3d03a2c97b421a": "Add comments first",
+  "44868d88d0006b51": "Select text in the artifact to leave inline comments, or type in the composer.",
   "b5c3bd0f05b3cde3": "El chat no está listo para aceptar entradas ahora mismo.",
   "a4207f6bc2774754": [
     [
@@ -6748,6 +6814,7 @@
   "6e63446be265174c": "Abrir issues",
   "c239ef746faef305": "Usar T3 Code en otra app (MCP)",
   "c4a57796810f295b": "Abrir flujos de trabajo",
+  "1677232dcedddd7f": "Open knowledge",
   "cb786d50180baabf": "Abrir uso",
   "43bf8f748f083289": "Enfocar la siguiente área de trabajo",
   "b67bb846c01caafa": "Enfocar el área de trabajo anterior",
@@ -9448,6 +9515,16 @@
   ],
   "011b1ef726fa9928": "Desplázate en cada parte para leerla entera.",
   "6c6e16b9488f8b91": "Desplázate para leerlo todo.",
+  "02acb1e45d249c37": "Plan",
+  "c3e27ea085fcc323": "Walkthrough",
+  "281089c3b6bb21a1": "Report",
+  "e517a9d634632493": "Note",
+  "3f5f629cd7e397fb": "Approved",
+  "d9757a6727aba640": "Superseded",
+  "aad24445a9168166": "Review requested",
+  "6d310885060dc2f4": "Clipboard API is unavailable while copying artifact.",
+  "f74edc43a7d8c5b8": "Failed to copy artifact to the clipboard.",
+  "87d7d1fe871c597e": "Could not copy artifact",
   "66d7c8b47243bc61": ["Ir a la respuesta citada: ", ["label"]],
   "68022c0f55362724": ["Ir a la respuesta a la que contesta: ", ["label"]],
   "f0dee97ffafeeb7d": ["Ver el texto citado del asistente: ", ["label"]],
@@ -10305,12 +10382,19 @@
   "6daa4fed550a9d8e": "La ruta del espacio de trabajo no está disponible",
   "59b1319c8aabaa79": "Este hilo no tiene una ruta de espacio de trabajo en la que guardar.",
   "6000c9d9d237a5f1": "Introduce una ruta del espacio de trabajo",
+  "3c53f91b73a79ac0": "Artifact saved to workspace",
+  "ce5cc4d0da498dff": "Could not save artifact",
   "0cd7bc65f49511c7": "Plan guardado en el espacio de trabajo",
   "63dd1b5421a581ed": "No se pudo guardar el plan",
   "a5f71ece2dcb7510": "Se produjo un error al guardar.",
+  "8186aef9ffbda6a3": "Artifact approved",
+  "7c2d96a9845741de": "Could not approve artifact",
+  "34233fc9be0b1c6c": "An error occurred while approving.",
   "aa777039f667dfd0": "Plan",
   "edc383735f7efaa6": "Acciones del plan",
   "b873028b281c2720": "¡Copiado!",
+  "11bf62a99de0b217": "Copy markdown",
+  "41279969b6dd594e": "Artifact actions",
   "493f112918702671": "Copiar al portapapeles",
   "83573caaca81c9e4": "Contraer el plan",
   "ab327fb1fdb92a79": "Expandir el plan",
@@ -10320,6 +10404,11 @@
   "b1d47cb8da547ee1": "Los hilos se quedan en sus listas actuales.",
   "ac670afc4c280e6f": "Descargar como markdown",
   "7b4d16e6e203579d": "Guardar en el espacio de trabajo",
+  "5110a8c88de1323d": "Reload artifact",
+  "f00612eb9f3a8410": "Select any text below to leave inline comments in the composer.",
+  "71cf6f6669490f07": "Send comments",
+  "f7b26de05574bb3a": "Approve & continue",
+  "e68d3784014ddcae": "Save artifact to workspace",
   "2e6574ee1fa81515": "Guardar el plan en el espacio de trabajo",
   "954be62193f24a4c": [
     "Introduce una ruta relativa a",
@@ -10564,6 +10653,7 @@
       "v": "v"
     }
   ],
+  "bbb056dfb2f5537f": "Artifacts",
   "6cfcdea92cfd773f": "Control de versiones",
   "913eaa8bec3d6292": "Para tomar un bloque, pulsa Espacio o Intro. Muévelo con las flechas, suéltalo con Espacio o Intro y cancela con Escape.",
   "aef65e1ba59f67a4": [["item"], " seleccionado."],
@@ -11538,6 +11628,7 @@
   "7622fc5f36567f48": "Hacer una pregunta aparte en un chat lateral nuevo",
   "fc03ea4f0b8998b7": "Igual que /side",
   "cdba0f49a3696806": "Iniciar una sesión nueva; los mensajes anteriores siguen visibles",
+  "946291405ef1356e": "Save or update a persistent knowledge item from this chat",
   "5b64e8bec77304dd": "Ejecutar comando del proveedor",
   "e9be2b28ba668425": ["Skill de ", ["scope"]],
   "574819fc38a37ad1": "Ejecutar skill del proveedor",
@@ -12467,6 +12558,7 @@
   "d3712f31ab236465": "Este archivo no está disponible.",
   "7cf00bd57f039338": "Archivo",
   "d78cfeb7477ba03b": "Esta conexión no puede leer archivos del host.",
+  "b63cfca30d9718f7": "Could not load artifact.",
   "9fff0b93f46f5dc7": "Abrir el archivo en el navegador de vista previa",
   "66d2a0e6e11d4d16": "Ocultar explorador de archivos",
   "7d27e8133c7cd702": "Mostrar explorador de archivos",
@@ -12906,6 +12998,31 @@
   "1d1268c1a332a292": "Desvincular de este hilo",
   "882a7614e3caa566": "Vincular a este hilo",
   "bdb2f1444e74c895": "Vincular la issue a un hilo",
+  "efb7c898895f6719": "Open source thread",
+  "a291acb41bdc81bf": "Could not load knowledge items.",
+  "da81a99bef5d9dd9": "Could not read knowledge file.",
+  "59307860ccde2a52": "Enter a title",
+  "d5be79975701ba8e": "Invalid file name",
+  "1b0b6a926cced8d8": "Use a plain filename such as overview.md without slashes.",
+  "5db0759e9ce3b3c4": "Knowledge item saved",
+  "4597f7439f6d0900": "Could not save knowledge item",
+  "14ce71ed1ecdbb1b": "Could not update pin state",
+  "5cfcdc7f7c979224": "Knowledge item archived",
+  "bc67af8c5e4d81ee": "Knowledge item restored",
+  "57670e6e80e705bf": "Could not update archive state",
+  "f569c7e4da6420ff": "Knowledge item deleted",
+  "bfdb5891c5b42166": "Could not delete knowledge item",
+  "8603bef20af5b375": "Knowledge distillation queued",
+  "4fa3fe5f05ecc879": "Nothing new to distill",
+  "3b462e7ece107235": "Could not distill thread",
+  "fbbb8c3a5baf67b1": "Knowledge",
+  "f4da875527c70258": "Knowledge breadcrumb",
+  "7034b55654a95c03": ["Distill \"", ["title"], "\" into knowledge"],
+  "01a1df57b198eb45": "No thread available to distill",
+  "79731b344ee0197d": "Filter knowledge scope",
+  "0eb5e0fdc7917abf": "Project filter",
+  "d3d670cf8014106c": "Search knowledge (FTS5)...",
+  "b6d0bd7f2e3d326e": "Search knowledge",
   "0b5fd614f5e2d41c": "Abierta",
   "aafd11c2573b140b": "Cerrada",
   "80934a4c6acdae70": "Todas",
@@ -17628,6 +17745,47 @@
   "a8db80235fa5f820": "Restablecer las ejecuciones omitidas conservadas al valor predeterminado",
   "b02798098387a77e": "Ejecuciones omitidas conservadas",
   "bb45f1f3e73b1a88": "Mixto",
+  "a34666611b13c7e8": "Show thread artifacts (plans, walkthroughs, reports, and notes) as cards in the timeline and inspect them in the right panel.",
+  "ce23300ad111a254": "Reset thread artifacts to default",
+  "62c84114d4bd4450": "Enable thread artifacts",
+  "5797da0115ee3431": "Open an artifact automatically in the right panel when an agent asks for review on a new revision.",
+  "27a87241e250d640": "Reset artifact auto-open to default",
+  "f47343f0cf342267": "Auto-open artifacts requesting review",
+  "3e3808c592b7aa33": "Automatically load the bundled Pi Brain extension into Pi sessions so Pi can write structured artifacts and read or update knowledge items.",
+  "4ee5e9af29bb1c7f": "Reset Pi Brain auto-load to default",
+  "0f316d6c042db0fc": "Auto-load Pi Brain extension",
+  "1401a04f23a99f0e": "Keep durable project and global knowledge items across threads and expose them to agents.",
+  "4e5b4f4915661454": "Reset persistent knowledge to default",
+  "afb1ace2c6dbef4d": "Enable persistent knowledge",
+  "bd774e23f6aa78d1": "Automatically distill settled threads into project or global knowledge items in the background.",
+  "9facfcf7932fca83": "Reset automatic knowledge distillation to default",
+  "817922f24bc55c91": "Auto-distill threads into knowledge",
+  "a00a33e62ea155f1": "Model used by the background knowledge distiller. When off, inherits the environment's text generation model.",
+  "dcb3f2e97bf61643": "Knowledge distillation model",
+  "fa90553131cd5b12": "Knowledge model not saved",
+  "c5bac391981731b1": "Use a dedicated knowledge distillation model",
+  "5096892850d49f97": "Minutes a thread stays idle after settling before automatic distillation runs (1–1440).",
+  "ab606bd9a53c3093": "Reset distillation idle delay to default",
+  "e8cff76b981c0acd": "Distillation idle delay in minutes",
+  "533bdb9b82440a46": "Enter a whole number between 1 and 1440",
+  "3b3ea10acb6f2f5d": "Minimum completed turns a thread needs before automatic distillation considers it (1–1000).",
+  "e5584c90bf9cfb19": "Reset minimum turns to default",
+  "b85ae42c654106a3": "Minimum turns before distillation",
+  "0cb9089b20077668": "Enter a whole number between 1 and 1000",
+  "9a7c365343edcbc9": "Approximate token budget for the knowledge summary index injected at thread start. Set to 0 to omit it from prompts (0–32000).",
+  "ddb7cc645b603ed8": "Reset knowledge prompt token budget to default",
+  "df4f4895bac1ae20": "Knowledge prompt token budget",
+  "c2dfafa7cc3042f2": "Enter a whole number between 0 and 32000",
+  "ca399efe60ae63ef": "Custom directory for storing knowledge item folders. Leave blank to use the environment's default state directory.",
+  "daaf0a5a88320b3e": "Reset knowledge storage directory to default",
+  "c2a4d31b9092226a": "Knowledge storage directory",
+  "4dfb82c54d497314": "Default (<stateDir>/knowledge/)",
+  "8b17b1d9b38816f5": "Extra guidance for the knowledge distiller: what conventions to record, what to ignore, or how to organize items.",
+  "6afae0908da2a991": "Reset knowledge distillation instructions to default",
+  "f553206376e46723": "Knowledge distillation instructions",
+  "69eb4ddd77dbe8c3": "Focus on durable architecture decisions, test commands, and recurring pitfalls. Skip temporary debugging details.",
+  "e8d2d1e57672f99f": "Connect an environment to choose its knowledge distillation model.",
+  "ccb26f529980f74d": "Inherit text generation model",
   "8c876bf61f962449": "Muestra un mensaje siguiente previsto en el cuadro de mensaje vacío tras un turno, en los proveedores que lo admiten. Tab lo usa en la web y el escritorio, y Espacio en el móvil. Cada uno es una solicitud extra en caché de tu plan. Los hilos abiertos pueden necesitar reiniciarse para aplicar un cambio.",
   "ab8c13ed56c1c28b": "Sugerir el siguiente prompt",
   "bfe8496c33b2169d": "Compactación en segundo plano",
@@ -18892,6 +19050,43 @@
   "38a217dd7e45602f": "Entorno no disponible",
   "7fb7c49543b38696": "p. ej., Revisar incidencias de Sentry",
   "fcc3128b08de70fe": "Selecciona un proyecto",
+  "6d0808b424710be6": "Knowledge item created",
+  "9f99cddd0dd8dff9": "Could not create knowledge item",
+  "773e897b0ee810c3": "Knowledge scope",
+  "ec88119e5d2dfbe2": "Global",
+  "ffafd2577e92e203": "Select project",
+  "90cfa0899a805155": "e.g. Release checklist",
+  "282bdb8c6b7e2c1f": "Short summary shown in agent prompts",
+  "20084a9872e583ef": "Write markdown notes, architecture rules, or step-by-step conventions...",
+  "24ef5e92c5cd05b9": "Pin item",
+  "24c0237ec82ed033": "Knowledge",
+  "41917ab8eca6916f": "Distill active thread",
+  "484ae57d4c6f76e8": "New item",
+  "cb48165cfef6171c": "No connected environment",
+  "25b96e300cc0bd25": "Connect an environment to browse and edit persistent knowledge items.",
+  "49e3e7b15e73e2b9": "Knowledge unavailable",
+  "b82e512de9e6c04c": "This connection does not have permission to read knowledge items.",
+  "a65ad03dda72be9a": "All",
+  "f809264e08dbdbe2": "Global",
+  "9e0e71048f2e77ca": "Archived",
+  "9eda62107551fc6d": "All projects",
+  "dd81725baf8a62f0": [
+    "This scope has ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active knowledge items. Archive or merge older items so agent prompts stay concise."
+  ],
+  "4a105b537fa92cdd": "Loading knowledge...",
+  "4f5d81e3c2ee4d76": "No matching items",
+  "136a2b9185dea475": "No archived items",
+  "70d7c1e980d28776": "No knowledge items yet",
+  "ce7c7d87085a39b7": "Try a different search phrase or switch scopes.",
+  "f02da380168127b4": "Create a knowledge item manually, use /learn in chat, or distill a thread.",
+  "b67dfd6af7548dc9": "Pinned",
+  "53c89b6773baa2a3": "Select a knowledge item",
+  "37c92dc29928cce4": "Choose an item from the list to preview or edit its markdown files.",
   "855b8ea5de8616f2": "Ruta del checkout",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "¿Qué debe hacer el agente cada vez que se ejecute?",
@@ -19001,6 +19196,11 @@
   "a6163bffd6001d73": "Añadir un proveedor de 1Password",
   "bb3d45845cb2f870": "Personal",
   "bfea440b9c1f4c9d": "Guardar cambios",
+  "3821f6519639d01a": "Deleting...",
+  "dda0b75fc5854fda": "Delete",
+  "ea48ce00d92d6577": "Invalid slug",
+  "80692f3bef2ba0bf": "Use lowercase letters, numbers, hyphens, or underscores.",
+  "abc563e696ef92d9": "Use a plain filename such as overview.md.",
   "8fce5b783b71ed3f": [
     "Las variables de proveedor de ",
     {
@@ -19734,6 +19934,7 @@
   "2c6b81d2ab02f19e": "No se pudo verificar el acceso de captura",
   "549d8157b9c49f9e": "No se pudo cerrar la configuración de captura",
   "d1be1ccc03646cd9": "SnapShots",
+  "5b1df3c4e5f3ce9d": "Artifacts & Knowledge",
   "bfad07eceead735c": "Actualizando los ajustes de captura…",
   "25e426ab34432e18": "Activar capturas",
   "3f9d4ab9bd078285": "Incluye texto y controles cuando la app los ofrece.",
@@ -21361,6 +21562,18 @@
   "d5a157cc8a5c372f": "confirmación app de escritorio salir directo mantener doble clic pulsar dos veces",
   "2446344cc0192553": "títulos de hilos generados control de versiones contenido proveedor predeterminado",
   "d503b7b5c884e329": "títulos de hilos generados prompt estilo personalizado nombres renombrar regenerar",
+  "53cdd89b430c3bfd": "artifacts brain plan walkthrough report note review",
+  "569c9a44e2dd4bdf": "artifacts feedback review open right panel automatically",
+  "b210c408cfb56777": "pi brain extension artifacts knowledge autoload",
+  "ee513f70ee4a768e": "knowledge memory brain items persistent cross thread",
+  "3988a23b38a91f15": "knowledge distill background automatic extract memory",
+  "54169dc6ffa84e3a": "knowledge model text generation distiller llm",
+  "fa0c21e1e8be4d09": "Distillation idle delay",
+  "3adfa52aaa57f15c": "knowledge distill idle minutes delay wait debounce",
+  "a0df4eed7504f170": "knowledge distill min turns threshold",
+  "5bd18f8da60b345c": "knowledge token budget index prompt injection context",
+  "781c895aa543916d": "knowledge directory folder path storage location",
+  "2e42dada79dc0abd": "knowledge instructions custom prompt guidelines rules",
   "4a586e2689f2d497": "acerca de buscar actualizaciones descargar instalar actualizar versión",
   "44d8a71d6a8af6ff": "canal de versiones estable latest nightly preliminar",
   "57e546f4a6e5972e": "Comando t3",
@@ -21526,6 +21739,7 @@
   "2fbd421139ce3c29": "Atrás",
   "c4828c33d09ed09c": "Adelante",
   "18600b36873c0a35": "Inicio de T3 Code",
+  "0001bf5515f17555": "Knowledge",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21685,6 +21899,30 @@
   ],
   "4b53176b7af3d87a": "Posponer hilo",
   "9f20632581a1de90": "Fijar",
+  "4fc630d6b2bf647f": "Restore",
+  "c6e1d4f94545dc5a": "Archive",
+  "aba29e77e52bca46": "Delete",
+  "3ac8ed47fe50bd34": "Title",
+  "221fa1f79958e694": "File name",
+  "c710ee112651e1dd": "Summary",
+  "413f8ae679d96ed7": "Markdown content",
+  "358b799645002d53": "Loading content...",
+  "41fe6b862f9ffcb1": "Source threads",
+  "5c46a49040e096a0": [
+    "Delete ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "717548cea2b4c8ca": "This permanently removes the knowledge item folder and all of its markdown files from this environment.",
+  "8b59f5151a664d03": "New knowledge item",
+  "03ae8502d8ef371a": "Save durable conventions, architecture notes, or workflows that agents can reuse across threads.",
+  "5932e39f562fbbdf": "Scope",
+  "05fee01450a2c460": "Slug",
+  "0678b1832320a08d": "Pin item",
+  "a2997dea1089c7ad": "Pinned items stay prioritized in the agent knowledge index.",
   "fcd14f3717170dae": "Desfijar",
   "8e800a9dfe7f9487": "Resolver",
   "dd46b84dfd8849bd": "Quitar de resueltos",
@@ -23620,6 +23858,8 @@
   "7fb7ec3e37bcad13": "No se pudo guardar. Inténtalo de nuevo.",
   "a1cf50ddc345b7f3": "Buscar hilos archivados",
   "7396d44bd1e6a2d7": "Borrar búsqueda",
+  "f64e97afc873e22d": "Refresh knowledge list",
+  "c247936a12c42b74": "Knowledge items",
   "17465962a6b31078": "No hay hilos archivados que coincidan",
   "bf48d23c0e9359d6": "Prueba otro título, proyecto o entorno.",
   "50423d47fe8e463f": "Esta copia no puede instalar actualizaciones. Ejecuta la AppImage directamente o instala el paquete .deb en Ubuntu o Debian.",
@@ -23718,6 +23958,48 @@
         "inProgress": "Buscando herramientas de T3",
         "other": "Buscando herramientas de T3",
         "stopped": "Se dejó de buscar herramientas de T3"
+      }
+    ]
+  ],
+  "127609489eaa1164": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched knowledge items",
+        "declined": "Declined to search knowledge items",
+        "failed": "Failed to search knowledge items",
+        "inProgress": "Searching knowledge items",
+        "other": "Searching knowledge items",
+        "stopped": "Stopped searching knowledge items"
+      }
+    ]
+  ],
+  "8b22423ae46cda8c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a knowledge item",
+        "declined": "Declined to read a knowledge item",
+        "failed": "Failed to read a knowledge item",
+        "inProgress": "Reading a knowledge item",
+        "other": "Reading a knowledge item",
+        "stopped": "Stopped reading a knowledge item"
+      }
+    ]
+  ],
+  "c03466df58f37278": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a knowledge item",
+        "declined": "Declined to save a knowledge item",
+        "failed": "Failed to save a knowledge item",
+        "inProgress": "Saving a knowledge item",
+        "other": "Saving a knowledge item",
+        "stopped": "Stopped saving a knowledge item"
       }
     ]
   ],

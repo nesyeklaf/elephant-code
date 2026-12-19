@@ -31,6 +31,7 @@ import {
   type ThreadDetailsUsageInput,
 } from "./ThreadDetailsUsage";
 import { ThreadDetailsTasks } from "./ThreadDetailsTasks";
+import { ThreadDetailsArtifacts } from "./ThreadDetailsArtifacts";
 import type { TaskListPlan } from "../../session-logic";
 import { ThreadDetailsItemsMenuItems } from "./ThreadDetailsItemsMenu";
 import {
@@ -330,6 +331,14 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 threadId={props.threadId}
                 showLineage={visible.lineage}
                 showSideChats={visible.sideChats}
+              />
+            ) : null,
+          artifacts:
+            !props.draftId && visible.artifacts ? (
+              <ThreadDetailsArtifacts
+                environmentId={props.environmentId}
+                threadId={props.threadId}
+                compact={density !== "full"}
               />
             ) : null,
           tasks:

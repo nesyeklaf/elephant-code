@@ -71,6 +71,10 @@ import type {
   OrchestrationV2UserMessageInputIntent,
   RunAttemptId,
   ScheduledTaskId,
+  ThreadArtifactId,
+  ThreadArtifactKind,
+  ThreadArtifactName,
+  ThreadArtifactStatus,
   TurnItemId,
 } from "@t3tools/contracts";
 import { idleCompactionOf, isCompactionCommandMessage, RunId, ThreadId } from "@t3tools/contracts";
@@ -181,6 +185,18 @@ export interface LocalThreadMessage {
   readonly updatedAt: string;
 }
 
+export interface ThreadFeedArtifact {
+  readonly artifactId: ThreadArtifactId;
+  readonly name: ThreadArtifactName;
+  readonly kind: ThreadArtifactKind;
+  readonly title: string;
+  readonly summary: string;
+  readonly userFacing: boolean;
+  readonly requestFeedback: boolean;
+  readonly artifactStatus: ThreadArtifactStatus;
+  readonly revision: number;
+}
+
 type RawThreadFeedEntry = (
   | {
       readonly type: "message";
@@ -229,6 +245,15 @@ type RawThreadFeedEntry = (
       readonly revision: string;
       readonly app: McpAppReference;
     }
+  | {
+      readonly type: "artifact";
+      readonly id: string;
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly sourceThreadId: ThreadId;
+      readonly itemId: TurnItemId;
+      readonly artifact: ThreadFeedArtifact;
+    }
 ) & { readonly historyEndOrdinal?: number | undefined };
 
 export type ThreadFeedEntry = ThreadFeedEntryContent & {
@@ -252,7 +277,7 @@ export interface ThreadFeedStreamingTextSource {
 type ThreadFeedEntryContent =
   | Extract<
       RawThreadFeedEntry,
-      { type: "message" | "html-render" | "home-widget" | "sent-message" | "mcp-app" }
+      { type: "message" | "html-render" | "home-widget" | "sent-message" | "mcp-app" | "artifact" }
     >
   | {
       readonly type: "activity-group";
@@ -570,6 +595,7 @@ function itemIsProminent(item: OrchestrationV2TurnItem): boolean {
     item.type === "thread_created" ||
     item.type === "system_notice" ||
     item.type === "proposed_plan" ||
+    item.type === "artifact" ||
     item.type === "secret_request" ||
     item.type === "feedback_request" ||
     item.type === "handoff_request" ||
@@ -687,6 +713,7 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
     case "checkpoint":
     case "proposed_plan":
     case "todo_list":
+    case "artifact":
       return "check";
     case "compaction":
     case "handoff":
@@ -806,6 +833,8 @@ function itemSummary(
       return resolve(msg("Proposed plan"));
     case "todo_list":
       return resolve(msg("Plan updated"));
+    case "artifact":
+      return resolve(msg("Artifact"));
     case "user_message":
       return resolve(msg("User message"));
     case "assistant_message":
@@ -875,6 +904,8 @@ function itemPreview(item: OrchestrationV2TurnItem, resolve: M): string | null {
       return resolve(
         msg`${{ completed: item.steps.filter((step) => step.status === "completed").length }}/${{ total: item.steps.length }} completed`,
       );
+    case "artifact":
+      return item.summary || item.name;
     case "user_message":
     case "assistant_message":
       return item.text || null;
@@ -1451,7 +1482,7 @@ export function threadFeedEntryMatchesSource(
   sourceId: string,
 ): boolean {
   if (entry.type === "message") return entry.id === sourceId;
-  if (entry.type === "sent-message") return entry.itemId === sourceId;
+  if (entry.type === "sent-message" || entry.type === "artifact") return entry.itemId === sourceId;
   if (entry.type !== "activity-group") return false;
   const item = entry.activities?.[0]?.projectedItem.item;
   return item?.type === "proposed_plan" && item.id === sourceId;
@@ -1511,7 +1542,8 @@ function feedEntryFoldRunId(entry: ThreadFeedEntry, runlessKey: RunId | null): R
     entry.type === "html-render" ||
     entry.type === "home-widget" ||
     entry.type === "sent-message" ||
-    entry.type === "mcp-app"
+    entry.type === "mcp-app" ||
+    entry.type === "artifact"
     ? (entry.runId ?? runlessKey)
     : null;
 }
@@ -1980,6 +2012,7 @@ function staysOutOfFold(entry: ThreadFeedEntry): boolean {
     entry.type === "home-widget" ||
     entry.type === "sent-message" ||
     entry.type === "mcp-app" ||
+    entry.type === "artifact" ||
     (entry.type === "activity-group" &&
       entry.activities.some(
         (activity) =>
@@ -3552,6 +3585,33 @@ export function buildThreadFeed(
         runId: item.runId,
         itemId: item.id,
         text: sentMessage,
+      };
+      projectedEntriesCache.set(row, { attemptId, locale, entries: [entry] });
+      entries.push(entry);
+      entryRows.push(index);
+      continue;
+    }
+    if (item.type === "artifact") {
+      if (!item.userFacing) continue;
+      const entry: RawThreadFeedEntry = {
+        type: "artifact",
+        id: `artifact:${row.visibility}:${row.sourceThreadId}:${row.sourceItemId}`,
+        historyEndOrdinal: item.ordinal,
+        createdAt,
+        runId: item.runId,
+        sourceThreadId: row.sourceThreadId,
+        itemId: row.sourceItemId,
+        artifact: {
+          artifactId: item.artifactId,
+          name: item.name,
+          kind: item.kind,
+          title: item.title?.trim() || item.name,
+          summary: item.summary,
+          userFacing: item.userFacing,
+          requestFeedback: item.requestFeedback,
+          artifactStatus: item.artifactStatus,
+          revision: item.revision,
+        },
       };
       projectedEntriesCache.set(row, { attemptId, locale, entries: [entry] });
       entries.push(entry);

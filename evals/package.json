@@ -14,6 +14,7 @@
     "voice-request": "node --env-file-if-exists=../.env voice-request/run.ts",
     "test-signal": "node --env-file-if-exists=../.env test-signal/run.ts",
     "workflow-authoring": "node --env-file-if-exists=../.env workflow-authoring/run.ts",
+    "brain-artifacts": "node --env-file-if-exists=../.env brain-artifacts/run.ts",
     "test": "vp test run --config ../vite.config.ts --dir ."
   },
   "dependencies": {

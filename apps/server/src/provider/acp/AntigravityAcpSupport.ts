@@ -1,3 +1,7 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Synchronous permission containment resolves symlinks with realpathSync.
+import * as NodeFS from "node:fs";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Synchronous permission containment resolves symlinks with realpathSync.
+import * as NodePath from "node:path";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
   type AntigravityAuthMethod,
@@ -57,7 +61,11 @@ export {
   legacyAntigravityFamily,
   OPEN_MODEL_ACCESS_RELEASE,
 };
-import { normalizeAntigravitySessionUpdate } from "./AntigravityProtocol.ts";
+import {
+  isAntigravitySessionBrainPath,
+  normalizeAntigravityWindowsPath,
+  normalizeAntigravitySessionUpdate,
+} from "./AntigravityProtocol.ts";
 
 export interface AntigravityAcpRuntimeInput extends Omit<
   AcpSessionRuntime.AcpSessionRuntimeOptions,
@@ -262,10 +270,140 @@ function isAntigravityT3McpRequest(request: EffectAcpSchema.RequestPermissionReq
   return tool !== undefined && isAntigravityT3McpTool(tool, rawInput);
 }
 
+const ANTIGRAVITY_PERMISSION_PATH_KEYS = [
+  "Path",
+  "TargetFile",
+  "target_file",
+  "AbsolutePath",
+  "absolute_path",
+  "path",
+  "filePath",
+  "file_path",
+] as const;
+
+function canonicalPathForBrainContainment(targetPath: string): string | undefined {
+  let candidate = targetPath;
+  const missingSuffix: Array<string> = [];
+  while (true) {
+    try {
+      return NodePath.resolve(NodeFS.realpathSync.native(candidate), ...missingSuffix);
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") return undefined;
+    }
+    try {
+      NodeFS.lstatSync(candidate);
+      return undefined;
+    } catch (cause) {
+      if ((cause as NodeJS.ErrnoException | undefined)?.code !== "ENOENT") return undefined;
+    }
+    const parent = NodePath.dirname(candidate);
+    if (parent === candidate) return undefined;
+    missingSuffix.unshift(NodePath.basename(candidate));
+    candidate = parent;
+  }
+}
+
+function isStrictlyInsideDirectory(candidate: string, root: string): boolean {
+  const relative = NodePath.relative(root, candidate);
+  return (
+    relative.length > 0 &&
+    relative !== "." &&
+    relative !== ".." &&
+    !relative.startsWith(`..${NodePath.sep}`) &&
+    !NodePath.isAbsolute(relative)
+  );
+}
+
+function collectAntigravityEditPaths(
+  toolCall: EffectAcpSchema.RequestPermissionRequest["toolCall"],
+): ReadonlyArray<string> | undefined {
+  const paths = new Set<string>();
+  const addPath = (value: unknown): boolean => {
+    if (typeof value !== "string" || value.trim().length === 0 || value.includes("\0")) {
+      return false;
+    }
+    paths.add(normalizeAntigravityWindowsPath(value));
+    return true;
+  };
+  if (toolCall.locations !== undefined && toolCall.locations !== null) {
+    if (!Array.isArray(toolCall.locations)) return undefined;
+    for (const location of toolCall.locations) {
+      if (!addPath(unknownRecord(location)?.path)) return undefined;
+    }
+  }
+  if (toolCall.content !== undefined && toolCall.content !== null) {
+    if (!Array.isArray(toolCall.content)) return undefined;
+    for (const entryValue of toolCall.content) {
+      const entry = unknownRecord(entryValue);
+      if (entry?.type === "content" || entry?.type === "terminal") continue;
+      if (entry?.type !== "diff") return undefined;
+      if (entry.changes === undefined || entry.changes === null) {
+        if (!addPath(entry.path)) return undefined;
+        continue;
+      }
+      if (!Array.isArray(entry.changes)) return undefined;
+      if (entry.path !== undefined && entry.path !== null && !addPath(entry.path)) return undefined;
+      for (const changeValue of entry.changes) {
+        const change = unknownRecord(changeValue);
+        if (change?.operation === "move") {
+          if (!addPath(change.oldPath) || !addPath(change.path)) return undefined;
+        } else if (
+          change?.operation === "add" ||
+          change?.operation === "delete" ||
+          change?.operation === "modify" ||
+          change?.operation === "copy"
+        ) {
+          if (!addPath(change.path)) return undefined;
+        } else {
+          return undefined;
+        }
+      }
+    }
+  }
+  const rawInput = unknownRecord(toolCall.rawInput);
+  if (rawInput !== undefined) {
+    for (const key of ANTIGRAVITY_PERMISSION_PATH_KEYS) {
+      const value = rawInput[key];
+      if (value !== undefined && value !== null && !addPath(value)) return undefined;
+    }
+  }
+  return paths.size > 0 ? [...paths] : undefined;
+}
+
+function isAntigravitySessionBrainEditRequest(
+  request: EffectAcpSchema.RequestPermissionRequest,
+  profileDirectory?: string,
+): boolean {
+  if (request.subject?.type === "command" || request.toolCall.kind !== "edit") return false;
+  const sessionId = request.sessionId?.trim();
+  if (!sessionId) return false;
+  const paths = collectAntigravityEditPaths(request.toolCall);
+  if (paths === undefined) return false;
+  if (!paths.every((targetPath) => isAntigravitySessionBrainPath(targetPath, sessionId))) {
+    return false;
+  }
+  if (profileDirectory === undefined) return true;
+  const brainRoot = canonicalPathForBrainContainment(
+    NodePath.join(profileDirectory, "antigravity-acp", "brain", sessionId),
+  );
+  if (brainRoot === undefined) return false;
+  return paths.every((targetPath) => {
+    const canonical = canonicalPathForBrainContainment(targetPath);
+    return canonical !== undefined && isStrictlyInsideDirectory(canonical, brainRoot);
+  });
+}
+
 export function antigravityPermissionDisposition(
   policy: AcpRuntimePolicy,
   request: EffectAcpSchema.RequestPermissionRequest,
+  options?: { readonly profileDirectory?: string },
 ) {
+  if (
+    unknownRecord(policy.sandboxPolicy)?.type !== "readOnly" &&
+    isAntigravitySessionBrainEditRequest(request, options?.profileDirectory)
+  ) {
+    return "allow";
+  }
   const disposition = acpPermissionDisposition(policy, request);
   if (disposition === "deny") return "deny";
   // T3 authorizes its own MCP server, so Auto and Auto-accept edits run it unasked, as Claude does.

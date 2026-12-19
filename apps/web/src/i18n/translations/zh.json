@@ -2309,6 +2309,66 @@
       }
     ]
   ],
+  "729bcf37876f7192": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched knowledge ", ["count"], " time"],
+        "other": ["Searched knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "640d7651bc96098a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search knowledge ", ["count"], " time"],
+        "other": ["Tried to search knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "51cf9917fef0a68d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " knowledge item"],
+        "other": ["Read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "de4ed5c0232ac0e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " knowledge item"],
+        "other": ["Tried to read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "f4f4a59d39c385af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " knowledge item"],
+        "other": ["Saved ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "c88c37da19313afe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " knowledge item"],
+        "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "已复制会话",
   "f8dd92a3549f906f": "无法复制会话",
   "86dc00963b0c0848": "已复制 PR 链接",
@@ -5140,6 +5200,7 @@
   "3731506899160dae": "工具调用",
   "16f96e4020f1904a": "拟定计划",
   "91fd96002f12aebc": "计划已更新",
+  "ef327596025a8dba": "Artifact",
   "dcd6d2153897f9d9": "用户消息",
   "f43267cdde770d6a": "助手消息",
   "9e04b82c3fc2dbe5": [
@@ -6044,6 +6105,11 @@
   "04c97ae61f290b83": "发送第一条消息后才能开始侧聊。",
   "48b6684ebd5e0190": "会话的工作树设置完成后可用。",
   "f8abce94738017ae": "无法压缩上下文。",
+  "6feab469702f9bcc": ["Approved \"", ["title"], "\". Please continue."],
+  "5c3e070738a54520": "Could not continue thread",
+  "8b4418e3c54c9ec8": "An error occurred while sending.",
+  "fb3d03a2c97b421a": "Add comments first",
+  "44868d88d0006b51": "Select text in the artifact to leave inline comments, or type in the composer.",
   "b5c3bd0f05b3cde3": "聊天当前无法接收输入。",
   "a4207f6bc2774754": [
     [
@@ -6125,6 +6191,7 @@
   "6e63446be265174c": "打开 issue",
   "c239ef746faef305": "在其他应用中使用 T3 Code（MCP）",
   "c4a57796810f295b": "打开工作流",
+  "1677232dcedddd7f": "Open knowledge",
   "cb786d50180baabf": "打开用量",
   "43bf8f748f083289": "聚焦下一个工作区区域",
   "b67bb846c01caafa": "聚焦上一个工作区区域",
@@ -8640,6 +8707,16 @@
   ],
   "011b1ef726fa9928": "滚动每个部分以阅读全部内容。",
   "6c6e16b9488f8b91": "滚动以阅读全部内容。",
+  "02acb1e45d249c37": "Plan",
+  "c3e27ea085fcc323": "Walkthrough",
+  "281089c3b6bb21a1": "Report",
+  "e517a9d634632493": "Note",
+  "3f5f629cd7e397fb": "Approved",
+  "d9757a6727aba640": "Superseded",
+  "aad24445a9168166": "Review requested",
+  "6d310885060dc2f4": "Clipboard API is unavailable while copying artifact.",
+  "f74edc43a7d8c5b8": "Failed to copy artifact to the clipboard.",
+  "87d7d1fe871c597e": "Could not copy artifact",
   "66d7c8b47243bc61": ["前往引用的回复：", ["label"]],
   "68022c0f55362724": ["前往所回复的那条回复：", ["label"]],
   "f0dee97ffafeeb7d": ["查看引用的助手回复：", ["label"]],
@@ -9471,12 +9548,19 @@
   "6daa4fed550a9d8e": "工作区路径不可用",
   "59b1319c8aabaa79": "这个会话没有可保存到的工作区路径。",
   "6000c9d9d237a5f1": "请输入工作区路径",
+  "3c53f91b73a79ac0": "Artifact saved to workspace",
+  "ce5cc4d0da498dff": "Could not save artifact",
   "0cd7bc65f49511c7": "计划已保存到工作区",
   "63dd1b5421a581ed": "无法保存计划",
   "a5f71ece2dcb7510": "保存时出错。",
+  "8186aef9ffbda6a3": "Artifact approved",
+  "7c2d96a9845741de": "Could not approve artifact",
+  "34233fc9be0b1c6c": "An error occurred while approving.",
   "aa777039f667dfd0": "计划",
   "edc383735f7efaa6": "计划操作",
   "b873028b281c2720": "已复制！",
+  "11bf62a99de0b217": "Copy markdown",
+  "41279969b6dd594e": "Artifact actions",
   "493f112918702671": "复制到剪贴板",
   "83573caaca81c9e4": "折叠计划",
   "ab327fb1fdb92a79": "展开计划",
@@ -9486,6 +9570,11 @@
   "b1d47cb8da547ee1": "会话会保留在当前列表中。",
   "ac670afc4c280e6f": "下载为 Markdown",
   "7b4d16e6e203579d": "保存到工作区",
+  "5110a8c88de1323d": "Reload artifact",
+  "f00612eb9f3a8410": "Select any text below to leave inline comments in the composer.",
+  "71cf6f6669490f07": "Send comments",
+  "f7b26de05574bb3a": "Approve & continue",
+  "e68d3784014ddcae": "Save artifact to workspace",
   "2e6574ee1fa81515": "将计划保存到工作区",
   "954be62193f24a4c": [
     "输入相对于",
@@ -9719,6 +9808,7 @@
       "v": "v"
     }
   ],
+  "bbb056dfb2f5537f": "Artifacts",
   "6cfcdea92cfd773f": "版本控制",
   "913eaa8bec3d6292": "要拿起区块，请按空格键或回车键。用方向键移动，按空格键或回车键放下，按 Esc 取消。",
   "aef65e1ba59f67a4": ["已拿起", ["item"], "。"],
@@ -10638,6 +10728,7 @@
   "7622fc5f36567f48": "在新的侧聊中问一个旁支问题",
   "fc03ea4f0b8998b7": "与 /side 相同",
   "cdba0f49a3696806": "以全新的上下文重新开始，之前的消息仍会显示",
+  "946291405ef1356e": "Save or update a persistent knowledge item from this chat",
   "5b64e8bec77304dd": "运行提供方命令",
   "e9be2b28ba668425": [["scope"], " 技能"],
   "574819fc38a37ad1": "运行提供方技能",
@@ -11514,6 +11605,7 @@
   "d3712f31ab236465": "此文件不可用。",
   "7cf00bd57f039338": "文件",
   "d78cfeb7477ba03b": "此连接无法读取主机文件。",
+  "b63cfca30d9718f7": "Could not load artifact.",
   "9fff0b93f46f5dc7": "在预览浏览器中打开文件",
   "66d2a0e6e11d4d16": "隐藏文件浏览器",
   "7d27e8133c7cd702": "显示文件浏览器",
@@ -11944,6 +12036,31 @@
   "1d1268c1a332a292": "取消与此会话的关联",
   "882a7614e3caa566": "关联到此会话",
   "bdb2f1444e74c895": "将 issue 关联到会话",
+  "efb7c898895f6719": "Open source thread",
+  "a291acb41bdc81bf": "Could not load knowledge items.",
+  "da81a99bef5d9dd9": "Could not read knowledge file.",
+  "59307860ccde2a52": "Enter a title",
+  "d5be79975701ba8e": "Invalid file name",
+  "1b0b6a926cced8d8": "Use a plain filename such as overview.md without slashes.",
+  "5db0759e9ce3b3c4": "Knowledge item saved",
+  "4597f7439f6d0900": "Could not save knowledge item",
+  "14ce71ed1ecdbb1b": "Could not update pin state",
+  "5cfcdc7f7c979224": "Knowledge item archived",
+  "bc67af8c5e4d81ee": "Knowledge item restored",
+  "57670e6e80e705bf": "Could not update archive state",
+  "f569c7e4da6420ff": "Knowledge item deleted",
+  "bfdb5891c5b42166": "Could not delete knowledge item",
+  "8603bef20af5b375": "Knowledge distillation queued",
+  "4fa3fe5f05ecc879": "Nothing new to distill",
+  "3b462e7ece107235": "Could not distill thread",
+  "fbbb8c3a5baf67b1": "Knowledge",
+  "f4da875527c70258": "Knowledge breadcrumb",
+  "7034b55654a95c03": ["Distill \"", ["title"], "\" into knowledge"],
+  "01a1df57b198eb45": "No thread available to distill",
+  "79731b344ee0197d": "Filter knowledge scope",
+  "0eb5e0fdc7917abf": "Project filter",
+  "d3d670cf8014106c": "Search knowledge (FTS5)...",
+  "b6d0bd7f2e3d326e": "Search knowledge",
   "0b5fd614f5e2d41c": "开放",
   "aafd11c2573b140b": "已关闭",
   "80934a4c6acdae70": "全部",
@@ -16391,6 +16508,47 @@
   "a8db80235fa5f820": "将保留的已跳过运行数重置为默认值",
   "b02798098387a77e": "保留的已跳过运行",
   "bb45f1f3e73b1a88": "各不相同",
+  "a34666611b13c7e8": "Show thread artifacts (plans, walkthroughs, reports, and notes) as cards in the timeline and inspect them in the right panel.",
+  "ce23300ad111a254": "Reset thread artifacts to default",
+  "62c84114d4bd4450": "Enable thread artifacts",
+  "5797da0115ee3431": "Open an artifact automatically in the right panel when an agent asks for review on a new revision.",
+  "27a87241e250d640": "Reset artifact auto-open to default",
+  "f47343f0cf342267": "Auto-open artifacts requesting review",
+  "3e3808c592b7aa33": "Automatically load the bundled Pi Brain extension into Pi sessions so Pi can write structured artifacts and read or update knowledge items.",
+  "4ee5e9af29bb1c7f": "Reset Pi Brain auto-load to default",
+  "0f316d6c042db0fc": "Auto-load Pi Brain extension",
+  "1401a04f23a99f0e": "Keep durable project and global knowledge items across threads and expose them to agents.",
+  "4e5b4f4915661454": "Reset persistent knowledge to default",
+  "afb1ace2c6dbef4d": "Enable persistent knowledge",
+  "bd774e23f6aa78d1": "Automatically distill settled threads into project or global knowledge items in the background.",
+  "9facfcf7932fca83": "Reset automatic knowledge distillation to default",
+  "817922f24bc55c91": "Auto-distill threads into knowledge",
+  "a00a33e62ea155f1": "Model used by the background knowledge distiller. When off, inherits the environment's text generation model.",
+  "dcb3f2e97bf61643": "Knowledge distillation model",
+  "fa90553131cd5b12": "Knowledge model not saved",
+  "c5bac391981731b1": "Use a dedicated knowledge distillation model",
+  "5096892850d49f97": "Minutes a thread stays idle after settling before automatic distillation runs (1–1440).",
+  "ab606bd9a53c3093": "Reset distillation idle delay to default",
+  "e8cff76b981c0acd": "Distillation idle delay in minutes",
+  "533bdb9b82440a46": "Enter a whole number between 1 and 1440",
+  "3b3ea10acb6f2f5d": "Minimum completed turns a thread needs before automatic distillation considers it (1–1000).",
+  "e5584c90bf9cfb19": "Reset minimum turns to default",
+  "b85ae42c654106a3": "Minimum turns before distillation",
+  "0cb9089b20077668": "Enter a whole number between 1 and 1000",
+  "9a7c365343edcbc9": "Approximate token budget for the knowledge summary index injected at thread start. Set to 0 to omit it from prompts (0–32000).",
+  "ddb7cc645b603ed8": "Reset knowledge prompt token budget to default",
+  "df4f4895bac1ae20": "Knowledge prompt token budget",
+  "c2dfafa7cc3042f2": "Enter a whole number between 0 and 32000",
+  "ca399efe60ae63ef": "Custom directory for storing knowledge item folders. Leave blank to use the environment's default state directory.",
+  "daaf0a5a88320b3e": "Reset knowledge storage directory to default",
+  "c2a4d31b9092226a": "Knowledge storage directory",
+  "4dfb82c54d497314": "Default (<stateDir>/knowledge/)",
+  "8b17b1d9b38816f5": "Extra guidance for the knowledge distiller: what conventions to record, what to ignore, or how to organize items.",
+  "6afae0908da2a991": "Reset knowledge distillation instructions to default",
+  "f553206376e46723": "Knowledge distillation instructions",
+  "69eb4ddd77dbe8c3": "Focus on durable architecture decisions, test commands, and recurring pitfalls. Skip temporary debugging details.",
+  "e8d2d1e57672f99f": "Connect an environment to choose its knowledge distillation model.",
+  "ccb26f529980f74d": "Inherit text generation model",
   "8c876bf61f962449": "对于支持的提供方，每轮回复完成后在空输入框中预测下一条消息。网页和桌面端按 Tab 使用，移动端按空格使用。每次预测都会在你的套餐上产生一次额外的缓存请求。已打开的会话可能需要重启才能应用更改。",
   "ab8c13ed56c1c28b": "建议下一条提示词",
   "bfe8496c33b2169d": "后台压缩",
@@ -17588,6 +17746,43 @@
   "38a217dd7e45602f": "环境不可用",
   "7fb7c49543b38696": "例如：检查 Sentry issue",
   "fcc3128b08de70fe": "选择项目",
+  "6d0808b424710be6": "Knowledge item created",
+  "9f99cddd0dd8dff9": "Could not create knowledge item",
+  "773e897b0ee810c3": "Knowledge scope",
+  "ec88119e5d2dfbe2": "Global",
+  "ffafd2577e92e203": "Select project",
+  "90cfa0899a805155": "e.g. Release checklist",
+  "282bdb8c6b7e2c1f": "Short summary shown in agent prompts",
+  "20084a9872e583ef": "Write markdown notes, architecture rules, or step-by-step conventions...",
+  "24ef5e92c5cd05b9": "Pin item",
+  "24c0237ec82ed033": "Knowledge",
+  "41917ab8eca6916f": "Distill active thread",
+  "484ae57d4c6f76e8": "New item",
+  "cb48165cfef6171c": "No connected environment",
+  "25b96e300cc0bd25": "Connect an environment to browse and edit persistent knowledge items.",
+  "49e3e7b15e73e2b9": "Knowledge unavailable",
+  "b82e512de9e6c04c": "This connection does not have permission to read knowledge items.",
+  "a65ad03dda72be9a": "All",
+  "f809264e08dbdbe2": "Global",
+  "9e0e71048f2e77ca": "Archived",
+  "9eda62107551fc6d": "All projects",
+  "dd81725baf8a62f0": [
+    "This scope has ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active knowledge items. Archive or merge older items so agent prompts stay concise."
+  ],
+  "4a105b537fa92cdd": "Loading knowledge...",
+  "4f5d81e3c2ee4d76": "No matching items",
+  "136a2b9185dea475": "No archived items",
+  "70d7c1e980d28776": "No knowledge items yet",
+  "ce7c7d87085a39b7": "Try a different search phrase or switch scopes.",
+  "f02da380168127b4": "Create a knowledge item manually, use /learn in chat, or distill a thread.",
+  "b67dfd6af7548dc9": "Pinned",
+  "53c89b6773baa2a3": "Select a knowledge item",
+  "37c92dc29928cce4": "Choose an item from the list to preview or edit its markdown files.",
   "855b8ea5de8616f2": "工作副本路径",
   "86d681e02962bb29": "提示词",
   "e5e19dc51cb59522": "每次运行时，智能体应该做什么？",
@@ -17693,6 +17888,11 @@
   "a6163bffd6001d73": "添加 1Password 提供方",
   "bb3d45845cb2f870": "个人",
   "bfea440b9c1f4c9d": "保存更改",
+  "3821f6519639d01a": "Deleting...",
+  "dda0b75fc5854fda": "Delete",
+  "ea48ce00d92d6577": "Invalid slug",
+  "80692f3bef2ba0bf": "Use lowercase letters, numbers, hyphens, or underscores.",
+  "abc563e696ef92d9": "Use a plain filename such as overview.md.",
   "8fce5b783b71ed3f": [
     {
       "i": 1,
@@ -18420,6 +18620,7 @@
   "2c6b81d2ab02f19e": "无法验证截图权限",
   "549d8157b9c49f9e": "无法关闭截图设置",
   "d1be1ccc03646cd9": "快照",
+  "5b1df3c4e5f3ce9d": "Artifacts & Knowledge",
   "bfad07eceead735c": "正在更新截图设置…",
   "25e426ab34432e18": "启用快照",
   "3f9d4ab9bd078285": "包含应用提供的文本和控件。",
@@ -19983,6 +20184,18 @@
   "d5a157cc8a5c372f": "确认 桌面应用 退出 直接 长按 双击 按两次",
   "2446344cc0192553": "生成 会话标题 版本控制 内容 默认 提供方",
   "d503b7b5c884e329": "生成 会话标题 提示词 自定义 风格 命名 重命名 重新生成",
+  "53cdd89b430c3bfd": "artifacts brain plan walkthrough report note review",
+  "569c9a44e2dd4bdf": "artifacts feedback review open right panel automatically",
+  "b210c408cfb56777": "pi brain extension artifacts knowledge autoload",
+  "ee513f70ee4a768e": "knowledge memory brain items persistent cross thread",
+  "3988a23b38a91f15": "knowledge distill background automatic extract memory",
+  "54169dc6ffa84e3a": "knowledge model text generation distiller llm",
+  "fa0c21e1e8be4d09": "Distillation idle delay",
+  "3adfa52aaa57f15c": "knowledge distill idle minutes delay wait debounce",
+  "a0df4eed7504f170": "knowledge distill min turns threshold",
+  "5bd18f8da60b345c": "knowledge token budget index prompt injection context",
+  "781c895aa543916d": "knowledge directory folder path storage location",
+  "2e42dada79dc0abd": "knowledge instructions custom prompt guidelines rules",
   "4a586e2689f2d497": "关于 检查更新 下载 安装 升级 发布",
   "44d8a71d6a8af6ff": "发布渠道 稳定版 latest nightly 预发布",
   "57e546f4a6e5972e": "t3 命令",
@@ -20117,6 +20330,7 @@
   "2fbd421139ce3c29": "后退",
   "c4828c33d09ed09c": "前进",
   "18600b36873c0a35": "T3 Code 首页",
+  "0001bf5515f17555": "Knowledge",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20260,6 +20474,30 @@
   ],
   "4b53176b7af3d87a": "稍后处理",
   "9f20632581a1de90": "置顶",
+  "4fc630d6b2bf647f": "Restore",
+  "c6e1d4f94545dc5a": "Archive",
+  "aba29e77e52bca46": "Delete",
+  "3ac8ed47fe50bd34": "Title",
+  "221fa1f79958e694": "File name",
+  "c710ee112651e1dd": "Summary",
+  "413f8ae679d96ed7": "Markdown content",
+  "358b799645002d53": "Loading content...",
+  "41fe6b862f9ffcb1": "Source threads",
+  "5c46a49040e096a0": [
+    "Delete ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "717548cea2b4c8ca": "This permanently removes the knowledge item folder and all of its markdown files from this environment.",
+  "8b59f5151a664d03": "New knowledge item",
+  "03ae8502d8ef371a": "Save durable conventions, architecture notes, or workflows that agents can reuse across threads.",
+  "5932e39f562fbbdf": "Scope",
+  "05fee01450a2c460": "Slug",
+  "0678b1832320a08d": "Pin item",
+  "a2997dea1089c7ad": "Pinned items stay prioritized in the agent knowledge index.",
   "fcd14f3717170dae": "取消置顶",
   "8e800a9dfe7f9487": "搞定",
   "dd46b84dfd8849bd": "恢复会话",
@@ -22031,6 +22269,8 @@
   "7fb7ec3e37bcad13": "无法保存，请重试。",
   "a1cf50ddc345b7f3": "搜索已归档的会话",
   "7396d44bd1e6a2d7": "清除搜索",
+  "f64e97afc873e22d": "Refresh knowledge list",
+  "c247936a12c42b74": "Knowledge items",
   "17465962a6b31078": "没有匹配的已归档会话",
   "bf48d23c0e9359d6": "请尝试其他标题、项目或环境。",
   "50423d47fe8e463f": "此副本无法安装更新。请直接运行 AppImage，或在 Ubuntu 或 Debian 上安装 .deb 软件包。",
@@ -22121,6 +22361,48 @@
         "inProgress": "正在搜索 T3 工具",
         "other": "正在搜索 T3 工具",
         "stopped": "已停止搜索 T3 工具"
+      }
+    ]
+  ],
+  "127609489eaa1164": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched knowledge items",
+        "declined": "Declined to search knowledge items",
+        "failed": "Failed to search knowledge items",
+        "inProgress": "Searching knowledge items",
+        "other": "Searching knowledge items",
+        "stopped": "Stopped searching knowledge items"
+      }
+    ]
+  ],
+  "8b22423ae46cda8c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a knowledge item",
+        "declined": "Declined to read a knowledge item",
+        "failed": "Failed to read a knowledge item",
+        "inProgress": "Reading a knowledge item",
+        "other": "Reading a knowledge item",
+        "stopped": "Stopped reading a knowledge item"
+      }
+    ]
+  ],
+  "c03466df58f37278": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a knowledge item",
+        "declined": "Declined to save a knowledge item",
+        "failed": "Failed to save a knowledge item",
+        "inProgress": "Saving a knowledge item",
+        "other": "Saving a knowledge item",
+        "stopped": "Stopped saving a knowledge item"
       }
     ]
   ],

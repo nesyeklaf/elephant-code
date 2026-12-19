@@ -1,5 +1,6 @@
 import * as DateTime from "effect/DateTime";
 import { type M, mSource, msg, plural, part } from "gt-react";
+import type { ThreadFeedArtifact } from "@t3tools/client-runtime/work-log/thread-feed";
 import {
   selectRetainedTurnFoldAssistantIds,
   turnItemFoldReplyEntry,
@@ -105,6 +106,7 @@ export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
     entry.kind === "html-render" ||
     entry.kind === "home-widget" ||
     entry.kind === "mcp-app" ||
+    entry.kind === "artifact" ||
     entry.kind === "sent-message"
   ) {
     return entry.runId;
@@ -766,6 +768,14 @@ type MessagesTimelineRowContent =
       itemId: TurnItemId;
       revision: string;
       mcpApp: McpAppReference;
+    }
+  | {
+      kind: "artifact";
+      id: string;
+      createdAt: string;
+      sourceThreadId: ThreadId;
+      itemId: TurnItemId;
+      artifact: ThreadFeedArtifact;
     };
 
 export interface StableMessagesTimelineRowsState {
@@ -947,6 +957,7 @@ function deriveSupersededAttemptFolds(
       entry.kind === "html-render" ||
       entry.kind === "home-widget" ||
       entry.kind === "mcp-app" ||
+      entry.kind === "artifact" ||
       entry.kind === "sent-message" ||
       timelineEntryIsPersistentResourceCard(entry) ||
       liveSubagentEntryIds.has(entry.id) ||
@@ -2738,6 +2749,19 @@ export function deriveMessagesTimelineRows(
       continue;
     }
 
+    if (timelineEntry.kind === "artifact") {
+      nextRows.push({
+        kind: "artifact",
+        id: timelineEntry.id,
+        historyEndOrdinal: timelineEntry.historyOrdinal,
+        createdAt: timelineEntry.createdAt,
+        sourceThreadId: timelineEntry.sourceThreadId,
+        itemId: timelineEntry.itemId,
+        artifact: timelineEntry.artifact,
+      });
+      continue;
+    }
+
     if (timelineEntry.kind === "event") {
       const previous = nextRows.at(-1);
       if (
@@ -3388,6 +3412,24 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bm.createdAt &&
         a.revision === bm.revision &&
         mcpAppReferencesEqual(a.mcpApp, bm.mcpApp)
+      );
+    }
+
+    case "artifact": {
+      const ba = b as typeof a;
+      return (
+        a.createdAt === ba.createdAt &&
+        a.sourceThreadId === ba.sourceThreadId &&
+        a.itemId === ba.itemId &&
+        a.artifact.artifactId === ba.artifact.artifactId &&
+        a.artifact.name === ba.artifact.name &&
+        a.artifact.kind === ba.artifact.kind &&
+        a.artifact.title === ba.artifact.title &&
+        a.artifact.summary === ba.artifact.summary &&
+        a.artifact.userFacing === ba.artifact.userFacing &&
+        a.artifact.requestFeedback === ba.artifact.requestFeedback &&
+        a.artifact.artifactStatus === ba.artifact.artifactStatus &&
+        a.artifact.revision === ba.artifact.revision
       );
     }
 

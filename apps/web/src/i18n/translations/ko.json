@@ -2347,6 +2347,66 @@
       }
     ]
   ],
+  "729bcf37876f7192": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched knowledge ", ["count"], " time"],
+        "other": ["Searched knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "640d7651bc96098a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search knowledge ", ["count"], " time"],
+        "other": ["Tried to search knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "51cf9917fef0a68d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " knowledge item"],
+        "other": ["Read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "de4ed5c0232ac0e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " knowledge item"],
+        "other": ["Tried to read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "f4f4a59d39c385af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " knowledge item"],
+        "other": ["Saved ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "c88c37da19313afe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " knowledge item"],
+        "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "스레드 복사됨",
   "f8dd92a3549f906f": "스레드를 복사하지 못했습니다",
   "86dc00963b0c0848": "PR 링크 복사됨",
@@ -5266,6 +5326,7 @@
   "3731506899160dae": "도구 호출",
   "16f96e4020f1904a": "제안된 계획",
   "91fd96002f12aebc": "계획 업데이트됨",
+  "ef327596025a8dba": "Artifact",
   "dcd6d2153897f9d9": "사용자 메시지",
   "f43267cdde770d6a": "어시스턴트 메시지",
   "9e04b82c3fc2dbe5": [
@@ -6208,6 +6269,11 @@
   "04c97ae61f290b83": "사이드 채팅은 첫 메시지 후에 시작됩니다.",
   "48b6684ebd5e0190": "스레드의 워크트리가 설정되면 사용할 수 있습니다.",
   "f8abce94738017ae": "컨텍스트를 압축하지 못했습니다.",
+  "6feab469702f9bcc": ["Approved \"", ["title"], "\". Please continue."],
+  "5c3e070738a54520": "Could not continue thread",
+  "8b4418e3c54c9ec8": "An error occurred while sending.",
+  "fb3d03a2c97b421a": "Add comments first",
+  "44868d88d0006b51": "Select text in the artifact to leave inline comments, or type in the composer.",
   "b5c3bd0f05b3cde3": "지금은 채팅에서 입력을 받을 수 없습니다.",
   "a4207f6bc2774754": [
     [
@@ -6289,6 +6355,7 @@
   "6e63446be265174c": "이슈 열기",
   "c239ef746faef305": "다른 앱에서 T3 Code 사용(MCP)",
   "c4a57796810f295b": "워크플로 열기",
+  "1677232dcedddd7f": "Open knowledge",
   "cb786d50180baabf": "사용량 열기",
   "43bf8f748f083289": "다음 작업 영역으로 포커스 이동",
   "b67bb846c01caafa": "이전 작업 영역으로 포커스 이동",
@@ -8848,6 +8915,16 @@
   ],
   "011b1ef726fa9928": "각 부분을 스크롤하여 전체를 읽으세요.",
   "6c6e16b9488f8b91": "스크롤하여 전체를 읽으세요.",
+  "02acb1e45d249c37": "Plan",
+  "c3e27ea085fcc323": "Walkthrough",
+  "281089c3b6bb21a1": "Report",
+  "e517a9d634632493": "Note",
+  "3f5f629cd7e397fb": "Approved",
+  "d9757a6727aba640": "Superseded",
+  "aad24445a9168166": "Review requested",
+  "6d310885060dc2f4": "Clipboard API is unavailable while copying artifact.",
+  "f74edc43a7d8c5b8": "Failed to copy artifact to the clipboard.",
+  "87d7d1fe871c597e": "Could not copy artifact",
   "66d7c8b47243bc61": ["인용된 응답으로 이동: ", ["label"]],
   "68022c0f55362724": ["이 답장이 가리키는 응답으로 이동: ", ["label"]],
   "f0dee97ffafeeb7d": ["인용된 어시스턴트 텍스트 보기: ", ["label"]],
@@ -9686,12 +9763,19 @@
   "6daa4fed550a9d8e": "작업 영역 경로를 사용할 수 없습니다",
   "59b1319c8aabaa79": "이 스레드에는 저장할 작업 영역 경로가 없습니다.",
   "6000c9d9d237a5f1": "작업 영역 경로를 입력하세요",
+  "3c53f91b73a79ac0": "Artifact saved to workspace",
+  "ce5cc4d0da498dff": "Could not save artifact",
   "0cd7bc65f49511c7": "계획을 작업 영역에 저장함",
   "63dd1b5421a581ed": "계획을 저장할 수 없습니다",
   "a5f71ece2dcb7510": "저장하는 중 오류가 발생했습니다.",
+  "8186aef9ffbda6a3": "Artifact approved",
+  "7c2d96a9845741de": "Could not approve artifact",
+  "34233fc9be0b1c6c": "An error occurred while approving.",
   "aa777039f667dfd0": "계획",
   "edc383735f7efaa6": "계획 작업",
   "b873028b281c2720": "복사됨!",
+  "11bf62a99de0b217": "Copy markdown",
+  "41279969b6dd594e": "Artifact actions",
   "493f112918702671": "클립보드에 복사",
   "83573caaca81c9e4": "계획 접기",
   "ab327fb1fdb92a79": "계획 펼치기",
@@ -9701,6 +9785,11 @@
   "b1d47cb8da547ee1": "스레드는 현재 목록에 남습니다.",
   "ac670afc4c280e6f": "Markdown으로 다운로드",
   "7b4d16e6e203579d": "작업 영역에 저장",
+  "5110a8c88de1323d": "Reload artifact",
+  "f00612eb9f3a8410": "Select any text below to leave inline comments in the composer.",
+  "71cf6f6669490f07": "Send comments",
+  "f7b26de05574bb3a": "Approve & continue",
+  "e68d3784014ddcae": "Save artifact to workspace",
   "2e6574ee1fa81515": "계획을 작업 영역에 저장",
   "954be62193f24a4c": [
     {
@@ -9935,6 +10024,7 @@
       "v": "v"
     }
   ],
+  "bbb056dfb2f5537f": "Artifacts",
   "6cfcdea92cfd773f": "버전 관리",
   "913eaa8bec3d6292": "블록을 집으려면 Space 또는 Enter를 누르세요. 화살표 키로 옮기고, Space 또는 Enter로 놓고, Escape로 취소합니다.",
   "aef65e1ba59f67a4": [["item"], "을(를) 집었습니다."],
@@ -10868,6 +10958,7 @@
   "7622fc5f36567f48": "새 사이드 채팅에서 곁가지 질문하기",
   "fc03ea4f0b8998b7": "/side와 같음",
   "cdba0f49a3696806": "새 세션 시작. 이전 메시지는 계속 표시됨",
+  "946291405ef1356e": "Save or update a persistent knowledge item from this chat",
   "5b64e8bec77304dd": "제공자 명령 실행",
   "e9be2b28ba668425": [["scope"], " 스킬"],
   "574819fc38a37ad1": "제공자 스킬 실행",
@@ -11776,6 +11867,7 @@
   "d3712f31ab236465": "이 파일을 사용할 수 없습니다.",
   "7cf00bd57f039338": "파일",
   "d78cfeb7477ba03b": "이 연결로는 호스트 파일을 읽을 수 없습니다.",
+  "b63cfca30d9718f7": "Could not load artifact.",
   "9fff0b93f46f5dc7": "미리 보기 브라우저에서 파일 열기",
   "66d2a0e6e11d4d16": "파일 탐색기 숨기기",
   "7d27e8133c7cd702": "파일 탐색기 표시",
@@ -12206,6 +12298,31 @@
   "1d1268c1a332a292": "이 스레드와 연결 해제",
   "882a7614e3caa566": "이 스레드에 연결",
   "bdb2f1444e74c895": "이슈를 스레드에 연결",
+  "efb7c898895f6719": "Open source thread",
+  "a291acb41bdc81bf": "Could not load knowledge items.",
+  "da81a99bef5d9dd9": "Could not read knowledge file.",
+  "59307860ccde2a52": "Enter a title",
+  "d5be79975701ba8e": "Invalid file name",
+  "1b0b6a926cced8d8": "Use a plain filename such as overview.md without slashes.",
+  "5db0759e9ce3b3c4": "Knowledge item saved",
+  "4597f7439f6d0900": "Could not save knowledge item",
+  "14ce71ed1ecdbb1b": "Could not update pin state",
+  "5cfcdc7f7c979224": "Knowledge item archived",
+  "bc67af8c5e4d81ee": "Knowledge item restored",
+  "57670e6e80e705bf": "Could not update archive state",
+  "f569c7e4da6420ff": "Knowledge item deleted",
+  "bfdb5891c5b42166": "Could not delete knowledge item",
+  "8603bef20af5b375": "Knowledge distillation queued",
+  "4fa3fe5f05ecc879": "Nothing new to distill",
+  "3b462e7ece107235": "Could not distill thread",
+  "fbbb8c3a5baf67b1": "Knowledge",
+  "f4da875527c70258": "Knowledge breadcrumb",
+  "7034b55654a95c03": ["Distill \"", ["title"], "\" into knowledge"],
+  "01a1df57b198eb45": "No thread available to distill",
+  "79731b344ee0197d": "Filter knowledge scope",
+  "0eb5e0fdc7917abf": "Project filter",
+  "d3d670cf8014106c": "Search knowledge (FTS5)...",
+  "b6d0bd7f2e3d326e": "Search knowledge",
   "0b5fd614f5e2d41c": "열림",
   "aafd11c2573b140b": "닫힘",
   "80934a4c6acdae70": "전체",
@@ -16682,6 +16799,47 @@
   "a8db80235fa5f820": "보관할 건너뛴 실행을 기본값으로 재설정",
   "b02798098387a77e": "보관할 건너뛴 실행",
   "bb45f1f3e73b1a88": "혼합",
+  "a34666611b13c7e8": "Show thread artifacts (plans, walkthroughs, reports, and notes) as cards in the timeline and inspect them in the right panel.",
+  "ce23300ad111a254": "Reset thread artifacts to default",
+  "62c84114d4bd4450": "Enable thread artifacts",
+  "5797da0115ee3431": "Open an artifact automatically in the right panel when an agent asks for review on a new revision.",
+  "27a87241e250d640": "Reset artifact auto-open to default",
+  "f47343f0cf342267": "Auto-open artifacts requesting review",
+  "3e3808c592b7aa33": "Automatically load the bundled Pi Brain extension into Pi sessions so Pi can write structured artifacts and read or update knowledge items.",
+  "4ee5e9af29bb1c7f": "Reset Pi Brain auto-load to default",
+  "0f316d6c042db0fc": "Auto-load Pi Brain extension",
+  "1401a04f23a99f0e": "Keep durable project and global knowledge items across threads and expose them to agents.",
+  "4e5b4f4915661454": "Reset persistent knowledge to default",
+  "afb1ace2c6dbef4d": "Enable persistent knowledge",
+  "bd774e23f6aa78d1": "Automatically distill settled threads into project or global knowledge items in the background.",
+  "9facfcf7932fca83": "Reset automatic knowledge distillation to default",
+  "817922f24bc55c91": "Auto-distill threads into knowledge",
+  "a00a33e62ea155f1": "Model used by the background knowledge distiller. When off, inherits the environment's text generation model.",
+  "dcb3f2e97bf61643": "Knowledge distillation model",
+  "fa90553131cd5b12": "Knowledge model not saved",
+  "c5bac391981731b1": "Use a dedicated knowledge distillation model",
+  "5096892850d49f97": "Minutes a thread stays idle after settling before automatic distillation runs (1–1440).",
+  "ab606bd9a53c3093": "Reset distillation idle delay to default",
+  "e8cff76b981c0acd": "Distillation idle delay in minutes",
+  "533bdb9b82440a46": "Enter a whole number between 1 and 1440",
+  "3b3ea10acb6f2f5d": "Minimum completed turns a thread needs before automatic distillation considers it (1–1000).",
+  "e5584c90bf9cfb19": "Reset minimum turns to default",
+  "b85ae42c654106a3": "Minimum turns before distillation",
+  "0cb9089b20077668": "Enter a whole number between 1 and 1000",
+  "9a7c365343edcbc9": "Approximate token budget for the knowledge summary index injected at thread start. Set to 0 to omit it from prompts (0–32000).",
+  "ddb7cc645b603ed8": "Reset knowledge prompt token budget to default",
+  "df4f4895bac1ae20": "Knowledge prompt token budget",
+  "c2dfafa7cc3042f2": "Enter a whole number between 0 and 32000",
+  "ca399efe60ae63ef": "Custom directory for storing knowledge item folders. Leave blank to use the environment's default state directory.",
+  "daaf0a5a88320b3e": "Reset knowledge storage directory to default",
+  "c2a4d31b9092226a": "Knowledge storage directory",
+  "4dfb82c54d497314": "Default (<stateDir>/knowledge/)",
+  "8b17b1d9b38816f5": "Extra guidance for the knowledge distiller: what conventions to record, what to ignore, or how to organize items.",
+  "6afae0908da2a991": "Reset knowledge distillation instructions to default",
+  "f553206376e46723": "Knowledge distillation instructions",
+  "69eb4ddd77dbe8c3": "Focus on durable architecture decisions, test commands, and recurring pitfalls. Skip temporary debugging details.",
+  "e8d2d1e57672f99f": "Connect an environment to choose its knowledge distillation model.",
+  "ccb26f529980f74d": "Inherit text generation model",
   "8c876bf61f962449": "지원하는 제공자에서는 턴이 끝난 뒤 빈 입력창에 예상되는 다음 메시지를 표시합니다. 웹과 데스크톱에서는 Tab, 모바일에서는 스페이스로 사용합니다. 제안마다 요금제에서 캐시된 요청이 하나 더 발생합니다. 열려 있는 스레드는 변경 사항을 반영하려면 다시 시작해야 할 수 있습니다.",
   "ab8c13ed56c1c28b": "다음 프롬프트 제안",
   "bfe8496c33b2169d": "백그라운드 압축",
@@ -17891,6 +18049,43 @@
   "38a217dd7e45602f": "사용할 수 없는 환경",
   "7fb7c49543b38696": "예: Sentry 이슈 확인",
   "fcc3128b08de70fe": "프로젝트 선택",
+  "6d0808b424710be6": "Knowledge item created",
+  "9f99cddd0dd8dff9": "Could not create knowledge item",
+  "773e897b0ee810c3": "Knowledge scope",
+  "ec88119e5d2dfbe2": "Global",
+  "ffafd2577e92e203": "Select project",
+  "90cfa0899a805155": "e.g. Release checklist",
+  "282bdb8c6b7e2c1f": "Short summary shown in agent prompts",
+  "20084a9872e583ef": "Write markdown notes, architecture rules, or step-by-step conventions...",
+  "24ef5e92c5cd05b9": "Pin item",
+  "24c0237ec82ed033": "Knowledge",
+  "41917ab8eca6916f": "Distill active thread",
+  "484ae57d4c6f76e8": "New item",
+  "cb48165cfef6171c": "No connected environment",
+  "25b96e300cc0bd25": "Connect an environment to browse and edit persistent knowledge items.",
+  "49e3e7b15e73e2b9": "Knowledge unavailable",
+  "b82e512de9e6c04c": "This connection does not have permission to read knowledge items.",
+  "a65ad03dda72be9a": "All",
+  "f809264e08dbdbe2": "Global",
+  "9e0e71048f2e77ca": "Archived",
+  "9eda62107551fc6d": "All projects",
+  "dd81725baf8a62f0": [
+    "This scope has ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " active knowledge items. Archive or merge older items so agent prompts stay concise."
+  ],
+  "4a105b537fa92cdd": "Loading knowledge...",
+  "4f5d81e3c2ee4d76": "No matching items",
+  "136a2b9185dea475": "No archived items",
+  "70d7c1e980d28776": "No knowledge items yet",
+  "ce7c7d87085a39b7": "Try a different search phrase or switch scopes.",
+  "f02da380168127b4": "Create a knowledge item manually, use /learn in chat, or distill a thread.",
+  "b67dfd6af7548dc9": "Pinned",
+  "53c89b6773baa2a3": "Select a knowledge item",
+  "37c92dc29928cce4": "Choose an item from the list to preview or edit its markdown files.",
   "855b8ea5de8616f2": "체크아웃 경로",
   "86d681e02962bb29": "프롬프트",
   "e5e19dc51cb59522": "실행될 때마다 에이전트가 무엇을 해야 하나요?",
@@ -17999,6 +18194,11 @@
   "a6163bffd6001d73": "1Password 제공자 추가",
   "bb3d45845cb2f870": "개인",
   "bfea440b9c1f4c9d": "변경 사항 저장",
+  "3821f6519639d01a": "Deleting...",
+  "dda0b75fc5854fda": "Delete",
+  "ea48ce00d92d6577": "Invalid slug",
+  "80692f3bef2ba0bf": "Use lowercase letters, numbers, hyphens, or underscores.",
+  "abc563e696ef92d9": "Use a plain filename such as overview.md.",
   "8fce5b783b71ed3f": [
     {
       "i": 1,
@@ -18725,6 +18925,7 @@
   "2c6b81d2ab02f19e": "캡처 액세스를 확인할 수 없습니다",
   "549d8157b9c49f9e": "캡처 설정을 닫을 수 없습니다",
   "d1be1ccc03646cd9": "SnapShots",
+  "5b1df3c4e5f3ce9d": "Artifacts & Knowledge",
   "bfad07eceead735c": "캡처 설정 업데이트 중…",
   "25e426ab34432e18": "스냅샷 사용",
   "3f9d4ab9bd078285": "앱에서 제공하는 경우 텍스트와 컨트롤을 포함합니다.",
@@ -20323,6 +20524,18 @@
   "d5a157cc8a5c372f": "확인 데스크톱 앱 종료 바로 길게 누르기 두 번 클릭 두 번 누르기",
   "2446344cc0192553": "생성된 스레드 제목 소스 제어 콘텐츠 기본 제공자",
   "d503b7b5c884e329": "생성된 스레드 제목 프롬프트 사용자 지정 스타일 이름 지정 이름 바꾸기 다시 생성",
+  "53cdd89b430c3bfd": "artifacts brain plan walkthrough report note review",
+  "569c9a44e2dd4bdf": "artifacts feedback review open right panel automatically",
+  "b210c408cfb56777": "pi brain extension artifacts knowledge autoload",
+  "ee513f70ee4a768e": "knowledge memory brain items persistent cross thread",
+  "3988a23b38a91f15": "knowledge distill background automatic extract memory",
+  "54169dc6ffa84e3a": "knowledge model text generation distiller llm",
+  "fa0c21e1e8be4d09": "Distillation idle delay",
+  "3adfa52aaa57f15c": "knowledge distill idle minutes delay wait debounce",
+  "a0df4eed7504f170": "knowledge distill min turns threshold",
+  "5bd18f8da60b345c": "knowledge token budget index prompt injection context",
+  "781c895aa543916d": "knowledge directory folder path storage location",
+  "2e42dada79dc0abd": "knowledge instructions custom prompt guidelines rules",
   "4a586e2689f2d497": "정보 업데이트 확인 다운로드 설치 업그레이드 릴리스",
   "44d8a71d6a8af6ff": "릴리스 채널 안정 latest nightly 사전 릴리스",
   "57e546f4a6e5972e": "t3 명령",
@@ -20467,6 +20680,7 @@
   "2fbd421139ce3c29": "뒤로",
   "c4828c33d09ed09c": "앞으로",
   "18600b36873c0a35": "T3 Code 홈",
+  "0001bf5515f17555": "Knowledge",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -20613,6 +20827,30 @@
   ],
   "4b53176b7af3d87a": "스레드 다시 알림",
   "9f20632581a1de90": "고정",
+  "4fc630d6b2bf647f": "Restore",
+  "c6e1d4f94545dc5a": "Archive",
+  "aba29e77e52bca46": "Delete",
+  "3ac8ed47fe50bd34": "Title",
+  "221fa1f79958e694": "File name",
+  "c710ee112651e1dd": "Summary",
+  "413f8ae679d96ed7": "Markdown content",
+  "358b799645002d53": "Loading content...",
+  "41fe6b862f9ffcb1": "Source threads",
+  "5c46a49040e096a0": [
+    "Delete ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "?"
+  ],
+  "717548cea2b4c8ca": "This permanently removes the knowledge item folder and all of its markdown files from this environment.",
+  "8b59f5151a664d03": "New knowledge item",
+  "03ae8502d8ef371a": "Save durable conventions, architecture notes, or workflows that agents can reuse across threads.",
+  "5932e39f562fbbdf": "Scope",
+  "05fee01450a2c460": "Slug",
+  "0678b1832320a08d": "Pin item",
+  "a2997dea1089c7ad": "Pinned items stay prioritized in the agent knowledge index.",
   "fcd14f3717170dae": "고정 해제",
   "8e800a9dfe7f9487": "정리",
   "dd46b84dfd8849bd": "정리 취소",
@@ -22408,6 +22646,8 @@
   "7fb7ec3e37bcad13": "저장하지 못했습니다. 다시 시도하세요.",
   "a1cf50ddc345b7f3": "보관된 스레드 검색",
   "7396d44bd1e6a2d7": "검색어 지우기",
+  "f64e97afc873e22d": "Refresh knowledge list",
+  "c247936a12c42b74": "Knowledge items",
   "17465962a6b31078": "일치하는 보관된 스레드 없음",
   "bf48d23c0e9359d6": "다른 제목, 프로젝트 또는 환경을 사용해 보세요.",
   "50423d47fe8e463f": "이 복사본은 업데이트를 설치할 수 없습니다. AppImage를 직접 실행하거나 Ubuntu 또는 Debian에서 .deb 패키지를 설치하세요.",
@@ -22498,6 +22738,48 @@
         "inProgress": "T3 도구 검색 중",
         "other": "T3 도구 검색 중",
         "stopped": "T3 도구 검색 중지됨"
+      }
+    ]
+  ],
+  "127609489eaa1164": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched knowledge items",
+        "declined": "Declined to search knowledge items",
+        "failed": "Failed to search knowledge items",
+        "inProgress": "Searching knowledge items",
+        "other": "Searching knowledge items",
+        "stopped": "Stopped searching knowledge items"
+      }
+    ]
+  ],
+  "8b22423ae46cda8c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a knowledge item",
+        "declined": "Declined to read a knowledge item",
+        "failed": "Failed to read a knowledge item",
+        "inProgress": "Reading a knowledge item",
+        "other": "Reading a knowledge item",
+        "stopped": "Stopped reading a knowledge item"
+      }
+    ]
+  ],
+  "c03466df58f37278": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a knowledge item",
+        "declined": "Declined to save a knowledge item",
+        "failed": "Failed to save a knowledge item",
+        "inProgress": "Saving a knowledge item",
+        "other": "Saving a knowledge item",
+        "stopped": "Stopped saving a knowledge item"
       }
     ]
   ],

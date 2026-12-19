@@ -132,6 +132,7 @@ function shouldPublishAgentAwarenessEvent(
       );
     case "message.updated":
     case "plan.updated":
+    case "artifact.updated":
     case "checkpoint-scope.created":
     case "checkpoint.captured":
     case "checkpoint.rollback-requested":

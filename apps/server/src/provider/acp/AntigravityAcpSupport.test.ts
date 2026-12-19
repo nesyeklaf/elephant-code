@@ -650,4 +650,81 @@ describe("readAntigravityProfileMcpNames", () => {
       expect(yield* collectDelays).toEqual(delays);
     }),
   );
+
+  it.effect("allowlists writes strictly inside the active session's brain directory only", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const profileDir = yield* fs.makeTempDirectoryScoped({ prefix: "t3-agy-brain-perm-" });
+      const sessionId = "3e917553-809d-44b9-8006-a87ef0d18406";
+      const brainDir = path.join(profileDir, "antigravity-acp", "brain", sessionId);
+      yield* fs.makeDirectory(brainDir, { recursive: true });
+      const planPath = path.join(brainDir, "probe_plan.md");
+      const windowsQuirkLocation = /^[A-Za-z]:[\\/]/.test(planPath)
+        ? `/${planPath.replace(/\\/g, "/")}`
+        : planPath;
+
+      const makeEditRequest = (
+        overrides: Partial<EffectAcpSchema.RequestPermissionRequest["toolCall"]>,
+      ): EffectAcpSchema.RequestPermissionRequest => ({
+        sessionId,
+        toolCall: {
+          toolCallId: "edit-1",
+          title: "Write probe_plan.md",
+          kind: "edit",
+          ...overrides,
+        },
+        options: [{ optionId: "allow", name: "Allow", kind: "allow_once" }],
+      });
+
+      const defaultPolicy = { runtimeMode: "approval-required" as const, cwd: "/workspace" };
+      expect(
+        antigravityPermissionDisposition(
+          defaultPolicy,
+          makeEditRequest({
+            rawInput: { Path: planPath },
+            locations: [{ path: windowsQuirkLocation }],
+          }),
+          { profileDirectory: profileDir },
+        ),
+      ).toBe("allow");
+
+      // Read-only sandbox must still deny writes even inside the brain directory.
+      expect(
+        antigravityPermissionDisposition(
+          { runtimeMode: "auto", cwd: "/workspace", sandboxPolicy: { type: "readOnly" } },
+          makeEditRequest({ rawInput: { Path: planPath } }),
+          { profileDirectory: profileDir },
+        ),
+      ).toBe("deny");
+
+      // Other sessions, traversal, internal dirs, and outside host paths must never be allowlisted.
+      for (const disallowedPath of [
+        path.join(profileDir, "antigravity-acp", "brain", "other-session", "probe_plan.md"),
+        path.join(brainDir, "..", "other-session", "probe_plan.md"),
+        path.join(brainDir, ".system_generated", "state.json"),
+        path.join(profileDir, "antigravity-acp", "config", "mcp_config.json"),
+      ]) {
+        expect(
+          antigravityPermissionDisposition(
+            defaultPolicy,
+            makeEditRequest({ rawInput: { Path: disallowedPath } }),
+            { profileDirectory: profileDir },
+          ),
+        ).toBe("ask");
+      }
+
+      // Shell commands are never covered by the brain edit allowlist.
+      expect(
+        antigravityPermissionDisposition(
+          defaultPolicy,
+          makeEditRequest({
+            kind: "execute",
+            rawInput: { Path: planPath, CommandLine: "echo hi" },
+          }),
+          { profileDirectory: profileDir },
+        ),
+      ).toBe("ask");
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+  );
 });

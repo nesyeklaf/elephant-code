@@ -34,6 +34,7 @@ import * as ProviderTurnStartService from "./ProviderTurnStartService.ts";
 import * as RuntimeRequestService from "./RuntimeRequestService.ts";
 import * as ThreadTitleRegenerationService from "./ThreadTitleRegenerationService.ts";
 import * as ThreadManagementService from "./ThreadManagementService.ts";
+import * as KnowledgeDistiller from "../knowledge/KnowledgeDistiller.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import { continueRestartedRun } from "./RestartContinuation.ts";
 
@@ -125,6 +126,8 @@ export const layerExecutor: Layer.Layer<
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
     const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
     const settings = yield* ServerSettings.ServerSettingsService;
+    // The server provides the distiller beneath the runtime; runtimes without knowledge skip it.
+    const knowledgeDistiller = yield* Effect.serviceOption(KnowledgeDistiller.KnowledgeDistiller);
     const startRun = (
       effect: EffectOutbox.OrchestrationEffectV2,
       runId: RunId,
@@ -743,6 +746,25 @@ export const layerExecutor: Layer.Layer<
                     }),
                 ),
               );
+          case "knowledge.distill":
+            return Option.isNone(knowledgeDistiller)
+              ? Effect.void
+              : knowledgeDistiller.value
+                  .execute({
+                    threadId: effect.threadId,
+                    throughRunOrdinal: effect.request.throughRunOrdinal,
+                    trigger: effect.request.trigger,
+                  })
+                  .pipe(
+                    Effect.mapError(
+                      (cause) =>
+                        new OrchestrationEffectExecutionError({
+                          effectId: effect.id,
+                          effectType: effect.request.type,
+                          cause,
+                        }),
+                    ),
+                  );
           case "delegated-tasks.stop":
             return threads
               .stopDelegatedTasks({
@@ -1140,6 +1162,8 @@ const DEFAULT_EFFECT_LANE_OPTIONS: Record<EffectOutbox.EffectLane, Orchestration
     // Equal caps keep at most three generations running even after their slots time out.
     titles: { concurrency: 3, hardCap: 3, slotWait: Duration.seconds(30) },
     housekeeping: { concurrency: 4, hardCap: 8, slotWait: Duration.seconds(30) },
+    // Each distillation is a model call; two at a time keeps them from crowding out titles.
+    knowledge: { concurrency: 2, hardCap: 2, slotWait: Duration.seconds(30) },
   };
 const DEFAULT_EFFECT_WORKER_LIVENESS_POLL_INTERVAL_MS = 30_000;
 

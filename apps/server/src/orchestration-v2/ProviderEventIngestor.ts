@@ -785,6 +785,31 @@ export const layer: Layer.Layer<
                 }),
               ];
             }
+            case "artifact.updated": {
+              const artifact = input.event.artifact;
+              const previous = yield* projections.getArtifact(artifact.threadId, artifact.id);
+              // Approval holds until the agent writes a new revision; the first sighting keeps its age.
+              const payload =
+                previous === undefined
+                  ? artifact
+                  : {
+                      ...artifact,
+                      createdAt: previous.createdAt,
+                      status:
+                        previous.status === "approved" && previous.revision === artifact.revision
+                          ? previous.status
+                          : artifact.status,
+                    };
+              return [
+                yield* makeDomainEvent(input, {
+                  type: "artifact.updated",
+                  threadId: artifact.threadId,
+                  payload,
+                  runId: artifact.runId,
+                  nodeId: null,
+                }),
+              ];
+            }
             case "steer.updated": {
               const item = yield* projections.getTurnItem({
                 threadId: input.event.threadId,

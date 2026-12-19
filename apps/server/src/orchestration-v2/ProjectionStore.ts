@@ -43,6 +43,8 @@ import type {
   OrchestrationV2PendingBackgroundTask,
   OrchestrationV2PendingRuntimeRequestSummary,
   PlanId,
+  ThreadArtifact,
+  ThreadArtifactId,
   OrchestrationV2ConversationMessage,
   OrchestrationV2ContextTransfer,
   OrchestrationV2DomainEvent,
@@ -78,6 +80,7 @@ import {
   OrchestrationV2ConversationMessageJson as OrchestrationV2ConversationMessageJsonSchema,
   OrchestrationV2ExecutionNodeJson as OrchestrationV2ExecutionNodeJsonSchema,
   OrchestrationV2PlanArtifact as OrchestrationV2PlanArtifactSchema,
+  ThreadArtifact as ThreadArtifactSchema,
   OrchestrationV2ProviderSessionJson as OrchestrationV2ProviderSessionJsonSchema,
   OrchestrationV2ProviderThreadJson as OrchestrationV2ProviderThreadJsonSchema,
   OrchestrationV2ProviderTurnJson as OrchestrationV2ProviderTurnJsonSchema,
@@ -455,6 +458,8 @@ export interface ProjectionCheckpointRollbackContext {
   readonly rootNodes: ReadonlyArray<OrchestrationV2ExecutionNode>;
   /** Task lists and proposed plans of the runs being rolled back that are not yet superseded. */
   readonly discardedPlans?: ReadonlyArray<OrchestrationV2PlanArtifact>;
+  /** Artifacts last written by the runs being rolled back that are not yet superseded. */
+  readonly discardedArtifacts?: ReadonlyArray<ThreadArtifact>;
   /** Ready checkpoints of the target scope and of repository scopes that the rollback discards. */
   readonly staleCheckpoints: ReadonlyArray<OrchestrationV2Checkpoint>;
   readonly hasActiveRun?: boolean;
@@ -993,6 +998,10 @@ export interface ProjectionStoreV2Shape {
     threadId: ThreadId,
     planId: PlanId,
   ) => Effect.Effect<OrchestrationV2PlanArtifact | undefined, ProjectionStoreV2Error>;
+  readonly getArtifact: (
+    threadId: ThreadId,
+    artifactId: ThreadArtifactId,
+  ) => Effect.Effect<ThreadArtifact | undefined, ProjectionStoreV2Error>;
   readonly hasUnpairedRunInterruptRequest: (
     threadId: ThreadId,
     requestId: TurnItemId,
@@ -1538,6 +1547,11 @@ export function applyToProjection(
         ...base,
         plans: upsertById(base.plans, event.payload),
       };
+    case "artifact.updated":
+      return {
+        ...base,
+        artifacts: upsertById(base.artifacts ?? [], event.payload),
+      };
     case "checkpoint-scope.created":
       return {
         ...base,
@@ -1829,6 +1843,8 @@ const decodeMessagePayload = Schema.decodeUnknownEffect(
 const decodePlanJson = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2PlanArtifactSchema),
 );
+const encodeArtifactPayload = Schema.encodeEffect(Schema.fromJsonString(ThreadArtifactSchema));
+const decodeArtifactJson = Schema.decodeUnknownEffect(Schema.fromJsonString(ThreadArtifactSchema));
 const decodeTurnItemPayload = Schema.decodeUnknownEffect(
   Schema.fromJsonString(OrchestrationV2TurnItemJsonSchema),
 );
@@ -3747,6 +3763,41 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             `);
               break;
             }
+            case "artifact.updated": {
+              const payloadJson = encoded ?? (yield* encodeArtifactPayload(event.payload));
+              writes.push(sql`
+              INSERT INTO orchestration_v2_projection_artifacts (
+                artifact_id,
+                thread_id,
+                run_id,
+                name,
+                status,
+                created_at,
+                updated_at,
+                payload_json
+              )
+              VALUES (
+                ${event.payload.id},
+                ${event.payload.threadId},
+                ${event.payload.runId},
+                ${event.payload.name},
+                ${event.payload.status},
+                ${event.payload.createdAt},
+                ${event.payload.updatedAt},
+                ${encoded === undefined ? payloadJson : insertedPayload}
+              )
+              ON CONFLICT(artifact_id)
+              DO UPDATE SET
+                thread_id = excluded.thread_id,
+                run_id = excluded.run_id,
+                name = excluded.name,
+                status = excluded.status,
+                created_at = excluded.created_at,
+                updated_at = excluded.updated_at,
+                payload_json = excluded.payload_json
+            `);
+              break;
+            }
             case "turn-item.updated": {
               const payloadJson = encoded ?? (yield* encodeTurnItemPayload(event.payload));
               const updatedAt = yield* encodePayloadTimestamp(event.payload.updatedAt);
@@ -5424,6 +5475,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           runtimeRequestRows,
           messageRows,
           planRows,
+          artifactRows,
           checkpointScopeRows,
           checkpointRows,
           contextHandoffRows,
@@ -6022,6 +6074,13 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                   THEN ${latestTodoList?.last_plan_id ?? null} ELSE plan_id END ASC,
                   plan_id = ${latestTodoList?.plan_id ?? null} ASC
               `,
+          // Metadata only and few per thread, so every window carries all of them.
+          fields !== undefined && !fields.includes("artifacts")
+            ? Effect.succeed([])
+            : sql<PayloadRow>`
+                SELECT payload_json FROM orchestration_v2_projection_artifacts
+                WHERE thread_id = ${threadId} ORDER BY created_at ASC, artifact_id ASC
+              `,
           fields !== undefined && !fields.includes("checkpointScopes")
             ? Effect.succeed([])
             : window === undefined
@@ -6145,6 +6204,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           runtimeRequests,
           unprunedMessages,
           plans,
+          artifacts,
           checkpointScopes,
           checkpoints,
           contextHandoffs,
@@ -6160,6 +6220,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           decodeRows(decodeRuntimeRequestPayload, threadId)(runtimeRequestRows),
           decodeRows(decodeMessagePayload, threadId)(messageRows),
           decodeRows(decodePlanJson, threadId)(planRows),
+          decodeRows(decodeArtifactJson, threadId)(artifactRows),
           decodeRows(decodeCheckpointScopePayload, threadId)(checkpointScopeRows),
           decodeRows(decodeCheckpointPayload, threadId)(checkpointRows),
           decodeRows(decodeContextHandoffPayload, threadId)(contextHandoffRows),
@@ -6363,6 +6424,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           runtimeRequests,
           messages: orderedMessages,
           plans,
+          ...(artifacts.length > 0 ? { artifacts } : {}),
           turnItems,
           checkpointScopes,
           checkpoints,
@@ -7098,6 +7160,11 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
           },
           { name: "plans", id: "plan_id", decode: (payload) => decodePlanJson(payload) },
           {
+            name: "artifacts",
+            id: "artifact_id",
+            decode: (payload) => decodeArtifactJson(payload),
+          },
+          {
             name: "turn_items",
             id: "turn_item_id",
             decode: (payload) => decodeTurnItemPayload(payload),
@@ -7123,8 +7190,16 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             decode: (payload) => decodeContextTransferPayload(payload),
           },
         ];
+        // Migrations that replay projections run this before later migrations add their tables.
+        const existingTables = new Set(
+          (yield* sql<{ readonly name: string }>`
+            SELECT name FROM sqlite_master
+            WHERE type = 'table' AND name LIKE 'orchestration_v2_projection_%'
+          `).map((row) => row.name),
+        );
         const pageSize = 500;
         for (const table of tables) {
+          if (!existingTables.has(`orchestration_v2_projection_${table.name}`)) continue;
           let afterRowId = 0;
           while (true) {
             const rows = yield* sql<{
@@ -8022,6 +8097,21 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         )
         .pipe(Effect.mapError(controlReadError(threadId)));
 
+    const getArtifact: ProjectionStoreV2Shape["getArtifact"] = (threadId, artifactId) =>
+      sql
+        .withTransaction(
+          Effect.gen(function* () {
+            yield* requireThread(threadId);
+            const rows = yield* sql<PayloadRow>`
+              SELECT payload_json FROM orchestration_v2_projection_artifacts
+              WHERE thread_id = ${threadId} AND artifact_id = ${artifactId}`;
+            return rows[0] === undefined
+              ? undefined
+              : yield* decodeArtifactJson(rows[0].payload_json);
+          }),
+        )
+        .pipe(Effect.mapError(controlReadError(threadId)));
+
     const getPlan: ProjectionStoreV2Shape["getPlan"] = (threadId, planId) =>
       sql
         .withTransaction(
@@ -8622,23 +8712,28 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
             const targetAttempt = (yield* decodeRollbackTargetAttempts(attemptRows))[0];
             const runsToRollback = yield* decodeRows(decodeRunPayload, threadId)(runRows);
             const rolledBackRunIds = runsToRollback.map((run) => run.id);
-            const [nodeRows, turnRows, discardedInlineHandoffRows, discardedPlanRows] =
-              yield* Effect.all([
-                sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_nodes
+            const [
+              nodeRows,
+              turnRows,
+              discardedInlineHandoffRows,
+              discardedPlanRows,
+              discardedArtifactRows,
+            ] = yield* Effect.all([
+              sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_nodes
             WHERE thread_id = ${threadId} AND ${sql.in(
               "node_id",
               runsToRollback.map((run) => run.rootNodeId),
             )}
             ORDER BY node_id ASC`,
-                sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_provider_turns
+              sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_provider_turns
             WHERE thread_id = ${threadId} AND (
               provider_thread_id = ${providerThread.id}
               OR provider_turn_id = ${targetAttempt?.providerTurnId ?? null}
               OR run_attempt_id = ${targetAttempt?.id ?? null})
             ORDER BY provider_thread_id ASC, ordinal ASC`,
-                rolledBackRunIds.length === 0
-                  ? Effect.succeed<ReadonlyArray<PayloadRow>>([])
-                  : sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_context_handoffs
+              rolledBackRunIds.length === 0
+                ? Effect.succeed<ReadonlyArray<PayloadRow>>([])
+                : sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_context_handoffs
             WHERE thread_id = ${threadId}
               AND to_provider_thread_id = ${providerThread.id}
               AND json_extract(payload_json, '$.delivery.status') = 'inline'
@@ -8650,17 +8745,27 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
                 )
               )
             ORDER BY rowid ASC`,
-                rolledBackRunIds.length === 0
-                  ? Effect.succeed<ReadonlyArray<PayloadRow>>([])
-                  : sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_plans
+              rolledBackRunIds.length === 0
+                ? Effect.succeed<ReadonlyArray<PayloadRow>>([])
+                : sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_plans
             WHERE thread_id = ${threadId} AND status <> 'superseded'
               AND run_id IN ${sql.in(rolledBackRunIds)}
             ORDER BY plan_id ASC`,
-              ]);
+              rolledBackRunIds.length === 0
+                ? Effect.succeed<ReadonlyArray<PayloadRow>>([])
+                : sql<PayloadRow>`SELECT payload_json FROM orchestration_v2_projection_artifacts
+            WHERE thread_id = ${threadId} AND status <> 'superseded'
+              AND run_id IN ${sql.in(rolledBackRunIds)}
+            ORDER BY artifact_id ASC`,
+            ]);
             return {
               ...context,
               rewindHandoff,
               discardedPlans: yield* decodeRows(decodePlanJson, threadId)(discardedPlanRows),
+              discardedArtifacts: yield* decodeRows(
+                decodeArtifactJson,
+                threadId,
+              )(discardedArtifactRows),
               discardedInlineHandoffs: yield* decodeRows(
                 decodeContextHandoffPayload,
                 threadId,
@@ -13317,6 +13422,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         getThreadRecords(threadId, fields, filter).pipe(NodeSqliteClient.readOnly),
       getRuntimeRequest: readOnReader(getRuntimeRequest),
       getPlan: readOnReader(getPlan),
+      getArtifact: readOnReader(getArtifact),
       getProviderControlContext: readOnReader(getProviderControlContext),
       getLimitRecoveryCandidates: readOnReader(getLimitRecoveryCandidates),
       getLimitRecoveryWakeAt: readOnReader(getLimitRecoveryWakeAt),

@@ -18,6 +18,7 @@ import type {
   ProviderDriverKind,
   ProviderInstanceId,
   RunId,
+  ThreadArtifact,
   ThreadId,
 } from "@t3tools/contracts";
 import * as DateTime from "effect/DateTime";
@@ -30,6 +31,22 @@ import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 export interface EnvironmentProject extends OrchestrationProjectShell {
   readonly environmentId: EnvironmentId;
   readonly isScratch?: true;
+}
+
+const EMPTY_THREAD_ARTIFACTS: ReadonlyArray<ThreadArtifact> = Object.freeze([]);
+
+export function threadArtifactsOf(
+  projection: Pick<OrchestrationV2ThreadProjection, "artifacts"> | null | undefined,
+): ReadonlyArray<ThreadArtifact> {
+  return projection?.artifacts ?? EMPTY_THREAD_ARTIFACTS;
+}
+
+export function hasActionableThreadArtifact(
+  projection: Pick<OrchestrationV2ThreadProjection, "artifacts"> | null | undefined,
+): boolean {
+  return threadArtifactsOf(projection).some(
+    (artifact) => artifact.status === "active" && artifact.userFacing && artifact.requestFeedback,
+  );
 }
 
 /**

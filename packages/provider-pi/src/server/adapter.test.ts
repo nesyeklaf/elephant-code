@@ -75,6 +75,8 @@ import {
   PI_T3_PREPARED_COMPACTION_COMMAND,
   PI_T3_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
+import { T3_PI_BRAIN_DIR_ENV } from "@t3tools/pi-brain/schema";
+import { writeArtifact } from "@t3tools/pi-brain/storage";
 import { makePiRpcConnection } from "./rpc.ts";
 
 const layerTest = AdapterHarness.testLayer();
@@ -167,6 +169,7 @@ interface OpenPiOptions {
   readonly fake?: FakePi;
   readonly forkFake?: FakePi;
   readonly spawner?: ChildProcessSpawner.ChildProcessSpawner["Service"];
+  readonly environment?: NodeJS.ProcessEnv;
   readonly model?: string;
   readonly modelSelection?: ModelSelection;
   readonly runtimePolicy?: Partial<ProviderAdapter.ProviderAdapterRuntimePolicy>;
@@ -185,6 +188,7 @@ const openPiSession = Effect.fn("PiTest.openSession")(function* (options: OpenPi
   const adapter = yield* makeFakePiAdapter(fake, {
     ...(options.forkFake === undefined ? {} : { forkFake: options.forkFake }),
     ...(options.spawner === undefined ? {} : { spawner: options.spawner }),
+    ...(options.environment === undefined ? {} : { environment: options.environment }),
     ...(offers === undefined
       ? {}
       : { continuationRequests: { offer: (req) => Queue.offer(offers, req).pipe(Effect.asVoid) } }),
@@ -4259,6 +4263,169 @@ describe("PiAdapter", () => {
       );
       assert.equal(items.length, 8);
       assert.isTrue(items.every((item) => item.type === "dynamic_tool"));
+    }),
+  );
+
+  piTest(
+    "emits artifact.updated and artifact turn items from pi-brain tool results while preserving failed tool errors",
+    Effect.gen(function* () {
+      const { fake, harness, thread } = yield* openPi();
+      const { args, env } = fake.lastSpawn();
+      const extensions = args.flatMap((arg, i) => (arg === "--extension" ? [args[i + 1]] : []));
+      assert.isTrue(extensions.some((file) => file?.endsWith("pi-brain-extension.ts")));
+      assert.equal(env.T3_PI_BRAIN_SESSION_ID, THREAD_ID);
+
+      const turn = yield* beginTurn(thread, fake, "Create and refine a plan");
+      yield* fake.emitAll(
+        {
+          type: "tool_execution_start",
+          toolCallId: "art-write-1",
+          toolName: "artifact_write",
+          args: { name: "plan.md", kind: "plan", content: "# Secret body\n", summary: "Draft" },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "art-write-1",
+          toolName: "artifact_write",
+          isError: false,
+          result: {
+            content: [{ type: "text", text: "Saved artifact 'plan.md'" }],
+            details: {
+              t3Artifact: {
+                name: "plan.md",
+                kind: "plan",
+                title: "Rollout Plan",
+                summary: "Initial rollout plan",
+                hostPath: "/tmp/pi-brain/thread/plan.md",
+                userFacing: true,
+                requestFeedback: true,
+                revision: 1,
+                updatedAt: "2026-06-20T00:00:00.000Z",
+              },
+            },
+          },
+        },
+        {
+          type: "tool_execution_start",
+          toolCallId: "art-edit-1",
+          toolName: "artifact_edit",
+          args: { name: "plan.md", target: "old", replacement: "new" },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "art-edit-1",
+          toolName: "artifact_edit",
+          isError: false,
+          result: {
+            content: [{ type: "text", text: "Updated artifact 'plan.md'" }],
+            details: {
+              t3Artifact: {
+                name: "plan.md",
+                kind: "plan",
+                title: "Rollout Plan",
+                summary: "Revised rollout plan",
+                hostPath: "/tmp/pi-brain/thread/plan.md",
+                userFacing: true,
+                requestFeedback: false,
+                revision: 2,
+                updatedAt: "2026-06-20T00:02:00.000Z",
+              },
+            },
+          },
+        },
+        {
+          type: "tool_execution_start",
+          toolCallId: "art-fail-1",
+          toolName: "artifact_edit",
+          args: { name: "missing.md", target: "a", replacement: "b" },
+        },
+        {
+          type: "tool_execution_end",
+          toolCallId: "art-fail-1",
+          toolName: "artifact_edit",
+          isError: true,
+          result: {
+            content: [{ type: "text", text: "Artifact 'missing.md' does not exist." }],
+            details: {},
+          },
+        },
+      );
+      yield* fake.emit(pi.settled());
+      yield* turn.awaitTerminal();
+
+      const events = harness.events();
+      const artifacts = events.flatMap((event) =>
+        event.type === "artifact.updated" ? [event.artifact] : [],
+      );
+      assert.equal(artifacts.length, 2);
+      assert.equal(artifacts[0]!.id, artifacts[1]!.id);
+      assert.equal(artifacts[0]!.createdAt, "2026-06-20T00:00:00.000Z");
+      assert.equal(artifacts[1]!.createdAt, "2026-06-20T00:00:00.000Z");
+      assert.equal(artifacts[1]!.revision, 2);
+      assert.equal(artifacts[1]!.requestFeedback, false);
+
+      const artifactItems = events.flatMap((event) =>
+        event.type === "turn_item.updated" && event.turnItem.type === "artifact"
+          ? [event.turnItem]
+          : [],
+      );
+      assert.equal(artifactItems.length, 2);
+      assert.equal(artifactItems[0]!.artifactId, artifacts[0]!.id);
+      assert.isFalse("content" in artifactItems[0]!);
+
+      const failedTool = events.find(
+        (event) =>
+          event.type === "turn_item.updated" &&
+          event.turnItem.type === "dynamic_tool" &&
+          event.turnItem.nativeItemRef?.nativeId === "art-fail-1" &&
+          event.turnItem.status === "failed",
+      );
+      assert.isDefined(failedTool);
+    }),
+  );
+
+  piTest(
+    "copies session brain artifacts into the forked session directory on forkThread",
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const brainRoot = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pi-fork-brain-" });
+      const forkFake = yield* makeFakePi();
+      const forkFile = "/fake/forked-brain.jsonl";
+      const { fake, thread } = yield* openPi({
+        forkFake,
+        environment: { [T3_PI_BRAIN_DIR_ENV]: brainRoot },
+      });
+      const source = thread.currentProviderThread();
+      const sourceThreadId = source.appThreadId ?? THREAD_ID;
+      yield* Effect.promise(() =>
+        writeArtifact(path.join(brainRoot, sourceThreadId), {
+          name: "plan.md",
+          kind: "plan",
+          title: "Parent Plan",
+          content: "# Parent Plan\nOriginal content",
+          summary: "Original summary",
+        }),
+      );
+
+      yield* finishTurn(thread, fake, "Hello pi");
+      forkFake.queueState({ sessionFile: forkFile });
+      fake.queueState({ sessionFile: FAKE_SESSION_FILE });
+      fake.queueState({ sessionFile: forkFile });
+
+      const target = ThreadId.make("fork-brain-target");
+      yield* thread.fork({ targetThreadId: target });
+
+      const forkedPlanPath = path.join(brainRoot, target, "plan.md");
+      const forkedSidecarPath = path.join(brainRoot, target, "plan.md.metadata.json");
+      assert.equal(yield* fs.readFileString(forkedPlanPath), "# Parent Plan\nOriginal content");
+      assert.isTrue(yield* fs.exists(forkedSidecarPath));
+      // Mutating the fork does not alter the parent artifact.
+      yield* fs.writeFileString(forkedPlanPath, "# Forked Plan\nChanged");
+      assert.equal(
+        yield* fs.readFileString(path.join(brainRoot, sourceThreadId, "plan.md")),
+        "# Parent Plan\nOriginal content",
+      );
     }),
   );
 });

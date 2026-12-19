@@ -3,7 +3,13 @@ import {
   scopedThreadKey,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, RunId, ThreadId, type ScopedThreadRef } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  RunId,
+  ThreadArtifactId,
+  ThreadId,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -37,6 +43,7 @@ const RIGHT_PANEL_KINDS = [
   "thread",
   "linked-thread",
   "workflow-run",
+  "artifact",
 ] as const;
 export type RightPanelKind = (typeof RIGHT_PANEL_KINDS)[number];
 
@@ -128,7 +135,34 @@ export type RightPanelSurface =
       environmentId: string;
       runId: string;
       title: string;
-    };
+    }
+  /** A thread brain artifact (plan, walkthrough, report, note) opened for review. */
+  | ArtifactSurface;
+
+export type ArtifactSurface = {
+  id: `artifact:${string}`;
+  kind: "artifact";
+  threadId: ThreadId;
+  artifactId: ThreadArtifactId;
+  name: string;
+  title: string;
+};
+
+export interface ArtifactSurfaceTarget {
+  threadId: ThreadId;
+  artifactId: ThreadArtifactId;
+  name: string;
+  title: string;
+}
+
+const artifactSurface = (target: ArtifactSurfaceTarget): ArtifactSurface => ({
+  id: `artifact:${target.artifactId}`,
+  kind: "artifact",
+  threadId: target.threadId,
+  artifactId: target.artifactId,
+  name: target.name,
+  title: target.title,
+});
 
 export type ThreadSurface = { id: `thread:${string}`; kind: "thread"; threadId: ThreadId };
 
@@ -180,6 +214,7 @@ export interface ThreadRightPanelState {
   proactiveDiffTurnId?: RunId;
   proactiveSubagentsKey?: string;
   proactivePullRequestsKey?: string;
+  proactiveArtifactKeys?: string[];
 }
 
 export interface ThreadPanelVisibility {
@@ -221,7 +256,14 @@ interface RightPanelStoreState {
     ref: ScopedThreadRef,
     kind: Exclude<
       RightPanelKind,
-      "file" | "terminal" | "pull-request" | "issue" | "thread" | "linked-thread" | "workflow-run"
+      | "file"
+      | "terminal"
+      | "pull-request"
+      | "issue"
+      | "thread"
+      | "linked-thread"
+      | "workflow-run"
+      | "artifact"
     >,
   ) => void;
   /** Opens a side chat or subagent of `ref`'s environment as a tab; `ref` itself has no tab. */
@@ -268,6 +310,12 @@ interface RightPanelStoreState {
     },
   ) => void;
   openIssue: (ref: ScopedThreadRef, target: IssueSurfaceTarget) => void;
+  openArtifact: (ref: ScopedThreadRef, target: ArtifactSurfaceTarget) => void;
+  /** Opens a feedback-requesting artifact once per `(artifactId, revision)` without counting as a user click. */
+  openArtifactOnFeedback: (
+    ref: ScopedThreadRef,
+    target: ArtifactSurfaceTarget & { revision: number },
+  ) => boolean;
   /**
    * Makes `target` the panel's one tab, in place of the run it held. The panel opens only the
    * first time; after that it stays as the user left it.
@@ -356,6 +404,7 @@ const singletonSurface = (
     | "thread"
     | "linked-thread"
     | "workflow-run"
+    | "artifact"
   >,
 ): RightPanelSurface => {
   switch (kind) {
@@ -550,7 +599,8 @@ const updateThreadStateMap = (
     !next.dismissedDeviceSurfaceIds?.length &&
     next.proactiveDiffTurnId === undefined &&
     next.proactiveSubagentsKey === undefined &&
-    next.proactivePullRequestsKey === undefined
+    next.proactivePullRequestsKey === undefined &&
+    !next.proactiveArtifactKeys?.length
   ) {
     if (!(threadKey in byThreadKey)) return byThreadKey;
     const { [threadKey]: _removed, ...rest } = byThreadKey;
@@ -895,6 +945,26 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                         }),
                       ];
                     }
+                    if (surface.kind === "artifact") {
+                      if (
+                        typeof surface.threadId !== "string" ||
+                        surface.threadId === "" ||
+                        typeof surface.artifactId !== "string" ||
+                        surface.artifactId === "" ||
+                        typeof surface.name !== "string" ||
+                        typeof surface.title !== "string"
+                      ) {
+                        return [];
+                      }
+                      return [
+                        artifactSurface({
+                          threadId: ThreadId.make(surface.threadId),
+                          artifactId: ThreadArtifactId.make(surface.artifactId),
+                          name: surface.name,
+                          title: surface.title,
+                        }),
+                      ];
+                    }
                     if (surface.kind !== "terminal") return [surface];
                     if (
                       !("resourceId" in surface) ||
@@ -986,6 +1056,13 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                     : {}),
                   ...(typeof validThreadState?.proactivePullRequestsKey === "string"
                     ? { proactivePullRequestsKey: validThreadState.proactivePullRequestsKey }
+                    : {}),
+                  ...(Array.isArray(validThreadState?.proactiveArtifactKeys)
+                    ? {
+                        proactiveArtifactKeys: validThreadState.proactiveArtifactKeys.filter(
+                          (entry): entry is string => typeof entry === "string",
+                        ),
+                      }
                     : {}),
                   ...(Array.isArray(validThreadState?.dismissedDeviceSurfaceIds)
                     ? {
@@ -1300,6 +1377,39 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               : next;
           }),
         ),
+      openArtifact: (ref, target) =>
+        set((state) =>
+          userAction(state, scopedThreadKey(ref), (current) => {
+            const surface = artifactSurface(target);
+            const next = upsertSurface(current, surface);
+            return {
+              ...next,
+              surfaces: next.surfaces.map((entry) => (entry.id === surface.id ? surface : entry)),
+            };
+          }),
+        ),
+      openArtifactOnFeedback: (ref, target) => {
+        const key = `${target.artifactId}:${target.revision}`;
+        let opened = false;
+        set((state) => {
+          const threadKey = scopedThreadKey(rightPanelHostRef(ref));
+          const current = selectThreadRightPanelState(state.byThreadKey, rightPanelHostRef(ref));
+          if (current.proactiveArtifactKeys?.includes(key)) return state;
+          opened = true;
+          const surface = artifactSurface(target);
+          return automaticUpdate(state, threadKey, (thread) => {
+            const upserted = upsertSurface(thread, surface, state.zeitbaumHost !== threadKey);
+            return {
+              ...upserted,
+              surfaces: upserted.surfaces.map((entry) =>
+                entry.id === surface.id ? surface : entry,
+              ),
+              proactiveArtifactKeys: [...(thread.proactiveArtifactKeys ?? []), key].slice(-50),
+            };
+          });
+        });
+        return opened;
+      },
       openWorkflowRun: (ref, target) =>
         set((state) =>
           automaticUpdate(state, scopedThreadKey(ref), (current) => {

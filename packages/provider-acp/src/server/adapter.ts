@@ -30,7 +30,9 @@ import {
   type RuntimeMode,
   mcpServerVariableRecord,
   type ResolvedMcpServer,
+  type RunId,
   type RuntimeRequestId,
+  type ThreadArtifact,
   type ThreadTokenUsageSnapshot,
   type ThreadId,
   isRuntimeModeAbove,
@@ -789,6 +791,14 @@ export interface AcpAdapterFlavor {
   readonly normalizeToolCall?: (toolCall: AcpToolCallState) => AcpToolCallState;
   readonly isCancelledToolCall?: (payload: unknown) => boolean;
   readonly extractProposedPlanMarkdown?: (toolCall: AcpToolCallState) => string | undefined;
+  readonly extractArtifactUpdate?: (input: {
+    readonly sessionId: string;
+    readonly threadId: ThreadId;
+    readonly runId: RunId;
+    readonly toolCall: AcpToolCallState;
+    readonly status: OrchestrationV2TurnItem["status"];
+    readonly nowIso: string;
+  }) => Effect.Effect<ThreadArtifact | undefined>;
   readonly extractBackgroundTaskId?: (toolCall: AcpToolCallState) => string | undefined;
   /** Distinguishes commands from monitors when lifecycle notifications omit their kind. */
   readonly isBackgroundCommandTool?: (toolCall: AcpToolCallState) => boolean;
@@ -7113,6 +7123,43 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
               toolCall.toolCallId,
             ),
           });
+          const artifactUpdate =
+            status === "completed" && flavor.extractArtifactUpdate !== undefined
+              ? yield* flavor.extractArtifactUpdate({
+                  sessionId: context.nativeThreadId,
+                  threadId: context.input.threadId,
+                  runId: context.input.runId,
+                  toolCall,
+                  status,
+                  nowIso: DateTime.formatIso(now),
+                })
+              : undefined;
+          if (artifactUpdate !== undefined) {
+            yield* emitProviderEvent({
+              type: "artifact.updated",
+              driver,
+              artifact: artifactUpdate,
+            });
+            yield* emitProviderEvent({
+              type: "turn_item.updated",
+              driver,
+              turnItem: {
+                ...base,
+                title: artifactUpdate.title,
+                type: "artifact",
+                artifactId: artifactUpdate.id,
+                name: artifactUpdate.name,
+                kind: artifactUpdate.kind,
+                summary: artifactUpdate.summary,
+                userFacing: artifactUpdate.userFacing,
+                requestFeedback: artifactUpdate.requestFeedback,
+                artifactStatus: artifactUpdate.status,
+                revision: artifactUpdate.revision,
+              },
+            });
+            yield* rearmDeferredFinalize(context);
+            return;
+          }
           let turnItem: OrchestrationV2TurnItem;
           if (toolCall.toolCallId.startsWith("acp-compaction:")) {
             const summary =

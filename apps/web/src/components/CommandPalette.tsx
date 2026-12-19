@@ -65,6 +65,7 @@ import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   AppWindowIcon,
   ArrowLeftIcon,
+  BookOpenIcon,
   BotIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -2097,6 +2098,17 @@ function OpenCommandPaletteDialog(props: {
       },
     });
   }
+
+  actionItems.push({
+    kind: "action",
+    value: "action:knowledge",
+    searchTerms: ["knowledge", "brain", "artifacts", "memory", "notes", "ki"],
+    title: gt`Open knowledge`,
+    icon: <BookOpenIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/knowledge" });
+    },
+  });
 
   actionItems.push({
     kind: "action",

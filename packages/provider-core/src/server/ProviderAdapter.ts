@@ -35,6 +35,7 @@ import {
   RunAttemptId,
   RunId,
   type ServerProviderAuth,
+  ThreadArtifact,
   ThreadId,
   TurnItemId,
 } from "@t3tools/contracts";
@@ -227,6 +228,11 @@ export const ProviderAdapterEvent = Schema.Union([
     type: Schema.Literal("plan.updated"),
     driver: ProviderDriverKind,
     plan: OrchestrationV2PlanArtifact,
+  }),
+  Schema.Struct({
+    type: Schema.Literal("artifact.updated"),
+    driver: ProviderDriverKind,
+    artifact: ThreadArtifact,
   }),
   /** Ends a root turn. The server ends its stored provider turn too; no terminal provider_turn.updated is needed. */
   Schema.Struct({

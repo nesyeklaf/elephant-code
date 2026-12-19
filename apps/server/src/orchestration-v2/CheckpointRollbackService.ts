@@ -605,6 +605,22 @@ export const layer: Layer.Layer<
               }),
             );
           }
+          for (const artifact of context.discardedArtifacts ?? []) {
+            events.push(
+              yield* makeEvent({
+                type: "artifact.updated",
+                threadId: input.threadId,
+                ...(artifact.runId === null ? {} : { runId: artifact.runId }),
+                providerInstanceId: providerThread.providerInstanceId,
+                occurredAt: now,
+                payload: {
+                  ...artifact,
+                  status: "superseded",
+                  updatedAt: DateTime.formatIso(now),
+                },
+              }),
+            );
+          }
           for (const run of runsToRollback) {
             const rootNode =
               run.rootNodeId === null ? undefined : rootNodesById.get(run.rootNodeId);

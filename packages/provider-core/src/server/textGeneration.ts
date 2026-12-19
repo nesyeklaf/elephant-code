@@ -122,6 +122,34 @@ export interface TranscriptionPostProcessingResult {
   transcription: string;
 }
 
+export interface KnowledgeDistillationInput {
+  cwd: string;
+  projectName: string;
+  /** The compact index of the items the project already has, so the model merges instead of duplicating. */
+  existingIndex: string;
+  threadTitle: string;
+  turnsSummary: string;
+  artifactsSummary: string;
+  customInstructions?: string | undefined;
+  modelSelection: ModelSelection;
+  projectId?: ProjectId | null | undefined;
+}
+
+export interface KnowledgeDistillationOperation {
+  readonly action: "create" | "update" | "skip";
+  readonly scope: "project" | "global";
+  readonly slug: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly fileName?: string | undefined;
+  readonly content: string;
+  readonly reason?: string | undefined;
+}
+
+export interface KnowledgeDistillationResult {
+  readonly operations: ReadonlyArray<KnowledgeDistillationOperation>;
+}
+
 export interface ProviderTextGeneration {
   readonly generateTranscriptionPostProcessing: (
     input: TranscriptionPostProcessingInput,
@@ -146,4 +174,8 @@ export interface ProviderTextGeneration {
   readonly generateReviewGuide: (
     input: ReviewGuideGenerationInput,
   ) => Effect.Effect<ReviewGuideGenerationResult, TextGenerationError>;
+
+  readonly distillKnowledge: (
+    input: KnowledgeDistillationInput,
+  ) => Effect.Effect<KnowledgeDistillationResult, TextGenerationError>;
 }

@@ -144,6 +144,12 @@ export const OrchestrationEffectRequestV2 = Schema.Union([
     type: Schema.Literal("delegated-tasks.stop"),
     reason: Schema.optional(Schema.String),
   }),
+  Schema.Struct({
+    type: Schema.Literal("knowledge.distill"),
+    /** The ordinal of the thread's latest completed run this distillation covers. */
+    throughRunOrdinal: Schema.Int,
+    trigger: Schema.Literals(["idle", "manual"]),
+  }),
 ]);
 export type OrchestrationEffectRequestV2 = typeof OrchestrationEffectRequestV2.Type;
 
@@ -159,6 +165,7 @@ export const REPLAY_SAFE_EFFECT_TYPES_AFTER_PROCESS_LOSS = [
   "thread-content.purge",
   "thread-title.generate",
   "delegated-tasks.stop",
+  "knowledge.distill",
 ] as const satisfies ReadonlyArray<OrchestrationEffectRequestV2["type"]>;
 
 export const PROCESS_BOUND_EFFECT_TYPES = [
@@ -171,7 +178,11 @@ export const PROCESS_BOUND_EFFECT_TYPES = [
   "runtime-request.respond",
 ] as const satisfies ReadonlyArray<OrchestrationEffectRequestV2["type"]>;
 
-export const EFFECT_LANES = ["control", "turns", "titles", "housekeeping"] as const;
+export const EFFECT_LANES = ["control", "turns", "titles", "housekeeping", "knowledge"] as const;
+
+// These only wait for earlier effects of their own type on a thread, never for its turns,
+// rollbacks or captures, and nothing waits for them.
+const INDEPENDENT_EFFECT_TYPES = ["thread-title.generate", "knowledge.distill"] as const;
 export type EffectLane = (typeof EFFECT_LANES)[number];
 
 // Each lane has its own worker pool, so a wedged provider turn cannot starve a Stop or a cleanup.
@@ -187,6 +198,7 @@ const EFFECT_LANE_BY_TYPE: Record<OrchestrationEffectRequestV2["type"], EffectLa
   "provider-turn.steer": "turns",
   "provider-runtime.continue": "turns",
   "thread-title.generate": "titles",
+  "knowledge.distill": "knowledge",
   "checkpoint.capture": "housekeeping",
   "provider-thread.rollback": "housekeeping",
   "scheduled-tasks.cleanup": "housekeeping",
@@ -205,6 +217,7 @@ const EFFECT_TYPES_BY_LANE: Record<
     turns: [],
     titles: [],
     housekeeping: [],
+    knowledge: [],
   };
   for (const [effectType, lane] of Object.entries(EFFECT_LANE_BY_TYPE) as Array<
     [OrchestrationEffectRequestV2["type"], EffectLane]
@@ -411,6 +424,7 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
       turns: yield* Queue.dropping<void>(64),
       titles: yield* Queue.dropping<void>(64),
       housekeeping: yield* Queue.dropping<void>(64),
+      knowledge: yield* Queue.dropping<void>(64),
     } satisfies Record<EffectLane, Queue.Queue<void>>;
     const cancellationSignals = new Map<string, Deferred.Deferred<void>>();
     const settledSignals = new Map<string, Deferred.Deferred<void>>();
@@ -509,15 +523,17 @@ export const layer: Layer.Layer<EffectOutboxV2, never, SqlClient.SqlClient> = La
               )
             )
             AND (
-              (
-                candidate.effect_type = 'thread-title.generate'
-                AND active.effect_type = 'thread-title.generate'
-              )
-              OR
-              (
-                candidate.effect_type != 'thread-title.generate'
-                AND active.effect_type != 'thread-title.generate'
-              )
+              CASE
+                WHEN candidate.effect_type IN ${sql.in(INDEPENDENT_EFFECT_TYPES)}
+                THEN candidate.effect_type
+                ELSE ''
+              END
+            ) = (
+              CASE
+                WHEN active.effect_type IN ${sql.in(INDEPENDENT_EFFECT_TYPES)}
+                THEN active.effect_type
+                ELSE ''
+              END
             )
             -- A conversation-only rewind touches no files, and a capture that commits after it
             -- finds its run rolled back and discards itself.

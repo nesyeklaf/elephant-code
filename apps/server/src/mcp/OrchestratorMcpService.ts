@@ -1390,6 +1390,10 @@ function turnItemText(item: OrchestrationV2TurnItem): string | null {
       return item.linkStatus === "linked"
         ? `Linked ${item.linkedLabel ?? item.url ?? "an environment"} (${item.linkedAccess}).`
         : `Asked the user to link ${item.url ?? "an environment"}: ${item.linkStatus}.`;
+    case "artifact":
+      return [item.title, item.summary]
+        .filter((part): part is string => typeof part === "string" && part.length > 0)
+        .join("\n");
     case "subagent":
       return item.result ?? item.progress ?? item.prompt;
     case "dynamic_tool":

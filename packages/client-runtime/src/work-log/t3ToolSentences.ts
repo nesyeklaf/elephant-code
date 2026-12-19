@@ -2025,4 +2025,55 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         )}`,
     },
   ],
+  [
+    "Search\nSearching\nSearched\nknowledge items",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Searching knowledge items",
+            completed: "Searched knowledge items",
+            failed: "Failed to search knowledge items",
+            declined: "Declined to search knowledge items",
+            stopped: "Stopped searching knowledge items",
+            other: "Searching knowledge items",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Read\nReading\nRead\na knowledge item",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Reading a knowledge item",
+            completed: "Read a knowledge item",
+            failed: "Failed to read a knowledge item",
+            declined: "Declined to read a knowledge item",
+            stopped: "Stopped reading a knowledge item",
+            other: "Reading a knowledge item",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Save\nSaving\nSaved\na knowledge item",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Saving a knowledge item",
+            completed: "Saved a knowledge item",
+            failed: "Failed to save a knowledge item",
+            declined: "Declined to save a knowledge item",
+            stopped: "Stopped saving a knowledge item",
+            other: "Saving a knowledge item",
+          },
+        )}`,
+    },
+  ],
 ]);

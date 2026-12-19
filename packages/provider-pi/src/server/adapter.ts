@@ -2,7 +2,11 @@ import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import { piHome } from "./usage.ts";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Deterministic artifact ids derive synchronously from thread and name.
+import * as NodeCrypto from "node:crypto";
 import * as NodeUtil from "node:util";
+import { T3_PI_BRAIN_SESSION_ID_ENV } from "@t3tools/pi-brain/schema";
+import { copySessionBrain, resolveSessionBrainDir } from "@t3tools/pi-brain/storage";
 import { trackAgentProcess, AgentScope } from "@t3tools/shared/AgentScope";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
 import { commandDescription } from "@t3tools/shared/toolActivity";
@@ -10,6 +14,12 @@ import { readToolOutputImage } from "@t3tools/shared/toolOutput";
 import { viewedImagePreviewPath } from "@t3tools/shared/mediaPreview";
 import * as Predicate from "effect/Predicate";
 import {
+  IsoDateTime,
+  NonNegativeInt,
+  ThreadArtifactId,
+  ThreadArtifactKind,
+  ThreadArtifactName,
+  ThreadArtifactSummary,
   isDelegatedAppThread,
   ProviderDriverKind,
   TrimmedNonEmptyString,
@@ -32,6 +42,7 @@ import {
   type ProviderInstanceId,
   type MessageId,
   type OrchestrationV2ProviderTurnTokenUsage,
+  type ThreadId,
   type TurnTokenUsage,
 } from "@t3tools/contracts";
 import type { PiSettings } from "../settings.ts";
@@ -89,9 +100,11 @@ import {
 } from "./rpc.ts";
 import {
   buildPiRpcLaunch,
+  materializePiBrainExtension,
   materializePiT3McpExtension,
   piReadOnlyLaunchViolation,
   resolvePiLaunchArgs,
+  type PiBrainLaunchEnv,
 } from "./mcpInjection.ts";
 import {
   PI_FILE_CHANGE_TOOLS,
@@ -207,6 +220,35 @@ function piTodoSteps(result: unknown): ReadonlyArray<OrchestrationV2PlanStep> | 
     text: todo.text,
     status: todo.done ? "completed" : "pending",
   }));
+}
+
+const PiArtifactToolDetailsSchema = Schema.Struct({
+  t3Artifact: Schema.Struct({
+    name: ThreadArtifactName,
+    kind: ThreadArtifactKind,
+    title: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
+    summary: ThreadArtifactSummary,
+    hostPath: TrimmedNonEmptyString.check(Schema.isMaxLength(4096)),
+    userFacing: Schema.Boolean,
+    requestFeedback: Schema.Boolean,
+    revision: NonNegativeInt,
+    updatedAt: IsoDateTime,
+  }),
+});
+
+const decodePiArtifactDetails = Schema.decodeUnknownOption(PiArtifactToolDetailsSchema);
+
+function piArtifactDetails(result: unknown) {
+  const decoded = decodePiArtifactDetails(recordField(result, "details"));
+  return Option.isSome(decoded) ? decoded.value.t3Artifact : undefined;
+}
+
+function derivePiArtifactId(threadId: ThreadId, name: string): ThreadArtifactId {
+  const digest = NodeCrypto.createHash("sha256")
+    .update(`${threadId}\0${name}`)
+    .digest("hex")
+    .slice(0, 24);
+  return ThreadArtifactId.make(`artifact:pi:${digest}`);
 }
 
 function isBoundedStructuredToolValue(value: unknown): boolean {
@@ -536,6 +578,23 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       const extensionPath = readOnlyResearch
         ? undefined
         : yield* provideCacheFs(materializePiT3McpExtension(host.paths.providerStatusCacheDir));
+      const serverSettings = yield* host.settings.get.pipe(Effect.orElseSucceed(() => undefined));
+      const piBrainEnabled =
+        !readOnlyResearch &&
+        (serverSettings?.artifactsEnabled ?? true) &&
+        (serverSettings?.piBrainAutoLoad ?? true);
+      const brainExtensionPath = piBrainEnabled
+        ? yield* provideCacheFs(materializePiBrainExtension(host.paths.providerStatusCacheDir))
+        : undefined;
+      const brainEnv: PiBrainLaunchEnv | undefined = piBrainEnabled
+        ? {
+            knowledgeDir:
+              serverSettings?.knowledgeDirectory ?? path.join(host.paths.stateDir, "knowledge"),
+            knowledgeEnabled: serverSettings?.knowledgeEnabled ?? true,
+            knowledgePromptBudget: serverSettings?.knowledgePromptTokenBudget ?? 1500,
+            sessionId: input.threadId,
+          }
+        : undefined;
       const resolvedLaunchArgs = resolvePiLaunchArgs(options.settings.launchArgs);
       if (!resolvedLaunchArgs.ok) {
         return yield* protocolError(resolvedLaunchArgs.message);
@@ -624,6 +683,8 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             environment: { ...options.environment, T3CODE_THREAD_ID: input.threadId },
             mcpSession,
             extensionPath,
+            brainExtensionPath,
+            brainEnv,
             sessionPath,
             runtimeMode: input.runtimePolicy.runtimeMode,
             readOnlyResearch: researchTools,
@@ -717,6 +778,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       // FIFO per prefix: the extension asks each follow-up right after its own select is answered.
       const customAnswerFollowUps = new Map<string, string[]>();
       const sessionApprovals = new Set<string>();
+      const artifactCreatedAtById = new Map<ThreadArtifactId, string>();
       // Async pi-subagents runs launched in this session, by async id, until they settle.
       const piAsyncRuns = new Map<
         string,
@@ -1636,6 +1698,12 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             ? piTodoSteps(resultRecord)
             : undefined;
         if (toolName === "todo" && completed) turn.toolArgs.delete(toolCallId);
+        const isPiArtifactTool = toolName === "artifact_write" || toolName === "artifact_edit";
+        const artifactDetails =
+          isPiArtifactTool && completed && !isError && !interrupted
+            ? piArtifactDetails(resultRecord)
+            : undefined;
+        if (isPiArtifactTool && completed) turn.toolArgs.delete(toolCallId);
         if (steps !== undefined) {
           const id =
             turn.todoPlan?.id ??
@@ -1663,6 +1731,50 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
           status,
           completedAt: completed ? emittedAt : null,
         } as const;
+        if (artifactDetails !== undefined) {
+          const artifactId = derivePiArtifactId(turn.turnInput.threadId, artifactDetails.name);
+          const createdAt = artifactCreatedAtById.get(artifactId) ?? artifactDetails.updatedAt;
+          artifactCreatedAtById.set(artifactId, createdAt);
+          yield* emit({
+            type: "artifact.updated",
+            driver: PI_PROVIDER,
+            artifact: {
+              id: artifactId,
+              threadId: turn.turnInput.threadId,
+              runId: turn.turnInput.runId,
+              provider: PI_PROVIDER,
+              name: artifactDetails.name,
+              kind: artifactDetails.kind,
+              title: artifactDetails.title,
+              summary: artifactDetails.summary,
+              hostPath: artifactDetails.hostPath,
+              userFacing: artifactDetails.userFacing,
+              requestFeedback: artifactDetails.requestFeedback,
+              status: "active",
+              revision: artifactDetails.revision,
+              createdAt,
+              updatedAt: artifactDetails.updatedAt,
+            },
+          });
+          yield* emit({
+            type: "turn_item.updated",
+            driver: PI_PROVIDER,
+            turnItem: {
+              ...shared,
+              title: artifactDetails.title,
+              type: "artifact",
+              artifactId,
+              name: artifactDetails.name,
+              kind: artifactDetails.kind,
+              summary: artifactDetails.summary,
+              userFacing: artifactDetails.userFacing,
+              requestFeedback: artifactDetails.requestFeedback,
+              artifactStatus: "active",
+              revision: artifactDetails.revision,
+            },
+          });
+          return;
+        }
         if (todoPlan !== null) {
           if (steps !== undefined) {
             yield* emit({
@@ -5359,6 +5471,23 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
                   );
                 },
               }),
+            );
+            const brainEnvWithoutSession: Record<string, string | undefined> = {
+              ...options.environment,
+              [T3_PI_BRAIN_SESSION_ID_ENV]: undefined,
+            };
+            const sourceBrainDir = resolveSessionBrainDir({
+              env: brainEnvWithoutSession,
+              sessionId: source.appThreadId ?? undefined,
+              cwd,
+            });
+            const targetBrainDir = resolveSessionBrainDir({
+              env: brainEnvWithoutSession,
+              sessionId: forkInput.targetThreadId,
+              cwd,
+            });
+            yield* Effect.promise(() =>
+              copySessionBrain(sourceBrainDir, targetBrainDir).catch(() => undefined),
             );
             const now = yield* DateTime.now;
             return yield* registerThread(

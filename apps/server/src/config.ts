@@ -48,6 +48,8 @@ export interface ServerDerivedPaths {
   readonly worktreeCheckoutCacheDir: string;
   readonly attachmentsDir: string;
   readonly browserArtifactsDir: string;
+  /** Knowledge items, unless `knowledgeDirectory` in settings names another folder. */
+  readonly knowledgeDir: string;
   readonly logsDir: string;
   readonly serverTracePath: string;
   readonly providerLogsDir: string;
@@ -171,6 +173,7 @@ export const deriveServerPaths = Effect.fn(function* (
     worktreeCheckoutCacheDir: join(providerStatusCacheDir, "worktree-checkouts"),
     attachmentsDir,
     browserArtifactsDir: join(stateDir, "browser-artifacts"),
+    knowledgeDir: join(stateDir, "knowledge"),
     logsDir,
     serverTracePath: join(logsDir, "server.trace.ndjson"),
     providerLogsDir,

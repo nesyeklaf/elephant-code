@@ -4,6 +4,7 @@ import type * as EffectAcpSchema from "effect-acp/compat";
 import * as AcpWireSchema from "effect-acp/schema-v1";
 
 import {
+  extractAntigravityBrainArtifact,
   extractAntigravityCommand,
   extractAntigravityElicitationForm,
   extractAntigravityUserInputQuestion,
@@ -13,12 +14,17 @@ import {
   antigravityToolOutlivesPrompt,
   classifyAntigravitySubagentToolCall,
   createAntigravityPromptSteerBoundary,
+  inferAntigravityArtifactKind,
+  inferAntigravityArtifactTitle,
   isAntigravityForwardedChildToolUpdate,
+  isAntigravitySessionBrainPath,
   isAntigravityUserInputRequest,
   makeAntigravityUpdateStepsPlans,
   makeAntigravityUserInputResponse,
   normalizeAntigravitySessionUpdate,
   normalizeAntigravityToolCall,
+  normalizeAntigravityWindowsPath,
+  parseAntigravityArtifactSidecar,
   sanitizeAntigravityToolPayload,
   makeAntigravityReadRepair,
 } from "./AntigravityProtocol.ts";
@@ -1227,5 +1233,150 @@ describe("Antigravity forwarded child tool updates", () => {
         hasAssistantReply: true,
       }),
     ).toBe("finalize_prior_reply");
+  });
+});
+
+describe("Antigravity brain artifact parsing", () => {
+  const sessionId = "3e917553-809d-44b9-8006-a87ef0d18406";
+
+  it("normalizes Windows leading-slash drive paths and parses live agy write_file frames", () => {
+    expect(
+      normalizeAntigravityWindowsPath(
+        `/C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/probe_plan.md`,
+      ),
+    ).toBe(`C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/probe_plan.md`);
+    expect(normalizeAntigravityWindowsPath("/home/user/.gemini/antigravity-acp/brain/s/a.md")).toBe(
+      "/home/user/.gemini/antigravity-acp/brain/s/a.md",
+    );
+
+    const start = normalizeAntigravitySessionUpdate({
+      sessionId,
+      update: {
+        sessionUpdate: "tool_call",
+        toolCallId: "write_1",
+        title: "Write probe_plan.md",
+        kind: "edit",
+        status: "in_progress",
+        rawInput: {
+          Path: `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\probe_plan.md`,
+          Content: "# Rollout Plan\n\nDetails here.",
+          Overwrite: true,
+          ArtifactMetadata: {
+            UserFacing: true,
+            RequestFeedback: true,
+            Summary: "Initial rollout plan",
+          },
+        },
+      },
+    });
+    const end = normalizeAntigravitySessionUpdate({
+      sessionId,
+      update: {
+        sessionUpdate: "tool_call_update",
+        toolCallId: "write_1",
+        kind: "edit",
+        status: "completed",
+        locations: [
+          { path: `/C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/probe_plan.md` },
+        ],
+      },
+    });
+    const startEvent = parseSessionUpdateEvent(start).events[0]!;
+    const endEvent = parseSessionUpdateEvent(end).events[0]!;
+    if (startEvent._tag !== "ToolCallUpdated" || endEvent._tag !== "ToolCallUpdated") {
+      throw new Error("Expected ToolCallUpdated events");
+    }
+    const merged = normalizeAntigravityToolCall(
+      mergeToolCallState(startEvent.toolCall, endEvent.toolCall),
+    );
+    const match = extractAntigravityBrainArtifact(sessionId, merged);
+    expect(match).toEqual({
+      name: "probe_plan.md",
+      hostPath: `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\probe_plan.md`,
+      kind: "plan",
+      title: "Rollout Plan",
+      hasInlineMetadata: true,
+      metadata: {
+        userFacing: true,
+        requestFeedback: true,
+        summary: "Initial rollout plan",
+      },
+    });
+
+    // When rawInput is absent (e.g. locations-only update), normalizes the Windows `/C:/...` quirk.
+    const locationsOnly = extractAntigravityBrainArtifact(sessionId, {
+      kind: "edit",
+      data: {
+        locations: [
+          { path: `/C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/walkthrough.md` },
+        ],
+      },
+    });
+    expect(locationsOnly).toEqual({
+      name: "walkthrough.md",
+      hostPath: `C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/walkthrough.md`,
+      kind: "walkthrough",
+      title: "Walkthrough",
+      hasInlineMetadata: false,
+      metadata: {},
+    });
+  });
+
+  it("infers artifact kinds/titles, parses sidecars, and excludes internal, scratch, and cross-session paths", () => {
+    expect(inferAntigravityArtifactKind("implementation_plan.md")).toBe("plan");
+    expect(inferAntigravityArtifactKind("release_walkthrough.md")).toBe("walkthrough");
+    expect(inferAntigravityArtifactKind("perf_report.md")).toBe("report");
+    expect(inferAntigravityArtifactKind("gap_analysis.md")).toBe("report");
+    expect(inferAntigravityArtifactKind("notes.md")).toBe("note");
+    expect(inferAntigravityArtifactTitle(undefined, "probe_plan.md")).toBe("Probe Plan");
+    expect(
+      parseAntigravityArtifactSidecar({
+        summary: "Sidecar summary",
+        updatedAt: "2026-06-20T00:00:00.000Z",
+        requestFeedback: true,
+        userFacing: true,
+      }),
+    ).toEqual({
+      summary: "Sidecar summary",
+      updatedAt: "2026-06-20T00:00:00.000Z",
+      requestFeedback: true,
+      userFacing: true,
+    });
+
+    for (const excludedPath of [
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\.system_generated\\logs\\a.md`,
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\.user_uploaded\\a.md`,
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\scratch\\tmp.md`,
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\probe_plan.md.metadata.json`,
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\other-session\\probe_plan.md`,
+      `C:\\Users\\eysen\\.gemini\\antigravity-acp\\brain\\${sessionId}\\..\\other\\probe_plan.md`,
+      `C:\\projects\\app\\plan.md`,
+    ]) {
+      expect(
+        extractAntigravityBrainArtifact(sessionId, {
+          kind: "edit",
+          data: { rawInput: { Path: excludedPath } },
+        }),
+      ).toBeUndefined();
+    }
+
+    expect(
+      isAntigravitySessionBrainPath(
+        `/C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/scratch/tmp.md`,
+        sessionId,
+      ),
+    ).toBe(true);
+    expect(
+      isAntigravitySessionBrainPath(
+        `/C:/Users/eysen/.gemini/antigravity-acp/brain/${sessionId}/.system_generated/logs/a.md`,
+        sessionId,
+      ),
+    ).toBe(false);
+    expect(
+      isAntigravitySessionBrainPath(
+        `/C:/Users/eysen/.gemini/antigravity-acp/brain/other-session/plan.md`,
+        sessionId,
+      ),
+    ).toBe(false);
   });
 });

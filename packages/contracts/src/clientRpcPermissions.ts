@@ -91,6 +91,18 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.scheduledTasksDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsDelete]: AuthOrchestrationOperateScope,
   [WS_METHODS.homeWidgetsApplyEdits]: AuthOrchestrationOperateScope,
+  [WS_METHODS.artifactsList]: AuthOrchestrationReadScope,
+  // Approving tells the thread's agent to go on, as an answer to its question does.
+  [WS_METHODS.artifactsApprove]: AuthOrchestrationOperateScope,
+  [WS_METHODS.knowledgeList]: AuthOrchestrationReadScope,
+  [WS_METHODS.knowledgeRead]: AuthOrchestrationReadScope,
+  [WS_METHODS.knowledgeSearch]: AuthOrchestrationReadScope,
+  // Knowledge reaches every later agent's prompt, so changing it is directing agents.
+  [WS_METHODS.knowledgeWrite]: AuthOrchestrationOperateScope,
+  [WS_METHODS.knowledgeUpdateMeta]: AuthOrchestrationOperateScope,
+  [WS_METHODS.knowledgeDelete]: AuthOrchestrationOperateScope,
+  // Distilling runs a model on this environment's providers.
+  [WS_METHODS.knowledgeDistillNow]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRunNow]: AuthOrchestrationOperateScope,
   [WS_METHODS.scheduledTasksRotateWebhookToken]: AuthOrchestrationOperateScope,
   [ORCHESTRATION_V2_WS_METHODS.stopWorkflow]: AuthOrchestrationOperateScope,

@@ -1,3 +1,4 @@
+import type { ThreadFeedArtifact } from "@t3tools/client-runtime/work-log/thread-feed";
 import type { ThreadStructure, ThreadStructureRuntime } from "@t3tools/client-runtime/state/shell";
 import { mSource, msg, plural, part } from "gt-react";
 import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/models";
@@ -150,6 +151,15 @@ export type TimelineEntry = (
       readonly itemId: TurnItemId;
       readonly revision: string;
       readonly mcpApp: McpAppReference;
+    }
+  | {
+      readonly id: string;
+      readonly kind: "artifact";
+      readonly createdAt: string;
+      readonly runId: RunId | null;
+      readonly sourceThreadId: ThreadId;
+      readonly itemId: TurnItemId;
+      readonly artifact: ThreadFeedArtifact;
     }
   | {
       readonly id: string;
@@ -761,6 +771,32 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         createdAt,
         historyOrdinal: item.ordinal,
         proposedPlan,
+        ...attemptMetadata,
+      });
+      continue;
+    }
+
+    if (item.type === "artifact") {
+      if (!item.userFacing) continue;
+      entries.push({
+        id: `artifact:${row.visibility}:${row.sourceThreadId}:${row.sourceItemId}`,
+        kind: "artifact",
+        createdAt,
+        historyOrdinal: item.ordinal,
+        runId: item.runId,
+        sourceThreadId: row.sourceThreadId,
+        itemId: row.sourceItemId,
+        artifact: {
+          artifactId: item.artifactId,
+          name: item.name,
+          kind: item.kind,
+          title: item.title?.trim() || item.name,
+          summary: item.summary,
+          userFacing: item.userFacing,
+          requestFeedback: item.requestFeedback,
+          artifactStatus: item.artifactStatus,
+          revision: item.revision,
+        },
         ...attemptMetadata,
       });
       continue;

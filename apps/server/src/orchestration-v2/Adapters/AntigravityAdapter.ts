@@ -1,8 +1,13 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Deterministic artifact ids derive synchronously from thread and name.
+import * as NodeCrypto from "node:crypto";
 import {
   ANTIGRAVITY_DEFAULT_MODEL,
   ProviderDriverKind,
   ProviderInstanceId,
+  ThreadArtifactId,
   type ProviderSetupError,
+  type ThreadArtifact,
+  type ThreadId,
 } from "@t3tools/contracts";
 import type { SelfInvocation } from "@t3tools/shared/nodeRuntime";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -12,6 +17,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as EffectAcpErrors from "effect-acp/errors";
@@ -43,6 +50,10 @@ import {
   readAntigravitySubagentTranscript,
 } from "../../provider/acp/AntigravityChildWork.ts";
 import { readAntigravityClientTextFile } from "../../provider/acp/AntigravityClientFiles.ts";
+import {
+  antigravityManagedPath,
+  antigravityProfileRoot,
+} from "../../provider/acp/AntigravityProfilePaths.ts";
 import { watchAntigravityPromptOutcome } from "../../provider/acp/AntigravityTurnOutcome.ts";
 import {
   antigravityApprovalOptions,
@@ -56,13 +67,16 @@ import {
   antigravitySubagentOutput,
   classifyAntigravitySubagentToolCall,
   createAntigravityPromptSteerBoundary,
+  extractAntigravityBrainArtifact,
   extractAntigravityElicitationForm,
   extractAntigravityUserInputQuestion,
+  inferAntigravityArtifactTitle,
   isAntigravityForwardedChildToolUpdate,
   makeAntigravityReadRepair,
   makeAntigravityUpdateStepsPlans,
   makeAntigravityUserInputResponse,
   normalizeAntigravityToolCall,
+  parseAntigravityArtifactSidecar,
 } from "../../provider/acp/AntigravityProtocol.ts";
 import { isAntigravitySignInRequiredError } from "../../provider/antigravityAuthSupport.ts";
 import {
@@ -75,6 +89,17 @@ import { AntigravityProviderCapabilities } from "../../provider/acp/AntigravityC
 
 const ANTIGRAVITY_IDLE_TIMEOUT_MS = 30 * 60_000;
 const ANTIGRAVITY_PROVIDER = ProviderDriverKind.make("antigravity");
+const ANTIGRAVITY_ARTIFACT_SIDECAR_MAX_BYTES = 64 * 1024;
+const ANTIGRAVITY_ARTIFACT_HEADING_READ_BYTES = 4 * 1024;
+const decodeArtifactSidecarJson = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown));
+
+function deriveAntigravityArtifactId(threadId: ThreadId, name: string): ThreadArtifactId {
+  const digest = NodeCrypto.createHash("sha256")
+    .update(`${threadId}\0${name}`)
+    .digest("hex")
+    .slice(0, 24);
+  return ThreadArtifactId.make(`artifact:antigravity:${digest}`);
+}
 // Updates agy sends only once it works on a prompt, unlike session metadata.
 const ANTIGRAVITY_PROMPT_ACTIVITY: ReadonlySet<string> = new Set([
   "user_message_chunk",
@@ -160,6 +185,59 @@ export function makeAntigravityAcpAdapterFlavor(
   options: AntigravityAdapterOptions & AntigravityFlavorServices,
 ): AcpAdapterFlavor {
   const { profileDirectory } = options;
+  const artifactStateById = new Map<
+    ThreadArtifactId,
+    { revision: number; readonly createdAt: string }
+  >();
+  const readArtifactSidecar = Effect.fnUntraced(function* (
+    sessionId: string,
+    relativeName: string,
+  ) {
+    if (profileDirectory === undefined) return undefined;
+    const segments = relativeName.split("/");
+    const fileName = segments.at(-1);
+    if (!fileName) return undefined;
+    const sidecarSegments = [
+      "antigravity-acp",
+      "brain",
+      sessionId,
+      ...segments.slice(0, -1),
+      `${fileName}.metadata.json`,
+    ];
+    const resolved = yield* Effect.promise(async () => {
+      const root = await antigravityProfileRoot(profileDirectory);
+      if (root === undefined) return undefined;
+      return antigravityManagedPath(root, sidecarSegments, "file").catch(() => undefined);
+    });
+    if (resolved === undefined || resolved.info.size > ANTIGRAVITY_ARTIFACT_SIDECAR_MAX_BYTES) {
+      return undefined;
+    }
+    const text = yield* options.fileSystem
+      .readFileString(resolved.path)
+      .pipe(Effect.orElseSucceed(() => undefined));
+    if (text === undefined) return undefined;
+    const parsed = decodeArtifactSidecarJson(text);
+    return Option.isSome(parsed) ? parseAntigravityArtifactSidecar(parsed.value) : undefined;
+  });
+  const readArtifactHeadingTitle = Effect.fnUntraced(function* (
+    sessionId: string,
+    relativeName: string,
+  ) {
+    if (profileDirectory === undefined) return undefined;
+    const segments = ["antigravity-acp", "brain", sessionId, ...relativeName.split("/")];
+    const resolved = yield* Effect.promise(async () => {
+      const root = await antigravityProfileRoot(profileDirectory);
+      if (root === undefined) return undefined;
+      return antigravityManagedPath(root, segments, "file").catch(() => undefined);
+    });
+    if (resolved === undefined) return undefined;
+    const text = yield* options.fileSystem.readFileString(resolved.path).pipe(
+      Effect.map((content) => content.slice(0, ANTIGRAVITY_ARTIFACT_HEADING_READ_BYTES)),
+      Effect.orElseSucceed(() => undefined),
+    );
+    if (text === undefined) return undefined;
+    return inferAntigravityArtifactTitle(text, relativeName);
+  });
   const antigravityClientFileRoots = (cwd: string | null, extraRoots: ReadonlyArray<string>) => [
     ...(cwd === null ? [] : [cwd]),
     ...extraRoots,
@@ -413,7 +491,12 @@ export function makeAntigravityAcpAdapterFlavor(
           request,
         }),
     },
-    permissionDisposition: antigravityPermissionDisposition,
+    permissionDisposition: (policy, request) =>
+      antigravityPermissionDisposition(
+        policy,
+        request,
+        profileDirectory === undefined ? undefined : { profileDirectory },
+      ),
     approvalOptions: antigravityApprovalOptions,
     approvalPresentation: antigravityApprovalPresentation,
     extractPermissionQuestion: (request) => {
@@ -426,6 +509,61 @@ export function makeAntigravityAcpAdapterFlavor(
     },
     extractElicitationForm: extractAntigravityElicitationForm,
     normalizeToolCall: normalizeAntigravityToolCall,
+    extractArtifactUpdate: Effect.fnUntraced(function* ({
+      sessionId,
+      threadId,
+      runId,
+      toolCall,
+      nowIso,
+    }): Effect.fn.Return<ThreadArtifact | undefined> {
+      const serverSettings = yield* options.host.settings.get.pipe(
+        Effect.orElseSucceed(() => undefined),
+      );
+      if (serverSettings?.artifactsEnabled === false) return undefined;
+      const match = extractAntigravityBrainArtifact(sessionId, toolCall);
+      if (match === undefined) return undefined;
+      const needsSidecar =
+        !match.hasInlineMetadata ||
+        match.metadata.userFacing === undefined ||
+        match.metadata.requestFeedback === undefined ||
+        match.metadata.summary === undefined;
+      const sidecar = needsSidecar ? yield* readArtifactSidecar(sessionId, match.name) : undefined;
+      const userFacing = match.metadata.userFacing ?? sidecar?.userFacing ?? true;
+      if (!userFacing) return undefined;
+      const requestFeedback = match.metadata.requestFeedback ?? sidecar?.requestFeedback ?? false;
+      const summary = match.metadata.summary ?? sidecar?.summary ?? "";
+      const rawInput = toolCall.data.rawInput;
+      const hasInlineContent =
+        typeof rawInput === "object" &&
+        rawInput !== null &&
+        typeof (rawInput as Record<string, unknown>).Content === "string";
+      const title = hasInlineContent
+        ? match.title
+        : ((yield* readArtifactHeadingTitle(sessionId, match.name)) ?? match.title);
+      const artifactId = deriveAntigravityArtifactId(threadId, match.name);
+      const existing = artifactStateById.get(artifactId);
+      const revision = (existing?.revision ?? 0) + 1;
+      const updatedAt = sidecar?.updatedAt ?? match.metadata.updatedAt ?? nowIso;
+      const createdAt = existing?.createdAt ?? updatedAt;
+      artifactStateById.set(artifactId, { revision, createdAt });
+      return {
+        id: artifactId,
+        threadId,
+        runId,
+        provider: ANTIGRAVITY_PROVIDER,
+        name: match.name,
+        kind: match.kind,
+        title,
+        summary,
+        hostPath: match.hostPath,
+        userFacing: true,
+        requestFeedback,
+        status: "active",
+        revision,
+        createdAt,
+        updatedAt,
+      };
+    }),
     extractSubagentUpdate: extractAntigravitySubagentUpdate,
     supportsImagePrompts: true,
     compactViaAdvertisedCommand: true,

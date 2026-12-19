@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 
 import { NonNegativeInt, ThreadId, TrimmedNonEmptyString, TurnItemId } from "./baseSchemas.ts";
+import { KnowledgeArtifactFileName, KnowledgeItemId, ThreadArtifactId } from "./brainArtifacts.ts";
 import {
   PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
   PROVIDER_SEND_TURN_MAX_FILE_BYTES,
@@ -77,6 +78,19 @@ export const AssetResource = Schema.Union([
     cwd: TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
     url: TrimmedNonEmptyString.check(Schema.isMaxLength(2048)),
     repository: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(512))),
+  }),
+  // `relativePath` names a file beside the artifact, such as an image it embeds; absent is the
+  // artifact itself. The server resolves both inside the artifact's brain folder.
+  Schema.TaggedStruct("thread-artifact", {
+    threadId: ThreadId,
+    artifactId: ThreadArtifactId,
+    relativePath: Schema.optionalKey(
+      TrimmedNonEmptyString.check(Schema.isMaxLength(ASSET_PATH_MAX_LENGTH)),
+    ),
+  }),
+  Schema.TaggedStruct("knowledge-artifact", {
+    knowledgeId: KnowledgeItemId,
+    fileName: KnowledgeArtifactFileName,
   }),
 ]);
 export type AssetResource = typeof AssetResource.Type;

@@ -2685,6 +2685,66 @@
       }
     ]
   ],
+  "729bcf37876f7192": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Searched knowledge ", ["count"], " time"],
+        "other": ["Searched knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "640d7651bc96098a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to search knowledge ", ["count"], " time"],
+        "other": ["Tried to search knowledge ", ["count"], " times"]
+      }
+    ]
+  ],
+  "51cf9917fef0a68d": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Read ", ["count"], " knowledge item"],
+        "other": ["Read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "de4ed5c0232ac0e6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to read ", ["count"], " knowledge item"],
+        "other": ["Tried to read ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "f4f4a59d39c385af": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " knowledge item"],
+        "other": ["Saved ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "c88c37da19313afe": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " knowledge item"],
+        "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Thread kopiert",
   "f8dd92a3549f906f": "Thread konnte nicht kopiert werden",
   "86dc00963b0c0848": "PR-Link kopiert",
@@ -5740,6 +5800,7 @@
   "3731506899160dae": "Tool-Aufruf",
   "16f96e4020f1904a": "Vorgeschlagener Plan",
   "91fd96002f12aebc": "Plan aktualisiert",
+  "ef327596025a8dba": "Artefakt",
   "dcd6d2153897f9d9": "Benutzernachricht",
   "f43267cdde770d6a": "Assistentennachricht",
   "9e04b82c3fc2dbe5": [
@@ -6740,6 +6801,11 @@
   "04c97ae61f290b83": "Nebenchats sind nach der ersten Nachricht verfügbar.",
   "48b6684ebd5e0190": "Verfügbar, sobald der Worktree des Threads eingerichtet ist.",
   "f8abce94738017ae": "Kontext konnte nicht komprimiert werden.",
+  "6feab469702f9bcc": ["\"", ["title"], "\" freigegeben. Bitte fortfahren."],
+  "5c3e070738a54520": "Thread konnte nicht fortgesetzt werden",
+  "8b4418e3c54c9ec8": "Beim Senden ist ein Fehler aufgetreten.",
+  "fb3d03a2c97b421a": "Zuerst Kommentare hinzufügen",
+  "44868d88d0006b51": "Markiere Text im Artefakt für Inline-Kommentare oder schreibe im Eingabefeld.",
   "b5c3bd0f05b3cde3": "Der Chat kann gerade keine Eingaben annehmen.",
   "a4207f6bc2774754": [
     [
@@ -6822,6 +6888,7 @@
   "6e63446be265174c": "Issues öffnen",
   "c239ef746faef305": "T3 Code in einer anderen App verwenden (MCP)",
   "c4a57796810f295b": "Workflows öffnen",
+  "1677232dcedddd7f": "Wissen öffnen",
   "cb786d50180baabf": "Nutzung öffnen",
   "43bf8f748f083289": "Nächsten Arbeitsbereich fokussieren",
   "b67bb846c01caafa": "Vorherigen Arbeitsbereich fokussieren",
@@ -9534,6 +9601,16 @@
   ],
   "011b1ef726fa9928": "Scrolle in beiden Teilen, um alles zu lesen.",
   "6c6e16b9488f8b91": "Scrolle, um alles zu lesen.",
+  "02acb1e45d249c37": "Plan",
+  "c3e27ea085fcc323": "Walkthrough",
+  "281089c3b6bb21a1": "Bericht",
+  "e517a9d634632493": "Notiz",
+  "3f5f629cd7e397fb": "Freigegeben",
+  "d9757a6727aba640": "Verworfen",
+  "aad24445a9168166": "Prüfung angefordert",
+  "6d310885060dc2f4": "Die Zwischenablage-API ist beim Kopieren des Artefakts nicht verfügbar.",
+  "f74edc43a7d8c5b8": "Artefakt konnte nicht in die Zwischenablage kopiert werden.",
+  "87d7d1fe871c597e": "Artefakt konnte nicht kopiert werden",
   "66d7c8b47243bc61": ["Zur zitierten Antwort: ", ["label"]],
   "68022c0f55362724": ["Zur Antwort, auf die sich dies bezieht: ", ["label"]],
   "f0dee97ffafeeb7d": ["Zitierten Assistententext anzeigen: ", ["label"]],
@@ -10399,12 +10476,19 @@
   "6daa4fed550a9d8e": "Arbeitsbereichspfad ist nicht verfügbar",
   "59b1319c8aabaa79": "Dieser Thread hat keinen Arbeitsbereichspfad zum Speichern.",
   "6000c9d9d237a5f1": "Gib einen Arbeitsbereichspfad ein",
+  "3c53f91b73a79ac0": "Artefakt im Arbeitsbereich gespeichert",
+  "ce5cc4d0da498dff": "Artefakt konnte nicht gespeichert werden",
   "0cd7bc65f49511c7": "Plan im Arbeitsbereich gespeichert",
   "63dd1b5421a581ed": "Plan konnte nicht gespeichert werden",
   "a5f71ece2dcb7510": "Beim Speichern ist ein Fehler aufgetreten.",
+  "8186aef9ffbda6a3": "Artefakt freigegeben",
+  "7c2d96a9845741de": "Artefakt konnte nicht freigegeben werden",
+  "34233fc9be0b1c6c": "Beim Freigeben ist ein Fehler aufgetreten.",
   "aa777039f667dfd0": "Plan",
   "edc383735f7efaa6": "Planaktionen",
   "b873028b281c2720": "Kopiert!",
+  "11bf62a99de0b217": "Markdown kopieren",
+  "41279969b6dd594e": "Artefakt-Aktionen",
   "493f112918702671": "In die Zwischenablage kopieren",
   "83573caaca81c9e4": "Plan einklappen",
   "ab327fb1fdb92a79": "Plan ausklappen",
@@ -10414,6 +10498,11 @@
   "b1d47cb8da547ee1": "Threads bleiben in ihren aktuellen Listen.",
   "ac670afc4c280e6f": "Als Markdown herunterladen",
   "7b4d16e6e203579d": "Im Arbeitsbereich speichern",
+  "5110a8c88de1323d": "Artefakt neu laden",
+  "f00612eb9f3a8410": "Markiere beliebigen Text unten, um Inline-Kommentare im Eingabefeld hinzuzufügen.",
+  "71cf6f6669490f07": "Kommentare senden",
+  "f7b26de05574bb3a": "Freigeben & weiter",
+  "e68d3784014ddcae": "Artefakt im Arbeitsbereich speichern",
   "2e6574ee1fa81515": "Plan im Arbeitsbereich speichern",
   "954be62193f24a4c": [
     "Gib einen Pfad relativ zu",
@@ -10672,6 +10761,7 @@
       "v": "v"
     }
   ],
+  "bbb056dfb2f5537f": "Artefakte",
   "6cfcdea92cfd773f": "Versionskontrolle",
   "913eaa8bec3d6292": "Drücke Leertaste oder Eingabe, um einen Block aufzunehmen. Verschiebe ihn mit den Pfeiltasten, lege ihn mit Leertaste oder Eingabe ab und brich mit Escape ab.",
   "aef65e1ba59f67a4": [["item"], " aufgenommen."],
@@ -11663,6 +11753,7 @@
   "7622fc5f36567f48": "Eine Nebenfrage in einem neuen Nebenchat stellen",
   "fc03ea4f0b8998b7": "Wie /side",
   "cdba0f49a3696806": "Eine neue Sitzung starten; frühere Nachrichten bleiben sichtbar",
+  "946291405ef1356e": "Dauerhaften Wissenseintrag aus diesem Chat speichern oder aktualisieren",
   "5b64e8bec77304dd": "Anbieterbefehl ausführen",
   "e9be2b28ba668425": [["scope"], "-Skill"],
   "574819fc38a37ad1": "Anbieter-Skill ausführen",
@@ -12590,6 +12681,7 @@
   "d3712f31ab236465": "Diese Datei ist nicht verfügbar.",
   "7cf00bd57f039338": "Datei",
   "d78cfeb7477ba03b": "Diese Verbindung kann keine Host-Dateien lesen.",
+  "b63cfca30d9718f7": "Artefakt konnte nicht geladen werden.",
   "9fff0b93f46f5dc7": "Datei im Vorschaubrowser öffnen",
   "66d2a0e6e11d4d16": "Datei-Explorer ausblenden",
   "7d27e8133c7cd702": "Datei-Explorer anzeigen",
@@ -13037,6 +13129,31 @@
   "1d1268c1a332a292": "Verknüpfung mit diesem Thread aufheben",
   "882a7614e3caa566": "Mit diesem Thread verknüpfen",
   "bdb2f1444e74c895": "Issue mit einem Thread verknüpfen",
+  "efb7c898895f6719": "Quell-Thread öffnen",
+  "a291acb41bdc81bf": "Wissenseinträge konnten nicht geladen werden.",
+  "da81a99bef5d9dd9": "Wissensdatei konnte nicht gelesen werden.",
+  "59307860ccde2a52": "Titel eingeben",
+  "d5be79975701ba8e": "Ungültiger Dateiname",
+  "1b0b6a926cced8d8": "Verwende einen einfachen Dateinamen wie overview.md ohne Schrägstriche.",
+  "5db0759e9ce3b3c4": "Wissenseintrag gespeichert",
+  "4597f7439f6d0900": "Wissenseintrag konnte nicht gespeichert werden",
+  "14ce71ed1ecdbb1b": "Pin-Status konnte nicht aktualisiert werden",
+  "5cfcdc7f7c979224": "Wissenseintrag archiviert",
+  "bc67af8c5e4d81ee": "Wissenseintrag wiederhergestellt",
+  "57670e6e80e705bf": "Archivstatus konnte nicht aktualisiert werden",
+  "f569c7e4da6420ff": "Wissenseintrag gelöscht",
+  "bfdb5891c5b42166": "Wissenseintrag konnte nicht gelöscht werden",
+  "8603bef20af5b375": "Wissensdestillation eingereiht",
+  "4fa3fe5f05ecc879": "Nichts Neues zum Destillieren",
+  "3b462e7ece107235": "Thread konnte nicht destilliert werden",
+  "fbbb8c3a5baf67b1": "Wissen",
+  "f4da875527c70258": "Wissen-Breadcrumb",
+  "7034b55654a95c03": ["\"", ["title"], "\" in Wissen destillieren"],
+  "01a1df57b198eb45": "Kein Thread zum Destillieren verfügbar",
+  "79731b344ee0197d": "Wissensbereich filtern",
+  "0eb5e0fdc7917abf": "Projektfilter",
+  "d3d670cf8014106c": "Wissen durchsuchen (FTS5)...",
+  "b6d0bd7f2e3d326e": "Wissen durchsuchen",
   "0b5fd614f5e2d41c": "Offen",
   "aafd11c2573b140b": "Geschlossen",
   "80934a4c6acdae70": "Alle",
@@ -17716,6 +17833,47 @@
   "a8db80235fa5f820": "Behaltene übersprungene Läufe auf Standard zurücksetzen",
   "b02798098387a77e": "Behaltene übersprungene Läufe",
   "bb45f1f3e73b1a88": "Gemischt",
+  "a34666611b13c7e8": "Zeige Thread-Artefakte (Pläne, Walkthroughs, Berichte und Notizen) als Karten im Verlauf und prüfe sie im rechten Panel.",
+  "ce23300ad111a254": "Thread-Artefakte auf Standard zurücksetzen",
+  "62c84114d4bd4450": "Thread-Artefakte aktivieren",
+  "5797da0115ee3431": "Öffne ein Artefakt automatisch im rechten Panel, wenn ein Agent eine Prüfung für eine neue Revision anfordert.",
+  "27a87241e250d640": "Automatisches Öffnen von Artefakten auf Standard zurücksetzen",
+  "f47343f0cf342267": "Artefakte bei Prüfungsanfrage automatisch öffnen",
+  "3e3808c592b7aa33": "Lade die gebündelte Pi-Brain-Erweiterung automatisch in Pi-Sitzungen, damit Pi strukturierte Artefakte schreiben sowie Wissenseinträge lesen und aktualisieren kann.",
+  "4ee5e9af29bb1c7f": "Automatisches Laden von Pi Brain auf Standard zurücksetzen",
+  "0f316d6c042db0fc": "Pi-Brain-Erweiterung automatisch laden",
+  "1401a04f23a99f0e": "Speichere dauerhafte Projekt- und globale Wissenseinträge threadübergreifend und stelle sie Agenten bereit.",
+  "4e5b4f4915661454": "Dauerhaftes Wissen auf Standard zurücksetzen",
+  "afb1ace2c6dbef4d": "Dauerhaftes Wissen aktivieren",
+  "bd774e23f6aa78d1": "Destilliere abgeschlossene Threads automatisch im Hintergrund in Projekt- oder globale Wissenseinträge.",
+  "9facfcf7932fca83": "Automatische Wissensdestillation auf Standard zurücksetzen",
+  "817922f24bc55c91": "Threads automatisch in Wissen destillieren",
+  "a00a33e62ea155f1": "Modell für den Hintergrund-Wissensdestiller. Wenn deaktiviert, wird das Textgenerierungsmodell der Umgebung verwendet.",
+  "dcb3f2e97bf61643": "Modell für Wissensdestillation",
+  "fa90553131cd5b12": "Wissensmodell nicht gespeichert",
+  "c5bac391981731b1": "Eigenes Modell für Wissensdestillation verwenden",
+  "5096892850d49f97": "Minuten, die ein Thread nach dem Abschließen inaktiv bleibt, bevor die automatische Destillation startet (1–1440).",
+  "ab606bd9a53c3093": "Leerlaufverzögerung der Destillation auf Standard zurücksetzen",
+  "e8cff76b981c0acd": "Leerlaufverzögerung der Destillation in Minuten",
+  "533bdb9b82440a46": "Gib eine ganze Zahl zwischen 1 und 1440 ein",
+  "3b3ea10acb6f2f5d": "Mindestanzahl abgeschlossener Durchgänge, bevor ein Thread automatisch destilliert wird (1–1000).",
+  "e5584c90bf9cfb19": "Mindestanzahl Durchgänge auf Standard zurücksetzen",
+  "b85ae42c654106a3": "Mindestanzahl Durchgänge vor Destillation",
+  "0cb9089b20077668": "Gib eine ganze Zahl zwischen 1 und 1000 ein",
+  "9a7c365343edcbc9": "Ungefähres Token-Budget für den Wissensindex beim Thread-Start. Auf 0 setzen, um ihn aus Prompts auszulassen (0–32000).",
+  "ddb7cc645b603ed8": "Token-Budget für Wissensindex auf Standard zurücksetzen",
+  "df4f4895bac1ae20": "Token-Budget für Wissensindex",
+  "c2dfafa7cc3042f2": "Gib eine ganze Zahl zwischen 0 und 32000 ein",
+  "ca399efe60ae63ef": "Benutzerdefiniertes Verzeichnis für Wissenseinträge. Leer lassen, um das Standard-Statusverzeichnis der Umgebung zu nutzen.",
+  "daaf0a5a88320b3e": "Wissensverzeichnis auf Standard zurücksetzen",
+  "c2a4d31b9092226a": "Wissensverzeichnis",
+  "4dfb82c54d497314": "Standard (<stateDir>/knowledge/)",
+  "8b17b1d9b38816f5": "Zusätzliche Vorgaben für den Wissensdestiller: welche Konventionen er festhalten, was er ignorieren oder wie er Einträge ordnen soll.",
+  "6afae0908da2a991": "Anweisungen für Wissensdestillation auf Standard zurücksetzen",
+  "f553206376e46723": "Anweisungen für Wissensdestillation",
+  "69eb4ddd77dbe8c3": "Fokussiere dich auf dauerhafte Architekturentscheidungen, Testbefehle und wiederkehrende Stolperfallen. Überspringe temporäre Debugging-Details.",
+  "e8d2d1e57672f99f": "Verbinde eine Umgebung, um ihr Modell für die Wissensdestillation zu wählen.",
+  "ccb26f529980f74d": "Textgenerierungsmodell erben",
   "8c876bf61f962449": "Nach einer Runde eine vorhergesagte nächste Nachricht im leeren Eingabefeld anzeigen, sofern der Anbieter das unterstützt. Im Web und auf dem Desktop übernimmt Tab sie, auf Mobilgeräten die Leertaste. Jede ist eine zusätzliche gecachte Anfrage in deinem Tarif. Offene Threads übernehmen eine Änderung eventuell erst nach einem Neustart.",
   "ab8c13ed56c1c28b": "Nächsten Prompt vorschlagen",
   "bfe8496c33b2169d": "Komprimierung im Hintergrund",
@@ -18955,6 +19113,43 @@
   "38a217dd7e45602f": "Umgebung nicht verfügbar",
   "7fb7c49543b38696": "z. B. Nach Sentry-Issues suchen",
   "fcc3128b08de70fe": "Projekt auswählen",
+  "6d0808b424710be6": "Wissenseintrag erstellt",
+  "9f99cddd0dd8dff9": "Wissenseintrag konnte nicht erstellt werden",
+  "773e897b0ee810c3": "Wissensbereich",
+  "ec88119e5d2dfbe2": "Global",
+  "ffafd2577e92e203": "Projekt auswählen",
+  "90cfa0899a805155": "z. B. Release-Checkliste",
+  "282bdb8c6b7e2c1f": "Kurze Zusammenfassung für Agenten-Prompts",
+  "20084a9872e583ef": "Schreibe Markdown-Notizen, Architekturregeln oder Schritt-für-Schritt-Konventionen...",
+  "24ef5e92c5cd05b9": "Eintrag anheften",
+  "24c0237ec82ed033": "Wissen",
+  "41917ab8eca6916f": "Aktiven Thread destillieren",
+  "484ae57d4c6f76e8": "Neuer Eintrag",
+  "cb48165cfef6171c": "Keine verbundene Umgebung",
+  "25b96e300cc0bd25": "Verbinde eine Umgebung, um dauerhafte Wissenseinträge anzuzeigen und zu bearbeiten.",
+  "49e3e7b15e73e2b9": "Wissen nicht verfügbar",
+  "b82e512de9e6c04c": "Diese Verbindung hat keine Berechtigung, Wissenseinträge zu lesen.",
+  "a65ad03dda72be9a": "Alle",
+  "f809264e08dbdbe2": "Global",
+  "9e0e71048f2e77ca": "Archiviert",
+  "9eda62107551fc6d": "Alle Projekte",
+  "dd81725baf8a62f0": [
+    "Dieser Bereich enthält ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " aktive Wissenseinträge. Archiviere oder führe ältere Einträge zusammen, damit Agenten-Prompts kompakt bleiben."
+  ],
+  "4a105b537fa92cdd": "Wissen wird geladen...",
+  "4f5d81e3c2ee4d76": "Keine passenden Einträge",
+  "136a2b9185dea475": "Keine archivierten Einträge",
+  "70d7c1e980d28776": "Noch keine Wissenseinträge",
+  "ce7c7d87085a39b7": "Versuche einen anderen Suchbegriff oder wechsle den Bereich.",
+  "f02da380168127b4": "Erstelle manuell einen Wissenseintrag, nutze /learn im Chat oder destilliere einen Thread.",
+  "b67dfd6af7548dc9": "Angeheftet",
+  "53c89b6773baa2a3": "Wissenseintrag auswählen",
+  "37c92dc29928cce4": "Wähle einen Eintrag aus der Liste, um seine Markdown-Dateien anzuzeigen oder zu bearbeiten.",
   "855b8ea5de8616f2": "Checkout-Pfad",
   "86d681e02962bb29": "Prompt",
   "e5e19dc51cb59522": "Was soll der Agent bei jeder Ausführung tun?",
@@ -19064,6 +19259,11 @@
   "a6163bffd6001d73": "1Password-Anbieter hinzufügen",
   "bb3d45845cb2f870": "Persönlich",
   "bfea440b9c1f4c9d": "Änderungen speichern",
+  "3821f6519639d01a": "Wird gelöscht...",
+  "dda0b75fc5854fda": "Löschen",
+  "ea48ce00d92d6577": "Ungültiger Slug",
+  "80692f3bef2ba0bf": "Verwende Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche.",
+  "abc563e696ef92d9": "Verwende einen einfachen Dateinamen wie overview.md.",
   "8fce5b783b71ed3f": [
     "Anbietervariablen auf ",
     {
@@ -19800,6 +20000,7 @@
   "2c6b81d2ab02f19e": "Aufnahmezugriff konnte nicht verifiziert werden",
   "549d8157b9c49f9e": "Einrichtung der Aufnahme konnte nicht geschlossen werden",
   "d1be1ccc03646cd9": "SnapShots",
+  "5b1df3c4e5f3ce9d": "Artefakte & Wissen",
   "bfad07eceead735c": "Aufnahmeeinstellungen werden aktualisiert…",
   "25e426ab34432e18": "Snapshots aktivieren",
   "3f9d4ab9bd078285": "Text und Bedienelemente einbeziehen, wenn die App sie bereitstellt.",
@@ -21446,6 +21647,18 @@
   "d5a157cc8a5c372f": "bestätigung desktop app beenden direkt halten doppelklick zweimal drücken",
   "2446344cc0192553": "generierte thread-titel versionskontrolle inhalt standard anbieter",
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
+  "53cdd89b430c3bfd": "artefakte brain plan walkthrough bericht notiz prüfung artifacts review",
+  "569c9a44e2dd4bdf": "artefakte feedback prüfung rechtes panel automatisch öffnen artifacts",
+  "b210c408cfb56777": "pi brain erweiterung artefakte wissen autoload extension",
+  "ee513f70ee4a768e": "wissen speicher brain einträge dauerhaft threadübergreifend knowledge memory",
+  "3988a23b38a91f15": "wissen destillation hintergrund automatisch extrahieren knowledge distill",
+  "54169dc6ffa84e3a": "wissen modell textgenerierung destiller llm knowledge model",
+  "fa0c21e1e8be4d09": "Leerlaufverzögerung der Destillation",
+  "3adfa52aaa57f15c": "wissen destillation leerlauf minuten verzögerung warten knowledge distill idle",
+  "a0df4eed7504f170": "wissen destillation mindestanzahl durchgänge schwellenwert knowledge min turns",
+  "5bd18f8da60b345c": "wissen token budget index prompt injektion kontext knowledge",
+  "781c895aa543916d": "wissen verzeichnis ordner pfad speicherort knowledge directory",
+  "2e42dada79dc0abd": "wissen anweisungen benutzerdefinierter prompt richtlinien regeln knowledge instructions",
   "4a586e2689f2d497": "info nach updates suchen herunterladen installieren upgrade version",
   "44d8a71d6a8af6ff": "release-kanal stabil latest nightly vorabversion",
   "57e546f4a6e5972e": "t3-Befehl",
@@ -21611,6 +21824,7 @@
   "2fbd421139ce3c29": "Zurück",
   "c4828c33d09ed09c": "Vorwärts",
   "18600b36873c0a35": "T3-Code-Startseite",
+  "0001bf5515f17555": "Wissen",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21770,6 +21984,29 @@
   ],
   "4b53176b7af3d87a": "Thread zurückstellen",
   "9f20632581a1de90": "Anheften",
+  "4fc630d6b2bf647f": "Wiederherstellen",
+  "c6e1d4f94545dc5a": "Archivieren",
+  "aba29e77e52bca46": "Löschen",
+  "3ac8ed47fe50bd34": "Titel",
+  "221fa1f79958e694": "Dateiname",
+  "c710ee112651e1dd": "Zusammenfassung",
+  "413f8ae679d96ed7": "Markdown-Inhalt",
+  "358b799645002d53": "Inhalt wird geladen...",
+  "41fe6b862f9ffcb1": "Quell-Threads",
+  "5c46a49040e096a0": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " löschen?"
+  ],
+  "717548cea2b4c8ca": "Dadurch werden der Ordner des Wissenseintrags und alle zugehörigen Markdown-Dateien dauerhaft aus dieser Umgebung entfernt.",
+  "8b59f5151a664d03": "Neuer Wissenseintrag",
+  "03ae8502d8ef371a": "Speichere dauerhafte Konventionen, Architekturnotizen oder Abläufe, die Agenten über Threads hinweg nutzen können.",
+  "5932e39f562fbbdf": "Bereich",
+  "05fee01450a2c460": "Slug",
+  "0678b1832320a08d": "Eintrag anheften",
+  "a2997dea1089c7ad": "Angeheftete Einträge bleiben im Wissensindex für Agenten priorisiert.",
   "fcd14f3717170dae": "Loslösen",
   "8e800a9dfe7f9487": "Erledigen",
   "dd46b84dfd8849bd": "Erledigt aufheben",
@@ -23687,6 +23924,8 @@
   "7fb7ec3e37bcad13": "Speichern fehlgeschlagen. Versuch es noch einmal.",
   "a1cf50ddc345b7f3": "Archivierte Threads durchsuchen",
   "7396d44bd1e6a2d7": "Suche leeren",
+  "f64e97afc873e22d": "Wissensliste aktualisieren",
+  "c247936a12c42b74": "Wissenseinträge",
   "17465962a6b31078": "Keine passenden archivierten Threads",
   "bf48d23c0e9359d6": "Versuch einen anderen Titel, ein anderes Projekt oder eine andere Umgebung.",
   "50423d47fe8e463f": "Diese Kopie kann keine Updates installieren. Starte das AppImage direkt oder installiere unter Ubuntu oder Debian das .deb-Paket.",
@@ -23781,6 +24020,48 @@
         "inProgress": "T3-Tools werden durchsucht",
         "other": "T3-Tools werden durchsucht",
         "stopped": "Durchsuchen von T3-Tools abgebrochen"
+      }
+    ]
+  ],
+  "127609489eaa1164": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Searched knowledge items",
+        "declined": "Declined to search knowledge items",
+        "failed": "Failed to search knowledge items",
+        "inProgress": "Searching knowledge items",
+        "other": "Searching knowledge items",
+        "stopped": "Stopped searching knowledge items"
+      }
+    ]
+  ],
+  "8b22423ae46cda8c": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Read a knowledge item",
+        "declined": "Declined to read a knowledge item",
+        "failed": "Failed to read a knowledge item",
+        "inProgress": "Reading a knowledge item",
+        "other": "Reading a knowledge item",
+        "stopped": "Stopped reading a knowledge item"
+      }
+    ]
+  ],
+  "c03466df58f37278": [
+    [
+      "status",
+      "select",
+      {
+        "completed": "Saved a knowledge item",
+        "declined": "Declined to save a knowledge item",
+        "failed": "Failed to save a knowledge item",
+        "inProgress": "Saving a knowledge item",
+        "other": "Saving a knowledge item",
+        "stopped": "Stopped saving a knowledge item"
       }
     ]
   ],
