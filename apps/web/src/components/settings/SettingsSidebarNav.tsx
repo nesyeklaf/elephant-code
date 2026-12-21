@@ -113,6 +113,7 @@ const SETTINGS_SECTION_ICONS: Readonly<
   "/settings/snap-shot": SnapShotIcon,
   "/settings/providers": BotIcon,
   "/settings/tools": PlugIcon,
+  "/settings/prompts": MessageSquareTextIcon,
   "/settings/threads": MessagesSquareIcon,
   "/settings/knowledge": BookOpenIcon,
   "/settings/browser": GlobeIcon,

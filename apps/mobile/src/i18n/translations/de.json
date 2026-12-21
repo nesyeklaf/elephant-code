@@ -2572,6 +2572,36 @@
   "8ae0bbf23e82945a": "Checkouts",
   "a7e28cc09bb85621": "Checkout entfernen",
   "9d1ed461ed54d833": ["Repositorys · ", ["environment"]],
+  "f86a9c0d0a2b7a12": "Gib einen Prompt-Namen ein (für $prompt:<name>).",
+  "871734fa35154263": "Verwende Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.",
+  "0e3011fc2aa0d25e": "Ein gespeicherter Prompt mit diesem Namen existiert bereits.",
+  "fe6045983887fed7": "Gib einen Titel für diesen Prompt ein.",
+  "d10ef5967fb47602": ["Der Titel darf höchstens ", ["max"], " Zeichen lang sein."],
+  "2fedb7a975e60047": ["Die Beschreibung darf höchstens ", ["max"], " Zeichen lang sein."],
+  "fb39b09b1315b96b": "Gib die Prompt-Anweisungen ein.",
+  "e05e788dce6ab84a": ["Der Prompt-Text darf höchstens ", ["max"], " Zeichen lang sein."],
+  "45d9ffc6336c2558": ["Du kannst höchstens ", ["max"], " Prompts pro Umgebung speichern."],
+  "237dbc47cd5cf1ab": "Verbinde dich mit einer Umgebung, um gespeicherte Prompts zu verwalten.",
+  "ecd5ecea1ba16187": "Du hast nur Lesezugriff auf die Einstellungen dieser Umgebung.",
+  "76be3b5b289d65bb": "Prompts durchsuchen…",
+  "6da1913aa0884469": "Gespeicherte Prompts",
+  "ef3d0151f85f7113": "Führe Prompts im Chat mit $prompt:<name> aus oder füge den Text mit :<name> direkt ein.",
+  "133fea641ae461d1": "Neuer Prompt",
+  "5609003151b8e3e8": "Noch keine gespeicherten Prompts.",
+  "e78fc0aed193b700": "Keine Prompts passen zu deiner Suche.",
+  "e17c64da15dfb8e7": ["$prompt:", ["name"], " · ", ["description"]],
+  "d3a519dcde985e4a": "Prompt konnte nicht gespeichert werden",
+  "c76e7feb2c53e475": "Prompt konnte nicht gelöscht werden",
+  "57e7676f3c6f1780": "Gespeicherter Prompt",
+  "b8280dcc9dac7ca8": "Titel",
+  "dd7e72da0b1a2ea4": "z. B. PR-Review-Checkliste",
+  "6447e0ed50683e28": "Aufrufname ($prompt:<name>)",
+  "126e988029a03682": "pr-review",
+  "41ac507a571af05d": "Beschreibung (optional)",
+  "57b3be59d9a96db3": "Kurze Beschreibung für das $-Menü",
+  "2b980b9b19de9754": "Prompt-Anweisungen",
+  "161499e5a7cd42e3": "Schreibe die Anweisungen, denen der Agent folgen soll…",
+  "42620c62b9dbc640": "Prompt erstellen",
   "538d8a4caf440163": "Wähle eine verbundene Umgebung.",
   "70637b2572ccdabd": "Eingeschränkte Berechtigungen",
   "edfb4e1dda239c75": [
@@ -2698,6 +2728,7 @@
   "c1f15438a2629bc7": "Aktiviert",
   "732147fca729ea83": "Aufgabe erstellen",
   "bfea440b9c1f4c9d": "Änderungen speichern",
+  "b4469e52bfc7794c": "Prompt löschen",
   "9356ebdd147d1485": "URL rotieren?",
   "5711fad64864f5bd": "Die aktuelle URL funktioniert sofort nicht mehr.",
   "0e518931a3263996": "Rotieren",
@@ -2931,6 +2962,11 @@
   "5d74dca3617f2818": "auf dem gerät",
   "c2e01983b55f8e79": "anbieterkonten",
   "7575ab5ac39016f6": "authentifizierung",
+  "cff6118bfb82a8c5": "Prompts",
+  "5da333e14bd33bea": "gespeicherte prompts",
+  "756e50298584a443": "wiederverwendbare prompts",
+  "0017ae4bce1c731b": "snippets",
+  "c46614d1ae82c5a1": "vorlagen",
   "c51b91f33e09ec5c": "standard-arbeitsbereich",
   "732ee0e54c1a3a7a": "standardberechtigungen",
   "be92b27f88d00bca": "antwort-streaming",
@@ -2987,6 +3023,7 @@
   "92d06a062c5b5236": "Umgebung hinzufügen",
   "fe315230bfb476ef": "Transkriptionsmodelle",
   "5dcbe777fa8e5518": "Cloud-Anbieter",
+  "52d6b111871f17ec": "Prompt bearbeiten",
   "0fbd3d602ac34d33": "Anbieter",
   "24c9086f53cbbcf3": "Issue-Tracker",
   "7fb67bd2033ffe8f": "Geplante Aufgabe",
@@ -3524,7 +3561,7 @@
   "fc03ea4f0b8998b7": "Wie /side",
   "1569c234ac53787a": "Neue Sitzung starten",
   "a1959ad320a84f28": "Befehle",
-  "3625049ca3119da9": "Skills",
+  "a3ca6f14fe53ba5b": "Prompts und Skills",
   "f7ac5250636f5042": "Erwähnungen",
   "1dababaacd5f2de7": "Pull Requests sind für dieses Projekt nicht verfügbar.",
   "0da821c9ea7d44c7": "Keine passenden Pull Requests.",
@@ -7181,6 +7218,28 @@
       {
         "one": ["Tried to save ", ["count"], " knowledge item"],
         "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "d66fd979b395cd6f": "Gespeicherte Prompts aufgelistet",
+  "d867bce8543c8bfb": "Versucht, gespeicherte Prompts aufzulisten",
+  "fb390b803c22f5d5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Prompt gespeichert"],
+        "other": [["count"], " Prompts gespeichert"]
+      }
+    ]
+  ],
+  "9af5d04090ac6ab2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Prompt zu speichern"],
+        "other": ["Versucht, ", ["count"], " Prompts zu speichern"]
       }
     ]
   ],
@@ -12240,6 +12299,25 @@
   "fa38c677c3af4f00": "Dieses Projekt hat keinen Checkout in den ausgewählten verbundenen Umgebungen. Ändere den Filter oben.",
   "4614a422f1430cd7": "Name",
   "89c5ab924f851b78": "Checkout entfernen",
+  "7a9604eb35bdd138": "Gespeicherten Prompt löschen?",
+  "63b0775a291eb109": [
+    "„",
+    ["title"],
+    "“ ($prompt:",
+    ["name"],
+    ") löschen? Bestehende Threads bleiben lesbar."
+  ],
+  "19c1845cda336a2f": "Verbinde dich mit einer Umgebung, um gespeicherte Prompts zu verwalten.",
+  "dd72d7ee96eae281": "Du hast nur Lesezugriff auf die Einstellungen dieser Umgebung.",
+  "fdb99c18bea22d69": "Noch keine gespeicherten Prompts",
+  "89b585f966505a58": "Neuer Prompt",
+  "8269892cac8c37e9": "Keine Prompts passen zu deiner Suche.",
+  "b13e3e4dad00f1d9": "Gespeicherter Prompt",
+  "a11b64718a056671": "Prompt bearbeiten",
+  "3ac8ed47fe50bd34": "Titel",
+  "d8023af8bd7fb85e": "Aufrufname ($prompt:<name>)",
+  "1938f83479ad1616": "Beschreibung (optional)",
+  "9b6fd602a9cf6395": "Prompt-Anweisungen",
   "e127a4080352792f": "Verbinden, um Modelle zu laden",
   "4a5edce8eacf5f5a": "Unvollständige Verbindung entfernen",
   "76a590ec14e574b9": "Die Anbieter-Dokumentation konnte nicht geöffnet werden.",
@@ -12509,7 +12587,7 @@
   "43c5fbd02c6f330a": "Weniger anzeigen",
   "918cd5477d0c0e9b": "Vollständige Nachricht anzeigen",
   "4be158f9c86c2b99": "Keine passenden Erwähnungen.",
-  "9202658afc17a39b": "Keine Skills gefunden.",
+  "ebe4d2200e05a4d9": "Keine Prompts oder Skills gefunden.",
   "4381c94345c4140e": "Keine passenden Befehle.",
   "3a850760ba5ca0fb": "Keine Ergebnisse.",
   "eb14f029220a1981": "Fehler schließen",

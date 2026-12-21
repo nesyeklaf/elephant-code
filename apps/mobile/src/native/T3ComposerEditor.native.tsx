@@ -3,7 +3,11 @@ import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
 import { collectComposerInlineTokens } from "@t3tools/shared/composerInlineTokens";
 import { markdownMathRanges } from "@t3tools/shared/markdownMath";
 import { fileDisplayName } from "@t3tools/shared/path";
-import { composerContextEditorTokens, composerSkillLabels } from "../lib/composerContext";
+import {
+  composerContextEditorTokens,
+  composerPromptLabels,
+  composerSkillLabels,
+} from "../lib/composerContext";
 import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
@@ -40,6 +44,7 @@ import type { ComposerEditorProps, ComposerEditorSelection } from "./T3ComposerE
 
 const NATIVE_MODULE_NAME = "T3ComposerEditor";
 const EMPTY_SKILLS: NonNullable<ComposerEditorProps["skills"]> = [];
+const EMPTY_SAVED_PROMPTS: NonNullable<ComposerEditorProps["savedPrompts"]> = [];
 const EMPTY_MODELS: NonNullable<ComposerEditorProps["models"]> = [];
 
 type NativeEditorEvent = NativeSyntheticEvent<{
@@ -118,6 +123,7 @@ function settleViewCommand(command: Promise<void> | undefined): void {
 export function ComposerEditor({
   ref,
   skills = EMPTY_SKILLS,
+  savedPrompts = EMPTY_SAVED_PROMPTS,
   models = EMPTY_MODELS,
   selection,
   style,
@@ -159,57 +165,68 @@ export function ComposerEditor({
   const handlePaste = useNativePaste((uris) => onPasteImages?.(uris));
 
   const skillLabels = useMemo(() => composerSkillLabels(skills), [skills]);
+  const promptLabels = useMemo(() => composerPromptLabels(savedPrompts), [savedPrompts]);
   const { modelsBySource, modelTokens } = useComposerModelTokens(props.value, models);
   const chipTextColor = createNativeComposerTheme(theme).text;
   const tokensJson = useMemo(() => {
     return JSON.stringify(
-      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {
-        const model = token.type === "model" ? modelsBySource.get(token.source) : undefined;
-        const record =
-          token.type === "context"
-            ? props.context?.records.find((record) => record.contextId === token.contextId)
-            : undefined;
-        const presentation = contextChipPresentation(
-          token.type === "context" ? token.kind : token.type,
-          record,
-        );
-        const icon = contextChipIcon(
-          presentation,
-          token.type === "mention" ? token.value : contextRecordFileName(record),
-        );
-        return {
-          // Android taps only known token types; a model chip opens like a skill chip.
-          type:
-            token.type === "model" ? "skill" : token.type === "citation" ? "context" : token.type,
-          source: token.source,
-          start: token.start,
-          end: token.end,
-          accent: contextChipAccent(
-            model ? modelChipIcon(model).accent : presentation.accent,
-            theme,
-            chipTextColor,
-          ),
-          label:
-            token.type === "skill"
-              ? (skillLabels.get(token.value) ?? token.value)
-              : model
-                ? model.label
-                : token.type === "context"
-                  ? contextChipLabel(token.label, record !== undefined, messages)
-                  : token.type === "citation"
-                    ? token.value
-                    : fileDisplayName(token.value),
-          detail: token.type === "context" ? composerChipSizeSuffix(record, messages, locale) : "",
-          iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
-          tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
-        };
-      }),
+      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens, promptLabels).map(
+        (token) => {
+          const model = token.type === "model" ? modelsBySource.get(token.source) : undefined;
+          const record =
+            token.type === "context"
+              ? props.context?.records.find((record) => record.contextId === token.contextId)
+              : undefined;
+          const presentation = contextChipPresentation(
+            token.type === "context" ? token.kind : token.type,
+            record,
+          );
+          const icon = contextChipIcon(
+            presentation,
+            token.type === "mention" ? token.value : contextRecordFileName(record),
+          );
+          return {
+            // Android taps only known token types; model and prompt chips open like skill chips.
+            type:
+              token.type === "model" || token.type === "prompt"
+                ? "skill"
+                : token.type === "citation"
+                  ? "context"
+                  : token.type,
+            source: token.source,
+            start: token.start,
+            end: token.end,
+            accent: contextChipAccent(
+              model ? modelChipIcon(model).accent : presentation.accent,
+              theme,
+              chipTextColor,
+            ),
+            label:
+              token.type === "skill"
+                ? (skillLabels.get(token.value) ?? token.value)
+                : token.type === "prompt"
+                  ? (promptLabels.get(token.value) ?? token.value)
+                  : model
+                    ? model.label
+                    : token.type === "context"
+                      ? contextChipLabel(token.label, record !== undefined, messages)
+                      : token.type === "citation"
+                        ? token.value
+                        : fileDisplayName(token.value),
+            detail:
+              token.type === "context" ? composerChipSizeSuffix(record, messages, locale) : "",
+            iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
+            tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
+          };
+        },
+      ),
     );
   }, [
     props.value,
     tokens,
     props.context,
     skillLabels,
+    promptLabels,
     modelsBySource,
     modelTokens,
     theme,

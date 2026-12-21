@@ -6,6 +6,7 @@ import type {
   EnvironmentId,
   EnvironmentMachineKind,
   PullRequestContextMetadata,
+  SavedPromptEntry,
   ScopedThreadRef,
   ServerProviderSkill,
   ServerProviderSlashCommand,
@@ -80,6 +81,13 @@ export type ComposerCommandItem =
     }
   | {
       readonly id: string;
+      readonly type: "prompt";
+      readonly prompt: SavedPromptEntry;
+      readonly label: string;
+      readonly description: string;
+    }
+  | {
+      readonly id: string;
       readonly type: "model";
       readonly option: ModelOption;
       readonly label: string;
@@ -130,6 +138,8 @@ function itemIcon(item: ComposerCommandItem, m: M): AppSymbolName | null {
       return "terminal";
     case "skill":
       return SKILL_SOURCE_SYMBOL_BY_KIND[resolveProviderSkillSourceKind(item.skill)];
+    case "prompt":
+      return "text.bubble";
     case "path":
     case "model":
       return null;
@@ -151,7 +161,7 @@ function groupLabel(
     case "slash-command":
       return resolve(msg("Commands"));
     case "skill":
-      return resolve(msg("Skills"));
+      return resolve(msg("Prompts and skills"));
     case "path":
       return items.every((item) => item.type === "path")
         ? resolve(msg("Files"))
@@ -175,7 +185,7 @@ function emptyText(
     case "path":
       return resolve(msg("No matching mentions."));
     case "skill":
-      return resolve(msg("No skills found."));
+      return resolve(msg("No prompts or skills found."));
     case "slash-command":
       return resolve(msg("No matching commands."));
     default:

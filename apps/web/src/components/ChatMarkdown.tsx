@@ -21,6 +21,7 @@ import {
   AuthFilesystemReadScope,
   AuthOrchestrationOperateScope,
   SOURCE_CONTROL_MEDIA_ASSET,
+  type SavedPromptEntry,
 } from "@t3tools/contracts";
 import { chatMarkdownImageSource } from "@t3tools/shared/markdownHast";
 import { useAtomValue } from "@effect/atom-react";
@@ -136,7 +137,7 @@ import { openInEditorMenuLabel } from "../editorLabels";
 import { useDiffThemeName } from "../lib/diffRendering";
 import { RenderErrorBoundary } from "./RenderErrorBoundary";
 import { useRenderedAppearance } from "../hooks/useTheme";
-import { useClientSettings } from "../hooks/useSettings";
+import { useClientSettings, useEnvironmentSavedPrompts } from "../hooks/useSettings";
 import { chatMarkdownClipboardPayload } from "../markdown-clipboard";
 import {
   isLocalEditorFileHref,
@@ -226,7 +227,7 @@ import {
   withProperties,
 } from "./chat/markdownIslands";
 import type { Element as HastElement } from "hast";
-import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
+import { matchInlineSavedPrompts, matchInlineSkills } from "@t3tools/shared/inlineSkills";
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
 import { splitMarkdownStreamBlocks, type MarkdownStreamBlocks } from "./chat/markdownStreamBlocks";
 import { MarkdownMermaidCodeBlock } from "./chat/MarkdownMermaidCodeBlock";
@@ -831,6 +832,7 @@ function useChatMarkdownState(
   });
   const pullRequestLinking = usePullRequestLinking(threadRef?.environmentId);
   const environmentId = threadRef?.environmentId ?? explicitEnvironmentId ?? null;
+  const savedPrompts = useEnvironmentSavedPrompts(environmentId);
   const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const canOperatePreview = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
   const isClientHost = useAtomValue(clientHostEnvironmentAtom(environmentId));
@@ -1411,6 +1413,7 @@ function useChatMarkdownState(
     pullRequestsEnabled,
     issuesEnabled,
     skills,
+    savedPrompts,
     threadRef,
     resolveRelativeImageAsset,
     updateThreadPullRequestLink,
@@ -1515,10 +1518,16 @@ const CHAT_MARKDOWN_COMPONENTS = {
     return <div {...props}>{children}</div>;
   },
   p: function MarkdownParagraph({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    const { skills, savedPrompts, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
       <p {...props}>
-        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+        {renderSkillInlineMarkdownChildren(
+          children,
+          skills,
+          threadRef,
+          environmentId,
+          savedPrompts,
+        )}
       </p>
     );
   },
@@ -1559,26 +1568,44 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   li: function MarkdownListItem({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    const { skills, savedPrompts, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
       <li {...props}>
-        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+        {renderSkillInlineMarkdownChildren(
+          children,
+          skills,
+          threadRef,
+          environmentId,
+          savedPrompts,
+        )}
       </li>
     );
   },
   th: function MarkdownTableHeaderCell({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    const { skills, savedPrompts, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
       <th {...props}>
-        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+        {renderSkillInlineMarkdownChildren(
+          children,
+          skills,
+          threadRef,
+          environmentId,
+          savedPrompts,
+        )}
       </th>
     );
   },
   td: function MarkdownTableCell({ node: _node, children, ...props }) {
-    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);
+    const { skills, savedPrompts, threadRef, environmentId } = use(ChatMarkdownRendererContext);
     return (
       <td {...props}>
-        {renderSkillInlineMarkdownChildren(children, skills, threadRef, environmentId)}
+        {renderSkillInlineMarkdownChildren(
+          children,
+          skills,
+          threadRef,
+          environmentId,
+          savedPrompts,
+        )}
       </td>
     );
   },
@@ -2441,15 +2468,21 @@ type ChatMarkdownComponentState = ReturnType<typeof useChatMarkdownState>["compo
 
 // Paragraphs and list items turn skill and model mentions in their text into chips, except in
 // code and links, as SkillInlineText does.
-function hastTextHasChip(node: HastElement, skills: ReadonlyArray<ServerProviderSkill>): boolean {
+function hastTextHasChip(
+  node: HastElement,
+  skills: ReadonlyArray<ServerProviderSkill>,
+  savedPrompts: ReadonlyArray<SavedPromptEntry>,
+): boolean {
   return node.children.some((child) =>
     child.type === "text"
       ? (skills.length > 0 && !matchInlineSkills(child.value, skills).next().done) ||
+        (savedPrompts.length > 0 &&
+          !matchInlineSavedPrompts(child.value, savedPrompts).next().done) ||
         collectComposerModelMentions(child.value).length > 0
       : child.type === "element" &&
         child.tagName !== "code" &&
         child.tagName !== "a" &&
-        hastTextHasChip(child, skills),
+        hastTextHasChip(child, skills, savedPrompts),
   );
 }
 
@@ -2472,6 +2505,7 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
     inlineCodeFileLinkMetaByText,
     onTaskListChange,
     skills,
+    savedPrompts,
   } = state;
   const options: MarkdownIslandOptions = {
     components: CHAT_MARKDOWN_COMPONENTS,
@@ -2501,7 +2535,7 @@ function markdownIslandOptions(state: ChatMarkdownComponentState): MarkdownIslan
         }
         case "p":
         case "li":
-          return hastTextHasChip(node, skills);
+          return hastTextHasChip(node, skills, savedPrompts);
         default:
           return false;
       }

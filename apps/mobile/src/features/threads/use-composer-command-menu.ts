@@ -3,10 +3,20 @@ import * as Dialog from "../../components/ui/Dialog";
 import type {
   EnvironmentId,
   ProjectId,
+  SavedPromptEntry,
   ServerProvider,
   ThreadId,
   ThreadPullRequestLink,
 } from "@t3tools/contracts";
+import {
+  parseComposerDollarQuery,
+  searchSavedPrompts,
+} from "@t3tools/client-runtime/saved-prompts";
+import {
+  formatPromptMentionToken,
+  formatSavedPromptDisplayName,
+  formatSkillMentionToken,
+} from "@t3tools/shared/inlineSkills";
 import {
   type ComposerEnvironmentCandidate,
   type ComposerProjectCandidate,
@@ -19,6 +29,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 const EMPTY_THREAD_SHELLS: ReadonlyArray<EnvironmentThreadShell> = [];
 const EMPTY_ENVIRONMENTS: ReadonlyArray<ComposerEnvironmentCandidate> = [];
 const EMPTY_PROJECTS: ReadonlyArray<ComposerProjectCandidate> = [];
+const EMPTY_SAVED_PROMPTS: ReadonlyArray<SavedPromptEntry> = [];
 const NO_LINKED_ENVIRONMENTS: ReadonlyMap<EnvironmentId, string> = new Map();
 import { COMPOSER_CONTEXT_MAX_RECORDS } from "@t3tools/contracts";
 import {
@@ -264,7 +275,9 @@ export function resolveComposerCommandSelection(input: {
   if (item.type === "path") {
     replacement = `${serializeComposerFileLink(item.path)} `;
   } else if (item.type === "skill") {
-    replacement = `$${item.skill.name} `;
+    replacement = `${formatSkillMentionToken(item.skill.name)} `;
+  } else if (item.type === "prompt") {
+    replacement = `${formatPromptMentionToken(item.prompt.name)} `;
   } else if (item.type === "slash-command") {
     replacement = `/${item.command} `;
   } else if (item.type === "provider-slash-command") {
@@ -289,6 +302,7 @@ export function useComposerCommandMenu({
   pullRequestRepository = null,
   threadPullRequests,
   selectedProviderStatus,
+  savedPrompts = EMPTY_SAVED_PROMPTS,
   hasThread,
   hasCompactableConversation,
   offersUsageLimits = false,
@@ -315,6 +329,7 @@ export function useComposerCommandMenu({
   readonly pullRequestRepository?: string | null;
   readonly threadPullRequests?: ReadonlyArray<ThreadPullRequestLink>;
   readonly selectedProviderStatus: ServerProvider | null;
+  readonly savedPrompts?: ReadonlyArray<SavedPromptEntry>;
   readonly hasThread: boolean;
   readonly hasCompactableConversation: boolean;
   readonly offersUsageLimits?: boolean;
@@ -469,17 +484,98 @@ export function useComposerCommandMenu({
     }
 
     if (trigger.kind === "skill") {
-      const enabledSkills = dedupeProviderSkillsByName(
-        skills.filter(isProviderSkillUserInvocable),
-      ).filter(
-        (skill) => draftMessage[trigger.rangeStart] !== ":" || !skill.path.startsWith("acp://"),
-      );
+      const parsed = parseComposerDollarQuery(trigger.query);
+      const promptItems: ComposerCommandItem[] =
+        parsed.scope === "skill"
+          ? []
+          : searchSavedPrompts(savedPrompts, parsed.query, 20).map((prompt) => ({
+              id: `prompt:${prompt.name}`,
+              type: "prompt" as const,
+              prompt,
+              label: formatSavedPromptDisplayName(prompt),
+              description: prompt.description?.trim() || `$prompt:${prompt.name}`,
+            }));
+
+      const enabledSkills =
+        parsed.scope === "prompt"
+          ? []
+          : dedupeProviderSkillsByName(skills.filter(isProviderSkillUserInvocable)).filter(
+              (skill) =>
+                draftMessage[trigger.rangeStart] !== ":" || !skill.path.startsWith("acp://"),
+            );
       const normalizedQuery = providerSkillSearchText(
-        normalizeSearchQuery(trigger.query, { trimLeadingPattern: /^\p{Sc}+/u }),
+        normalizeSearchQuery(parsed.query, { trimLeadingPattern: /^\p{Sc}+/u }),
       );
 
+      let skillItems: ComposerCommandItem[];
       if (!normalizedQuery) {
-        return enabledSkills.slice(0, 20).map((skill) => ({
+        skillItems = enabledSkills.slice(0, 20).map((skill) => ({
+          id: `skill:${skill.name}`,
+          type: "skill" as const,
+          skill,
+          label: skill.displayName ?? skill.name,
+          description: skill.shortDescription ?? skill.description ?? "",
+        }));
+      } else {
+        const ranked: Array<{
+          item: (typeof enabledSkills)[number];
+          score: number;
+          tieBreaker: string;
+        }> = [];
+        for (const skill of enabledSkills) {
+          const displayLabel = providerSkillSearchText(skill.displayName ?? skill.name);
+          const scores = [
+            scoreQueryMatch({
+              value: providerSkillSearchText(skill.name),
+              query: normalizedQuery,
+              exactBase: 0,
+              prefixBase: 2,
+              boundaryBase: 4,
+              includesBase: 6,
+              fuzzyBase: 100,
+              boundaryMarkers: ["-", "_", "/"],
+            }),
+            scoreQueryMatch({
+              value: displayLabel,
+              query: normalizedQuery,
+              exactBase: 1,
+              prefixBase: 3,
+              boundaryBase: 5,
+              includesBase: 7,
+              fuzzyBase: 110,
+            }),
+            scoreQueryMatch({
+              value: providerSkillSearchText(skill.shortDescription),
+              query: normalizedQuery,
+              exactBase: 20,
+              prefixBase: 22,
+              boundaryBase: 24,
+              includesBase: 26,
+            }),
+            scoreQueryMatch({
+              value: providerSkillSearchText(skill.description),
+              query: normalizedQuery,
+              exactBase: 30,
+              prefixBase: 32,
+              boundaryBase: 34,
+              includesBase: 36,
+            }),
+          ].filter((score): score is number => score !== null);
+
+          if (scores.length > 0) {
+            insertRankedSearchResult(
+              ranked,
+              {
+                item: skill,
+                score: Math.min(...scores),
+                tieBreaker: `${displayLabel}\u0000${skill.name}`,
+              },
+              20,
+            );
+          }
+        }
+
+        skillItems = ranked.map(({ item: skill }) => ({
           id: `skill:${skill.name}`,
           type: "skill" as const,
           skill,
@@ -488,71 +584,7 @@ export function useComposerCommandMenu({
         }));
       }
 
-      const ranked: Array<{
-        item: (typeof enabledSkills)[number];
-        score: number;
-        tieBreaker: string;
-      }> = [];
-      for (const skill of enabledSkills) {
-        const displayLabel = providerSkillSearchText(skill.displayName ?? skill.name);
-        const scores = [
-          scoreQueryMatch({
-            value: providerSkillSearchText(skill.name),
-            query: normalizedQuery,
-            exactBase: 0,
-            prefixBase: 2,
-            boundaryBase: 4,
-            includesBase: 6,
-            fuzzyBase: 100,
-            boundaryMarkers: ["-", "_", "/"],
-          }),
-          scoreQueryMatch({
-            value: displayLabel,
-            query: normalizedQuery,
-            exactBase: 1,
-            prefixBase: 3,
-            boundaryBase: 5,
-            includesBase: 7,
-            fuzzyBase: 110,
-          }),
-          scoreQueryMatch({
-            value: providerSkillSearchText(skill.shortDescription),
-            query: normalizedQuery,
-            exactBase: 20,
-            prefixBase: 22,
-            boundaryBase: 24,
-            includesBase: 26,
-          }),
-          scoreQueryMatch({
-            value: providerSkillSearchText(skill.description),
-            query: normalizedQuery,
-            exactBase: 30,
-            prefixBase: 32,
-            boundaryBase: 34,
-            includesBase: 36,
-          }),
-        ].filter((score): score is number => score !== null);
-
-        if (scores.length > 0) {
-          insertRankedSearchResult(
-            ranked,
-            {
-              item: skill,
-              score: Math.min(...scores),
-              tieBreaker: `${displayLabel}\u0000${skill.name}`,
-            },
-            20,
-          );
-        }
-      }
-
-      return ranked.map(({ item: skill }) => ({
-        id: `skill:${skill.name}`,
-        type: "skill" as const,
-        skill,
-        label: skill.displayName ?? skill.name,
-        description: skill.shortDescription ?? skill.description ?? "",
-      }));
+      return [...promptItems, ...skillItems];
     }
 
     if (trigger.kind === "path") {
@@ -669,6 +701,17 @@ export function useComposerCommandMenu({
         !isTriggerAtPromptStart(text, active)
       )
         return;
+    }
+    if (item.type === "prompt" && text[active.rangeStart] === ":") {
+      const result = replaceTextRange(
+        text,
+        active.rangeStart,
+        active.rangeEnd,
+        `${item.prompt.body.trim()} `,
+      );
+      onChangeDraftMessage(result.text);
+      setSelection({ start: result.cursor, end: result.cursor });
+      return;
     }
     if (item.type === "skill" && text[active.rangeStart] === ":") {
       if (!environmentId || !projectCwd || !ownerKey) return;

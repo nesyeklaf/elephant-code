@@ -64,6 +64,7 @@ const PRESENTATIONS = {
     icon: "git-pull-request-arrow",
   },
   skill: { accent: "#b261be", symbol: "cube", icon: "skill" },
+  prompt: { accent: "#c77d19", symbol: "text.bubble", icon: "message-circle" },
   thread: { accent: "#009c96", symbol: "bubble.left.and.bubble.right", icon: "messages-square" },
   environment: { accent: "#3f9a4f", symbol: "server.rack", icon: "server" },
   response: { accent: "#7f8793", symbol: "", icon: null },
@@ -148,6 +149,8 @@ export interface ComposerChipInputs {
   readonly records: ReadonlyArray<ComposerContextRecord>;
   /** The provider's user-invocable skills by name, to their display label. */
   readonly skillLabels: ReadonlyMap<string, string>;
+  /** Saved prompts by name, to their display label. */
+  readonly promptLabels?: ReadonlyMap<string, string>;
   /** `model:` mention sources the composer can run, to their label. */
   readonly modelLabels: ReadonlyMap<string, string>;
   readonly theme: Theme;
@@ -185,6 +188,7 @@ export function composerChips(input: ComposerChipInputs): {
     (token) =>
       // `$HOME` and other `$name` text that is not one of the provider's skills stays prose.
       (token.type !== "skill" || input.skillLabels.has(token.value)) &&
+      (token.type !== "prompt" || (input.promptLabels?.has(token.value) ?? false)) &&
       !overlaps(token, references) &&
       !overlaps(token, citations),
   );
@@ -234,7 +238,9 @@ export function composerChips(input: ComposerChipInputs): {
     ...inline.map((token) =>
       token.type === "skill"
         ? chip(token, input.skillLabels.get(token.value) ?? token.value, PRESENTATIONS.skill)
-        : chip(token, fileDisplayName(token.value), PRESENTATIONS.mention, "", token.value),
+        : token.type === "prompt"
+          ? chip(token, input.promptLabels?.get(token.value) ?? token.value, PRESENTATIONS.prompt)
+          : chip(token, fileDisplayName(token.value), PRESENTATIONS.mention, "", token.value),
     ),
     ...references.map((reference) => {
       const record = input.records.find((entry) => entry.contextId === reference.contextId);

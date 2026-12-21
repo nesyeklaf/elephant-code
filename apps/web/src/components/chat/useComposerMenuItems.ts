@@ -16,6 +16,7 @@ import type {
   ProviderDriverKind,
   ProviderInstanceId,
   PullRequestListInput,
+  SavedPromptEntry,
   ServerProvider,
   ThreadId,
   ThreadPullRequestLink,
@@ -25,7 +26,14 @@ import {
   filterComposerPullRequestMatches,
   withLinkedComposerPullRequestsFirst,
 } from "@t3tools/shared/composerPullRequestMatches";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import {
+  formatProviderSkillDisplayName,
+  formatSavedPromptDisplayName,
+} from "@t3tools/shared/inlineSkills";
+import {
+  parseComposerDollarQuery,
+  searchSavedPrompts,
+} from "@t3tools/client-runtime/saved-prompts";
 
 import type { ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
@@ -88,6 +96,7 @@ export function useComposerMenuItems({
   selectedProvider,
   selectedProviderSkills,
   selectedProviderSlashCommands,
+  savedPrompts,
   showSkillsInSlashMenu,
   workspaceSkillsScanning,
   questionAttachmentTarget,
@@ -109,6 +118,7 @@ export function useComposerMenuItems({
   readonly selectedProvider: ProviderDriverKind;
   readonly selectedProviderSkills: ServerProvider["skills"];
   readonly selectedProviderSlashCommands: ServerProvider["slashCommands"];
+  readonly savedPrompts: ReadonlyArray<SavedPromptEntry>;
   readonly showSkillsInSlashMenu: boolean;
   readonly workspaceSkillsScanning: boolean;
   readonly questionAttachmentTarget: DraftId | null;
@@ -362,17 +372,32 @@ export function useComposerMenuItems({
       return dedupeSlashMenuItems(searchSlashCommandItems(slashCommandItems, query));
     }
     if (composerTrigger.kind === "skill") {
-      return searchProviderSkills(selectedProviderSkills, composerTrigger.query).map((skill) => ({
-        id: `skill:${selectedProvider}:${skill.name}`,
-        type: "skill" as const,
-        provider: selectedProvider,
-        skill,
-        label: formatProviderSkillDisplayName(skill),
-        description:
-          skill.shortDescription ??
-          skill.description ??
-          (skill.scope ? gt`${{ scope: skill.scope }} skill` : gt`Run provider skill`),
-      }));
+      const parsed = parseComposerDollarQuery(composerTrigger.query);
+      const promptItems =
+        parsed.scope === "skill"
+          ? []
+          : searchSavedPrompts(savedPrompts, parsed.query).map((prompt) => ({
+              id: `prompt:${prompt.name}`,
+              type: "prompt" as const,
+              prompt,
+              label: formatSavedPromptDisplayName(prompt),
+              description: prompt.description?.trim() || `$prompt:${prompt.name}`,
+            }));
+      const skillItems =
+        parsed.scope === "prompt"
+          ? []
+          : searchProviderSkills(selectedProviderSkills, parsed.query).map((skill) => ({
+              id: `skill:${selectedProvider}:${skill.name}`,
+              type: "skill" as const,
+              provider: selectedProvider,
+              skill,
+              label: formatProviderSkillDisplayName(skill),
+              description:
+                skill.shortDescription ??
+                skill.description ??
+                (skill.scope ? gt`${{ scope: skill.scope }} skill` : gt`Run provider skill`),
+            }));
+      return [...promptItems, ...skillItems];
     }
     if (
       composerTrigger.kind === "pull-request" &&
@@ -458,7 +483,7 @@ export function useComposerMenuItems({
         exactPullRequestLookup.isPending));
   const emptyState = (() => {
     if (composerTriggerKind === "skill") {
-      return gt`No skills found. Try / to browse provider commands.`;
+      return gt`No prompts or skills found. Try / to browse provider commands.`;
     }
     if (composerTriggerKind === "pull-request") {
       if (pullRequestProjectId === null || pullRequestRepository === null) {

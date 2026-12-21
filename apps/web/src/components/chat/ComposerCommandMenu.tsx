@@ -11,13 +11,16 @@ import {
   type ProviderDriverKind,
   type ProviderInstanceId,
   type PullRequestContextMetadata,
+  type SavedPromptEntry,
   type ScopedThreadRef,
   type ServerProviderSkill,
   type ServerProviderSlashCommand,
 } from "@t3tools/contracts";
 import {
   BlocksIcon,
+  BoxIcon,
   FolderIcon,
+  MessageSquareTextIcon,
   MessagesSquareIcon,
   PackageIcon,
   SettingsIcon,
@@ -69,6 +72,13 @@ export type ComposerCommandItem =
       type: "skill";
       provider: ProviderDriverKind;
       skill: ServerProviderSkill;
+      label: string;
+      description: string;
+    }
+  | {
+      id: string;
+      type: "prompt";
+      prompt: SavedPromptEntry;
       label: string;
       description: string;
     }
@@ -273,7 +283,7 @@ export const ComposerCommandMenu = memo(function ComposerCommandMenu(props: {
                     : gt`Searching workspace files...`
                 : (props.emptyStateText ??
                   (props.triggerKind === "skill"
-                    ? gt`No skills found. Try / to browse provider commands.`
+                    ? gt`No prompts or skills found. Try / to browse provider commands.`
                     : props.triggerKind === "path"
                       ? gt`No matching files or folders.`
                       : gt`No matching command.`))}
@@ -341,6 +351,15 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
         props.onSelect(props.item);
       }}
     >
+      {props.item.type === "prompt" ? (
+        <MessageSquareTextIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-(--context-chip-prompt)"
+        />
+      ) : null}
+      {props.item.type === "skill" && props.triggerKind === "skill" ? (
+        <BoxIcon aria-hidden="true" className="size-4 shrink-0 text-(--context-chip-skill)" />
+      ) : null}
       {props.item.type === "path" ? (
         <PierreEntryIcon
           pathValue={props.item.path}
@@ -400,6 +419,12 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           </TooltipTrigger>
           <TooltipPopup>{props.item.description}</TooltipPopup>
         </Tooltip>
+        {props.item.type === "prompt" ? (
+          <Badge className="ms-auto" variant="secondary">
+            <MessageSquareTextIcon aria-hidden="true" className="text-current" />
+            {m(PROMPT_BADGE_LABEL)}
+          </Badge>
+        ) : null}
         {skillSourceKind ? (
           <SkillSourceBadge
             kind={skillSourceKind}
@@ -416,11 +441,13 @@ export function composerSuggestionOptionId(listId: string, itemId: string): stri
   return `${listId}-${encodeURIComponent(JSON.stringify(itemId))}`;
 }
 
+const PROMPT_BADGE_LABEL = msg({ context: "saved prompt badge" })`Prompt`;
+
 const LISTBOX_LABEL_BY_TRIGGER: Record<ComposerTriggerKind, string> = {
   path: msg("Files and folders"),
   "pull-request": msg("Pull requests"),
   "slash-command": msg("Commands"),
-  skill: msg("Skills"),
+  skill: msg("Prompts and skills"),
 };
 
 const SKILL_SOURCE_ICON_BY_KIND: Record<ProviderSkillSourceKind, LucideIcon> = {

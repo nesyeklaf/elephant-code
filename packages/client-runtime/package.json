@@ -252,6 +252,10 @@
       "types": "./src/providerSkills.ts",
       "default": "./src/providerSkills.ts"
     },
+    "./saved-prompts": {
+      "types": "./src/savedPrompts.ts",
+      "default": "./src/savedPrompts.ts"
+    },
     "./providerUpdateRequiredModels": {
       "types": "./src/providerUpdateRequiredModels.ts",
       "default": "./src/providerUpdateRequiredModels.ts"

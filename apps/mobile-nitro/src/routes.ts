@@ -9,6 +9,7 @@ import type {
   PullRequestListEntry,
   PullRequestReviewPosition,
   PullRequestSummary,
+  SavedPromptName,
   SourceControlProviderKind,
   ThreadId,
   TurnItemId,
@@ -331,6 +332,11 @@ export type SettingsRoutes = {
   VoiceModels: { readonly environmentId: EnvironmentId };
   CloudVoice: { readonly environmentId: EnvironmentId };
   Providers: undefined;
+  Prompts: undefined;
+  PromptEdit: {
+    readonly environmentId: EnvironmentId;
+    readonly promptName: SavedPromptName | null;
+  };
   ServerSettings: { readonly page: ServerSettingsPage };
   SourceControlProvider: {
     readonly environmentId: EnvironmentId;

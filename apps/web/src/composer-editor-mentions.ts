@@ -25,6 +25,11 @@ export type ComposerPromptSegment =
       source: string;
     }
   | {
+      type: "prompt";
+      name: string;
+      source: string;
+    }
+  | {
       type: "model";
       instanceId: string;
       model: string;
@@ -162,6 +167,8 @@ function splitPromptTextIntoComposerSegments(text: string): ComposerPromptSegmen
         model: match.model,
         source: match.source,
       });
+    } else if (match.type === "prompt") {
+      segments.push({ type: "prompt", name: match.value, source: match.source });
     } else {
       segments.push({ type: "skill", name: match.value, source: match.source });
     }

@@ -23,6 +23,9 @@ export type FindMathRanges = (
   text: string,
 ) => ReadonlyArray<{ readonly start: number; readonly end: number }>;
 
+export const PROMPT_MENTION_PREFIX = "prompt:";
+export const SKILL_MENTION_PREFIX = "skill:";
+
 export type ComposerInlineToken =
   | {
       readonly type: "mention";
@@ -33,6 +36,13 @@ export type ComposerInlineToken =
     }
   | {
       readonly type: "skill";
+      readonly value: string;
+      readonly source: string;
+      readonly start: number;
+      readonly end: number;
+    }
+  | {
+      readonly type: "prompt";
       readonly value: string;
       readonly source: string;
       readonly start: number;
@@ -325,13 +335,35 @@ export function collectComposerInlineTokens(
       }
       const start = (match.index ?? 0) + prefix.length;
       const end = start + fullMatch.length - prefix.length;
-      matches.push({
-        type: "skill",
-        value,
-        source: text.slice(start, end),
-        start,
-        end,
-      });
+      const source = text.slice(start, end);
+      if (value.startsWith(PROMPT_MENTION_PREFIX) && value.length > PROMPT_MENTION_PREFIX.length) {
+        matches.push({
+          type: "prompt",
+          value: value.slice(PROMPT_MENTION_PREFIX.length),
+          source,
+          start,
+          end,
+        });
+      } else if (
+        value.startsWith(SKILL_MENTION_PREFIX) &&
+        value.length > SKILL_MENTION_PREFIX.length
+      ) {
+        matches.push({
+          type: "skill",
+          value: value.slice(SKILL_MENTION_PREFIX.length),
+          source,
+          start,
+          end,
+        });
+      } else {
+        matches.push({
+          type: "skill",
+          value,
+          source,
+          start,
+          end,
+        });
+      }
     }
   }
 

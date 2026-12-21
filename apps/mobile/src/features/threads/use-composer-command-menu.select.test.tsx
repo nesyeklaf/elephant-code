@@ -142,7 +142,7 @@ it.each([":", "$", ":range", ":timeout"])(
       expect(onChangeDraftMessage).not.toHaveBeenCalled();
     else {
       expect(onChangeDraftMessage).toHaveBeenCalledWith(
-        prefix === ":" ? "Please check Run checks.\n" : "Please check $verify ",
+        prefix === ":" ? "Please check Run checks.\n" : "Please check $skill:verify ",
       );
     }
     act(() => root.unmount());

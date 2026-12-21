@@ -88,6 +88,8 @@ import { EnvironmentToolkit } from "./toolkits/environment/tools.ts";
 import * as EnvironmentHandlers from "./toolkits/environment/handlers.ts";
 import { KnowledgeToolkit } from "./toolkits/knowledge/tools.ts";
 import * as KnowledgeHandlers from "./toolkits/knowledge/handlers.ts";
+import { SavedPromptsToolkit } from "./toolkits/prompts/tools.ts";
+import * as SavedPromptsHandlers from "./toolkits/prompts/handlers.ts";
 import { ThemeToolkit } from "./toolkits/theme/tools.ts";
 import * as ThemeHandlers from "./toolkits/theme/handlers.ts";
 import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
@@ -1652,6 +1654,10 @@ const layerEnvironmentToolkit = servedToolkitRegistration(
 ).pipe(Layer.provide(ThreadCommandExecutor.layer));
 
 const layerKnowledgeToolkit = servedToolkitRegistration(KnowledgeToolkit, KnowledgeHandlers.layer);
+const layerSavedPromptsToolkit = servedToolkitRegistration(
+  SavedPromptsToolkit,
+  SavedPromptsHandlers.layer,
+);
 
 const layerThemeToolkit = servedToolkitRegistration(ThemeToolkit, ThemeHandlers.layer).pipe(
   Layer.provide(ThreadCommandExecutor.layer),
@@ -1753,6 +1759,7 @@ export const layerTools = Layer.mergeAll(
   layerEnvironmentToolkit,
   layerThemeToolkit,
   layerKnowledgeToolkit,
+  layerSavedPromptsToolkit,
   layerHomeWidgetToolkit,
   layerPreviewControlsRegistration,
   layerWorktreeToolkitRegistration,

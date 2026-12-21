@@ -2745,6 +2745,28 @@
       }
     ]
   ],
+  "d66fd979b395cd6f": "Gespeicherte Prompts aufgelistet",
+  "d867bce8543c8bfb": "Versucht, gespeicherte Prompts aufzulisten",
+  "fb390b803c22f5d5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Prompt gespeichert"],
+        "other": [["count"], " Prompts gespeichert"]
+      }
+    ]
+  ],
+  "9af5d04090ac6ab2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Versucht, ", ["count"], " Prompt zu speichern"],
+        "other": ["Versucht, ", ["count"], " Prompts zu speichern"]
+      }
+    ]
+  ],
   "5887433c45d03e78": "Thread kopiert",
   "f8dd92a3549f906f": "Thread konnte nicht kopiert werden",
   "86dc00963b0c0848": "PR-Link kopiert",
@@ -9824,9 +9846,10 @@
   "8af18b4dc099e213": ["Codesprache: ", ["language"]],
   "62e73a0258ffec13": "Sprachen durchsuchen",
   "71d8b593668d2106": "Keine passenden Sprachen.",
+  "db2f01b6491ac631": "Prompt",
   "f7801b67d901b54d": "Dateien und Ordner",
+  "a3ca6f14fe53ba5b": "Prompts und Skills",
   "a1959ad320a84f28": "Befehle",
-  "3625049ca3119da9": "Skills",
   "8f8e68974908693e": "App",
   "1d6a28301430f480": "App-Skill",
   "5dbdd54325665f31": "Repo",
@@ -9839,7 +9862,7 @@
   "aa1023c0da042671": "System-Skill",
   "6f176bfd1cc995af": "Anbieter",
   "a0723eefb9a880c7": "Anbieter-Skill",
-  "cd358c393d027b01": "Keine Skills gefunden. Mit / kannst du Anbieterbefehle durchsuchen.",
+  "a8f774010a4468ef": "Keine Prompts oder Skills gefunden. Mit / kannst du Anbieterbefehle durchsuchen.",
   "9b58ae686ab3c847": "Keine passenden Dateien oder Ordner.",
   "c073826b4a985c97": "Kein passender Befehl.",
   "4d6e99a8f2d89906": "Anbietereinstellungen öffnen",
@@ -10649,7 +10672,9 @@
   "255a537ab23ddd2d": "Dieser Thread ist nicht mehr verfügbar.",
   "40e1974e273b1144": ["Skill ", ["label"]],
   "0b63f56d3b1ca80b": "Für diesen Skill ist keine Beschreibung verfügbar.",
+  "7f5fed6ba0e5c114": ["Prompt ", ["label"]],
   "274e087f814611a7": "Anweisungen anzeigen",
+  "7dae9b3ffbd88c09": "In Einstellungen bearbeiten",
   "9f8cb9c969a72070": "Snapshot kopieren",
   "7fd226b539c077b0": "Barrierefreiheitsdaten",
   "3f81eb238e67cde3": "Keine Barrierefreiheitsdaten",
@@ -18386,6 +18411,25 @@
   "c92657bb7f2293ff": "Genehmigung nötig",
   "f1e5c1be1ac92361": "Genehmigen",
   "fcb5f3c4d4753326": "Über diese Verbindung lassen sich keine Befehle genehmigen. Verwende einen Client, der das Terminal verwenden darf.",
+  "cff6118bfb82a8c5": "Prompts",
+  "28d670ecbcdb0f38": "Verbinde dich mit einer Umgebung, um wiederverwendbare Prompts für $prompt:<name> zu erstellen und zu verwalten.",
+  "f86a9c0d0a2b7a12": "Gib einen Prompt-Namen ein (für $prompt:<name>).",
+  "871734fa35154263": "Verwende Kleinbuchstaben, Ziffern, Bindestriche oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.",
+  "0e3011fc2aa0d25e": "Ein gespeicherter Prompt mit diesem Namen existiert bereits.",
+  "fe6045983887fed7": "Gib einen Titel für diesen Prompt ein.",
+  "d10ef5967fb47602": ["Der Titel darf höchstens ", ["max"], " Zeichen lang sein."],
+  "2fedb7a975e60047": ["Die Beschreibung darf höchstens ", ["max"], " Zeichen lang sein."],
+  "fb39b09b1315b96b": "Gib die Prompt-Anweisungen ein.",
+  "e05e788dce6ab84a": ["Der Prompt-Text darf höchstens ", ["max"], " Zeichen lang sein."],
+  "45d9ffc6336c2558": ["Du kannst höchstens ", ["max"], " Prompts pro Umgebung speichern."],
+  "4c1690b0cf374017": [["title"], " (Kopie)"],
+  "d3a519dcde985e4a": "Prompt konnte nicht gespeichert werden",
+  "c76e7feb2c53e475": "Prompt konnte nicht gelöscht werden",
+  "c228feb33ce52a6b": "Speichere wiederverwendbare Prompts für diese Umgebung. Führe sie im Chat mit $prompt:<name> aus oder füge sie mit :<name> direkt ein.",
+  "e6144dbcc28991f6": "Prompts durchsuchen...",
+  "d3e2e41c8e321b56": "Gespeicherte Prompts durchsuchen",
+  "b12d2780715ce5a1": [["name"], " ansehen"],
+  "de1812ca58e11a0a": [["name"], " duplizieren"],
   "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "1fc8349c3ff7e61a": "Deine Projekte",
   "067beea7d8f6e2c9": "Alle Umgebungen anzeigen",
@@ -21231,6 +21275,39 @@
     " nicht mehr verwenden; die Datei bleibt auf der Festplatte"
   ],
   "d810ec7c6078968a": [["name"], " löschen"],
+  "dd7e72da0b1a2ea4": "z. B. PR-Review-Checkliste",
+  "126e988029a03682": "pr-review",
+  "57b3be59d9a96db3": "Kurze Beschreibung für das $-Menü",
+  "c226f2dbbb3ef732": "Schreibe die Anweisungen, denen der Agent folgen soll, wenn dieser Prompt ausgeführt wird...",
+  "ced26f5436b90c21": "Keine Umgebung verbunden.",
+  "89b585f966505a58": "Neuer Prompt",
+  "67898a69890d50f1": "Gespeicherte Prompts werden durch deine Organisationsrichtlinie verwaltet und sind schreibgeschützt.",
+  "dd72d7ee96eae281": "Du hast nur Lesezugriff auf die Einstellungen dieser Umgebung.",
+  "fdb99c18bea22d69": "Noch keine gespeicherten Prompts",
+  "99f467d1c735124a": "Erstelle einen Prompt, um wiederverwendbare Anweisungen zu testen und im Chat mit $prompt:<name> auszuführen.",
+  "26c4ebc5a9264829": "Ersten Prompt erstellen",
+  "8269892cac8c37e9": "Keine Prompts passen zu deiner Suche.",
+  "b13e3e4dad00f1d9": "Gespeicherter Prompt",
+  "a11b64718a056671": "Prompt bearbeiten",
+  "c86245429c34ad01": "Führe diesen Prompt im Chat mit $prompt:<name> aus oder tippe :<name>, um den Text direkt in den Composer einzufügen.",
+  "f593464ddc44c05e": "Aufrufname",
+  "1938f83479ad1616": "Beschreibung (optional)",
+  "9b6fd602a9cf6395": "Prompt-Anweisungen",
+  "219e40dd1b1b99d7": "Prompt erstellen",
+  "d5ecb505f85c2f1a": "Gespeicherten Prompt löschen?",
+  "e7c804e625971f4c": [
+    "„",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    "“ ($prompt:",
+    {
+      "i": 2,
+      "v": "v"
+    },
+    ") löschen? Bestehende Threads bleiben lesbar, aber künftige Nachrichten erweitern diesen Prompt nicht mehr."
+  ],
   "929573e3cfc82ae9": "Es kann immer nur ein Modell gleichzeitig heruntergeladen oder geändert werden. Warten Sie, bis der aktuelle Vorgang abgeschlossen ist, und versuchen Sie es dann erneut.",
   "07eef13e9bd59a25": "Wörter hinzufügen, durch Kommas getrennt",
   "79bd76f73cb78738": ["Ein Wort oder eine Phrase zu ", ["label"], " hinzufügen"],
@@ -21647,6 +21724,8 @@
   "d5a157cc8a5c372f": "bestätigung desktop app beenden direkt halten doppelklick zweimal drücken",
   "2446344cc0192553": "generierte thread-titel versionskontrolle inhalt standard anbieter",
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
+  "6da1913aa0884469": "Gespeicherte Prompts",
+  "8de8eca0d482b86e": "prompts wiederverwendbar vorlagen snippets $prompt skills prototyp",
   "53cdd89b430c3bfd": "artefakte brain plan walkthrough bericht notiz prüfung artifacts review",
   "569c9a44e2dd4bdf": "artefakte feedback prüfung rechtes panel automatisch öffnen artifacts",
   "b210c408cfb56777": "pi brain erweiterung artefakte wissen autoload extension",

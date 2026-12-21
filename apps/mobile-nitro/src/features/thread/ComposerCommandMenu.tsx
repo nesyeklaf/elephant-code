@@ -34,6 +34,7 @@ import {
   type PullRequestContextMetadata,
   type PullRequestListResult,
   resolveEnvironmentMachineKind,
+  type SavedPromptEntry,
   type ScopedThreadRef,
   type ServerProvider,
   type ServerProviderSkill,
@@ -55,7 +56,17 @@ import {
   serializeComposerFileLink,
 } from "@t3tools/shared/composerTrigger";
 import { sanitizeComposerContextLabel } from "@t3tools/shared/composerContextReferences";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import {
+  formatProviderSkillDisplayName,
+  formatPromptMentionToken,
+  formatSavedPromptDisplayName,
+  formatSkillMentionToken,
+} from "@t3tools/shared/inlineSkills";
+import {
+  parseComposerDollarQuery,
+  savedPromptEntries,
+  searchSavedPrompts,
+} from "@t3tools/client-runtime/saved-prompts";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
@@ -128,6 +139,13 @@ type CommandItem =
       readonly id: string;
       readonly type: "skill";
       readonly skill: ServerProviderSkill;
+      readonly label: string;
+      readonly description: string;
+    }
+  | {
+      readonly id: string;
+      readonly type: "prompt";
+      readonly prompt: SavedPromptEntry;
       readonly label: string;
       readonly description: string;
     }
@@ -337,23 +355,42 @@ function slashItems(input: {
   return dedupeSlashMenuItems([...items, ...ranked]);
 }
 
-/** `$`: apps/mobile's skill ranking, 20 at most. */
+/** `$`: saved prompts and provider skills, filtered by `$prompt:` / `$skill:` when prefixed. */
 function skillItems(
   trigger: ComposerTrigger,
   provider: ServerProvider | null,
   cwd: string | null,
   expandsSkillText: boolean,
-) {
-  const skills = dedupeProviderSkillsByName(
-    (provider ? resolveProviderSkillsForCwd(provider, cwd) : []).filter(
-      isProviderSkillUserInvocable,
-    ),
-  ).filter((skill) => !expandsSkillText || !skill.path.startsWith("acp://"));
+  savedPrompts: ReadonlyArray<SavedPromptEntry>,
+): CommandItem[] {
+  const parsed = parseComposerDollarQuery(trigger.query);
+  const promptItems: CommandItem[] =
+    parsed.scope === "skill"
+      ? []
+      : searchSavedPrompts(savedPrompts, parsed.query, 20).map((prompt) => ({
+          id: `prompt:${prompt.name}`,
+          type: "prompt" as const,
+          prompt,
+          label: formatSavedPromptDisplayName(prompt),
+          description: prompt.description?.trim() || `$prompt:${prompt.name}`,
+        }));
+
+  const skills =
+    parsed.scope === "prompt"
+      ? []
+      : dedupeProviderSkillsByName(
+          (provider ? resolveProviderSkillsForCwd(provider, cwd) : []).filter(
+            isProviderSkillUserInvocable,
+          ),
+        ).filter((skill) => !expandsSkillText || !skill.path.startsWith("acp://"));
   const query = providerSkillSearchText(
-    normalizeSearchQuery(trigger.query, { trimLeadingPattern: /^\p{Sc}+/u }),
+    normalizeSearchQuery(parsed.query, { trimLeadingPattern: /^\p{Sc}+/u }),
   );
   if (!query) {
-    return skills.slice(0, 20).map((skill) => skillItem(skill, skill.displayName ?? skill.name));
+    return [
+      ...promptItems,
+      ...skills.slice(0, 20).map((skill) => skillItem(skill, skill.displayName ?? skill.name)),
+    ];
   }
   const ranked: Array<{ item: ServerProviderSkill; score: number; tieBreaker: string }> = [];
   for (const skill of skills) {
@@ -407,7 +444,10 @@ function skillItems(
       );
     }
   }
-  return ranked.map(({ item }) => skillItem(item, item.displayName ?? item.name));
+  return [
+    ...promptItems,
+    ...ranked.map(({ item }) => skillItem(item, item.displayName ?? item.name)),
+  ];
 }
 
 /** `@` models: any ready provider's, as apps/mobile mentions them. */
@@ -456,7 +496,9 @@ function replacementFor(item: CommandItem): string {
     case "path":
       return `${serializeComposerFileLink(item.path)} `;
     case "skill":
-      return `$${item.skill.name} `;
+      return `${formatSkillMentionToken(item.skill.name)} `;
+    case "prompt":
+      return `${formatPromptMentionToken(item.prompt.name)} `;
     case "provider-slash-command":
       return `/${item.command.name} `;
     case "model":
@@ -593,6 +635,7 @@ function ItemIcon(props: { readonly item: CommandItem; readonly theme: Theme }) 
     return <Icon name={status.icon} size={14} color={toneColor(theme, status.tone)} />;
   }
   if (item.type === "thread") return <Icon name="text.bubble" size={14} color={theme.iconSubtle} />;
+  if (item.type === "prompt") return <Icon name="text.bubble" size={14} color="#c77d19" />;
   if (item.type === "environment") {
     return <Icon name={MACHINE_SYMBOLS[item.machine]} size={14} color={theme.iconSubtle} />;
   }
@@ -616,7 +659,7 @@ function groupLabel(
     case "slash-command":
       return resolve(msg("Commands"));
     case "skill":
-      return resolve(msg("Skills"));
+      return resolve(msg("Prompts and skills"));
     case "path":
       return items.every((item) => item.type === "path")
         ? resolve(msg("Files"))
@@ -703,6 +746,7 @@ function MenuPopover(props: {
   readonly atPromptStart: boolean;
   readonly provider: ServerProvider | null;
   readonly providers: ReadonlyArray<ServerProvider>;
+  readonly savedPrompts: ReadonlyArray<SavedPromptEntry>;
   readonly options: ReadonlyArray<ModelOption>;
   readonly cwd: string | null;
   readonly hasThread: boolean;
@@ -782,7 +826,7 @@ function MenuPopover(props: {
           resolve: m,
         })
       : trigger.kind === "skill"
-        ? skillItems(trigger, props.provider, props.cwd, props.expandsSkillText)
+        ? skillItems(trigger, props.provider, props.cwd, props.expandsSkillText, props.savedPrompts)
         : trigger.kind === "pull-request"
           ? pullRequestSearch.entries.map((entry): CommandItem => ({
               id: `pr:${entry.projectId}:${threadPullRequestKeyOf(entry)}`,
@@ -886,6 +930,12 @@ function MenuPopover(props: {
       case "pull-request":
         attach(pullRequestComposerContext(item.pullRequest, randomUUID()));
         return;
+      case "prompt":
+        if (props.expandsSkillText) {
+          props.onEdit(trigger, `${item.prompt.body.trim()} `);
+          return;
+        }
+        break;
       case "skill":
         if (props.expandsSkillText) {
           props.onExpandSkill(trigger, item.skill.path);
@@ -1014,6 +1064,7 @@ export const ComposerCommandMenu = memo(
     const { picks, local, project, cwd } = props;
     const environmentId = props.threadRef.environmentId;
     const providers = picks.config?.providers ?? [];
+    const savedPrompts = savedPromptEntries(picks.config?.settings.savedPrompts);
     const provider =
       providers.find((candidate) => candidate.instanceId === picks.selection?.instanceId) ?? null;
     const instanceId = provider?.instanceId ?? null;
@@ -1047,6 +1098,7 @@ export const ComposerCommandMenu = memo(
         atPromptStart={props.atPromptStart}
         provider={provider}
         providers={providers}
+        savedPrompts={savedPrompts}
         options={picks.options}
         cwd={cwd}
         hasThread={props.hasThread}

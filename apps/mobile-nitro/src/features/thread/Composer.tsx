@@ -8,6 +8,7 @@ import {
   providerSkillInstructions,
   resolveProviderSkillsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
+import { savedPromptEntries } from "@t3tools/client-runtime/saved-prompts";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
   type ActiveTurnComposerAction,
@@ -671,6 +672,15 @@ export const Composer = memo(function Composer(props: {
       ),
     [local.provider, cwd],
   );
+  const promptLabels = useMemo(
+    () =>
+      new Map(
+        savedPromptEntries(picks.config?.settings.savedPrompts).map(
+          (prompt) => [prompt.name, prompt.title.trim() || prompt.name] as const,
+        ),
+      ),
+    [picks.config?.settings.savedPrompts],
+  );
   const modelLabels = useMemo(
     () =>
       new Map(
@@ -692,6 +702,7 @@ export const Composer = memo(function Composer(props: {
       text,
       records: readComposerDraft(draftKey).records,
       skillLabels,
+      promptLabels,
       modelLabels,
       theme,
       previous: inlineTokens.current,
@@ -704,8 +715,9 @@ export const Composer = memo(function Composer(props: {
     return result.chips;
   };
   const chipInputsKey = useMemo(
-    () => `${[...skillLabels].join()}\u0000${[...modelLabels].join()}`,
-    [skillLabels, modelLabels],
+    () =>
+      `${[...skillLabels].join()}\u0000${[...promptLabels].join()}\u0000${[...modelLabels].join()}`,
+    [skillLabels, promptLabels, modelLabels],
   );
   const latestChipsFor = useRef(chipsFor);
   useLayoutEffect(() => {

@@ -1,23 +1,37 @@
 import { collectComposerModelMentions } from "@t3tools/client-runtime/composer-model-mentions";
-import type { EnvironmentId, ScopedThreadRef, ServerProviderSkill } from "@t3tools/contracts";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import type {
+  EnvironmentId,
+  SavedPromptEntry,
+  ScopedThreadRef,
+  ServerProviderSkill,
+} from "@t3tools/contracts";
+import {
+  formatProviderSkillDisplayName,
+  formatSavedPromptDisplayName,
+  matchInlineSavedPrompts,
+  matchInlineSkills,
+} from "@t3tools/shared/inlineSkills";
+import { useNavigate } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
-import { matchInlineSkills } from "@t3tools/shared/inlineSkills";
 
 import { useRightPanelStore } from "~/rightPanelStore";
-import { SKILL_CHIP_ICON_SVG } from "../composerInlineChip";
+import { PROMPT_CHIP_ICON_SVG, SKILL_CHIP_ICON_SVG } from "../composerInlineChip";
 import { ContextChipPopover } from "../contextChipParts";
 import { Button } from "../ui/button";
 import { PopoverClose } from "../ui/popover";
 import { ModelMentionChip } from "./ModelMentionChip";
 
+const EMPTY_SAVED_PROMPTS: ReadonlyArray<SavedPromptEntry> = [];
+
 function SkillInlineText(props: {
   text: string;
   skills: ReadonlyArray<ServerProviderSkill>;
+  savedPrompts: ReadonlyArray<SavedPromptEntry>;
   threadRef: ScopedThreadRef | undefined;
   environmentId: EnvironmentId | null;
 }) {
+  const navigate = useNavigate();
   const chips: Array<{ start: number; end: number; node: ReactNode }> = [];
   for (const { start, end, skill, rawText } of matchInlineSkills(props.text, props.skills)) {
     chips.push({
@@ -25,11 +39,33 @@ function SkillInlineText(props: {
       end,
       node: (
         <SkillChipPopover
-          key={`${start}:${skill.name}`}
+          key={`${start}:skill:${skill.name}`}
           label={formatProviderSkillDisplayName(skill)}
           description={skillPopoverDescription(skill)}
           copyMarkdown={rawText}
           onViewInstructions={skillInstructionsOpener(props.threadRef, skill)}
+        />
+      ),
+    });
+  }
+  for (const { start, end, prompt, rawText } of matchInlineSavedPrompts(
+    props.text,
+    props.savedPrompts,
+  )) {
+    chips.push({
+      start,
+      end,
+      node: (
+        <PromptChipPopover
+          key={`${start}:prompt:${prompt.name}`}
+          name={prompt.name}
+          label={formatSavedPromptDisplayName(prompt)}
+          description={prompt.description}
+          body={prompt.body}
+          copyMarkdown={rawText}
+          onEditInSettings={() => {
+            void navigate({ to: "/settings/prompts", hash: `prompt-${prompt.name}` });
+          }}
         />
       ),
     });
@@ -74,6 +110,7 @@ export function renderSkillInlineMarkdownChildren(
   skills: ReadonlyArray<ServerProviderSkill>,
   threadRef: ScopedThreadRef | undefined,
   environmentId: EnvironmentId | null,
+  savedPrompts: ReadonlyArray<SavedPromptEntry> = EMPTY_SAVED_PROMPTS,
 ): ReactNode {
   return Children.map(children, (child) => {
     if (typeof child === "string") {
@@ -81,6 +118,7 @@ export function renderSkillInlineMarkdownChildren(
         <SkillInlineText
           text={child}
           skills={skills}
+          savedPrompts={savedPrompts}
           threadRef={threadRef}
           environmentId={environmentId}
         />
@@ -100,7 +138,13 @@ export function renderSkillInlineMarkdownChildren(
     return cloneElement(
       child,
       undefined,
-      renderSkillInlineMarkdownChildren(child.props.children, skills, threadRef, environmentId),
+      renderSkillInlineMarkdownChildren(
+        child.props.children,
+        skills,
+        threadRef,
+        environmentId,
+        savedPrompts,
+      ),
     );
   });
 }
@@ -150,12 +194,64 @@ export function SkillChipPopover(props: {
   );
 }
 
+export function PromptChipPopover(props: {
+  name: string;
+  label: string;
+  description?: string | null | undefined;
+  body?: string | null | undefined;
+  copyMarkdown?: string | undefined;
+  onEditInSettings?: (() => void) | undefined;
+}) {
+  const gt = useGT();
+  const preview = props.body?.trim();
+  return (
+    <ContextChipPopover
+      kind="prompt"
+      icon={<PromptChipIcon />}
+      label={props.label}
+      accessibleLabel={gt`Prompt ${{ label: props.label }}`}
+      copyMarkdown={props.copyMarkdown}
+    >
+      <div className="space-y-2.5 p-2 text-sm">
+        <div className="space-y-0.5">
+          <p className="font-medium">{props.label}</p>
+          <p className="font-mono text-xs text-secondary-label">{`$prompt:${props.name}`}</p>
+        </div>
+        {props.description ? <p className="text-secondary-label">{props.description}</p> : null}
+        {preview ? (
+          <p className="line-clamp-6 whitespace-pre-wrap rounded-md bg-muted/50 px-2.5 py-2 font-mono text-xs text-foreground">
+            {preview}
+          </p>
+        ) : null}
+        {props.onEditInSettings ? (
+          <PopoverClose
+            render={<Button variant="outline" size="sm" />}
+            onClick={props.onEditInSettings}
+          >
+            <T>Edit in Settings</T>
+          </PopoverClose>
+        ) : null}
+      </div>
+    </ContextChipPopover>
+  );
+}
+
 export function SkillChipIcon() {
   return (
     <span
       aria-hidden="true"
       className="contents"
       dangerouslySetInnerHTML={{ __html: SKILL_CHIP_ICON_SVG }}
+    />
+  );
+}
+
+export function PromptChipIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="contents"
+      dangerouslySetInnerHTML={{ __html: PROMPT_CHIP_ICON_SVG }}
     />
   );
 }

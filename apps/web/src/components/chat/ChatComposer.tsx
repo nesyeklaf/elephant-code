@@ -331,6 +331,8 @@ import {
   resolveProviderSkillsForCwd,
   resolveProviderSlashCommandsForCwd,
 } from "@t3tools/client-runtime/providerSkills";
+import { savedPromptEntries } from "@t3tools/client-runtime/saved-prompts";
+import { formatPromptMentionToken, formatSkillMentionToken } from "@t3tools/shared/inlineSkills";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Kbd } from "../ui/kbd";
 import {
@@ -1466,6 +1468,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     composerTerminalContexts.length === 0 &&
     composerPreviewAnnotations.length === 0 &&
     composerReviewComments.length === 0;
+  const savedPrompts = savedPromptEntries(settings.savedPrompts);
   const linkedEnvironments = useLinkedEnvironments(environmentId);
   const {
     items: composerMenuItems,
@@ -1492,6 +1495,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         ? selectedProviderSkills.filter((skill) => !skill.path.startsWith("acp://"))
         : selectedProviderSkills,
     selectedProviderSlashCommands,
+    savedPrompts,
     showSkillsInSlashMenu: settings.showSkillsInSlashMenu,
     workspaceSkillsScanning,
     questionAttachmentTarget,
@@ -2653,6 +2657,24 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       return;
     }
+    if (item.type === "prompt") {
+      const replacement =
+        snapshot.value[trigger.rangeStart] === ":"
+          ? `${item.prompt.body.trim()} `
+          : `${formatPromptMentionToken(item.prompt.name)} `;
+      const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
+        snapshot.value,
+        trigger.rangeEnd,
+        replacement,
+      );
+      const applied = applyPromptReplacement(trigger.rangeStart, replacementRangeEnd, replacement, {
+        expectedText: snapshot.value.slice(trigger.rangeStart, replacementRangeEnd),
+      });
+      if (applied) {
+        setComposerHighlightedItemId(null);
+      }
+      return;
+    }
     if (item.type === "skill") {
       if (snapshot.value[trigger.rangeStart] === ":") {
         if (!environmentId || !gitCwd) return;
@@ -2678,7 +2700,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
         return;
       }
-      const replacement = `$${item.skill.name} `;
+      const replacement = `${formatSkillMentionToken(item.skill.name)} `;
       const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
         snapshot.value,
         trigger.rangeEnd,
@@ -4769,6 +4791,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     <CollapsedComposerPromptPreview
                       prompt={prompt}
                       skills={selectedProviderSkills}
+                      savedPrompts={savedPrompts}
                       contextRecords={composerContextRecords}
                       theme={resolvedTheme}
                     />

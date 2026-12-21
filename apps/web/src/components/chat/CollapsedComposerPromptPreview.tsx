@@ -1,7 +1,10 @@
 import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import type { ServerProviderSkill } from "@t3tools/contracts";
+import type { SavedPromptEntry, ServerProviderSkill } from "@t3tools/contracts";
 import { assistantCitationLabel } from "@t3tools/shared/assistantCitations";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import {
+  formatProviderSkillDisplayName,
+  formatSavedPromptDisplayName,
+} from "@t3tools/shared/inlineSkills";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { msg, useMessages } from "gt-react";
 import { fileDisplayName } from "@t3tools/shared/path";
@@ -26,7 +29,7 @@ import type {
 import { ContextChip, ContextChipLabel } from "../ContextChip";
 import { ContextChipShell } from "../contextChipParts";
 import { PierreEntryIcon } from "./PierreEntryIcon";
-import { SkillChipIcon } from "./SkillInlineText";
+import { PromptChipIcon, SkillChipIcon } from "./SkillInlineText";
 
 type Theme = "light" | "dark";
 
@@ -63,6 +66,7 @@ function resolvedContextRecord(
 export function CollapsedComposerPromptPreview(props: {
   prompt: string;
   skills: ReadonlyArray<ServerProviderSkill>;
+  savedPrompts?: ReadonlyArray<SavedPromptEntry>;
   contextRecords: ComposerDraftContextRecords;
   theme: Theme;
 }) {
@@ -131,6 +135,19 @@ function renderSegments(
           <ContextChip key={key} kind="skill">
             <SkillChipIcon />
             <ContextChipLabel>{formatProviderSkillDisplayName(skill)}</ContextChipLabel>
+          </ContextChip>
+        ) : (
+          segment.source
+        );
+      }
+      case "prompt": {
+        const savedPrompt = props.savedPrompts?.find(
+          (candidate) => candidate.name === segment.name,
+        );
+        return savedPrompt ? (
+          <ContextChip key={key} kind="prompt">
+            <PromptChipIcon />
+            <ContextChipLabel>{formatSavedPromptDisplayName(savedPrompt)}</ContextChipLabel>
           </ContextChip>
         ) : (
           segment.source

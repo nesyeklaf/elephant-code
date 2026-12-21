@@ -2710,6 +2710,36 @@
   "8ae0bbf23e82945a": "Checkouty",
   "a7e28cc09bb85621": "Usuń checkout",
   "9d1ed461ed54d833": ["Repozytoria · ", ["environment"]],
+  "f86a9c0d0a2b7a12": "Enter a prompt name (used in $prompt:<name>).",
+  "871734fa35154263": "Use lowercase letters, digits, hyphens, or underscores, starting with a letter or digit.",
+  "0e3011fc2aa0d25e": "A saved prompt with this name already exists.",
+  "fe6045983887fed7": "Enter a title for this prompt.",
+  "d10ef5967fb47602": ["Title must be at most ", ["max"], " characters."],
+  "2fedb7a975e60047": ["Description must be at most ", ["max"], " characters."],
+  "fb39b09b1315b96b": "Enter the prompt instructions.",
+  "e05e788dce6ab84a": ["Prompt body must be at most ", ["max"], " characters."],
+  "45d9ffc6336c2558": ["You can save at most ", ["max"], " prompts per environment."],
+  "237dbc47cd5cf1ab": "Connect to an environment to manage saved prompts.",
+  "ecd5ecea1ba16187": "You have read-only access to this environment's settings.",
+  "76be3b5b289d65bb": "Search prompts…",
+  "6da1913aa0884469": "Saved prompts",
+  "ef3d0151f85f7113": "Invoke prompts in chat with $prompt:<name> or insert their text inline with :<name>.",
+  "133fea641ae461d1": "New prompt",
+  "5609003151b8e3e8": "No saved prompts yet.",
+  "e78fc0aed193b700": "No prompts match your search.",
+  "e17c64da15dfb8e7": ["$prompt:", ["name"], " · ", ["description"]],
+  "d3a519dcde985e4a": "Could not save prompt",
+  "c76e7feb2c53e475": "Could not delete prompt",
+  "57e7676f3c6f1780": "Saved prompt",
+  "b8280dcc9dac7ca8": "Title",
+  "dd7e72da0b1a2ea4": "e.g. PR Review Checklist",
+  "6447e0ed50683e28": "Invocation name ($prompt:<name>)",
+  "126e988029a03682": "pr-review",
+  "41ac507a571af05d": "Description (optional)",
+  "57b3be59d9a96db3": "Short summary shown in the $ menu",
+  "2b980b9b19de9754": "Prompt instructions",
+  "161499e5a7cd42e3": "Write the instructions the agent should follow…",
+  "42620c62b9dbc640": "Create prompt",
   "538d8a4caf440163": "Wybierz połączone środowisko.",
   "70637b2572ccdabd": "Ograniczone uprawnienia",
   "edfb4e1dda239c75": [
@@ -2833,6 +2863,7 @@
   "c1f15438a2629bc7": "Włączone",
   "732147fca729ea83": "Utwórz zadanie",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
+  "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "Zmienić adres URL?",
   "5711fad64864f5bd": "Bieżący adres URL przestaje działać natychmiast.",
   "0e518931a3263996": "Zmień",
@@ -3062,6 +3093,11 @@
   "5d74dca3617f2818": "na urządzeniu",
   "c2e01983b55f8e79": "konta dostawców",
   "7575ab5ac39016f6": "uwierzytelnianie",
+  "cff6118bfb82a8c5": "Prompts",
+  "5da333e14bd33bea": "saved prompts",
+  "756e50298584a443": "reusable prompts",
+  "0017ae4bce1c731b": "snippets",
+  "c46614d1ae82c5a1": "templates",
   "c51b91f33e09ec5c": "domyślny obszar roboczy",
   "732ee0e54c1a3a7a": "domyślne uprawnienia",
   "be92b27f88d00bca": "strumieniowanie odpowiedzi",
@@ -3118,6 +3154,7 @@
   "92d06a062c5b5236": "Dodaj środowisko",
   "fe315230bfb476ef": "Modele transkrypcji",
   "5dcbe777fa8e5518": "Dostawcy chmury",
+  "52d6b111871f17ec": "Edit prompt",
   "0fbd3d602ac34d33": "Dostawca",
   "24c9086f53cbbcf3": "Tracker zgłoszeń",
   "7fb67bd2033ffe8f": "Zaplanowane zadanie",
@@ -3671,7 +3708,7 @@
   "fc03ea4f0b8998b7": "To samo co /side",
   "1569c234ac53787a": "Rozpocznij nową sesję",
   "a1959ad320a84f28": "Polecenia",
-  "3625049ca3119da9": "Umiejętności",
+  "a3ca6f14fe53ba5b": "Prompts and skills",
   "f7ac5250636f5042": "Wzmianki",
   "1dababaacd5f2de7": "Pull requesty są niedostępne dla tego projektu.",
   "0da821c9ea7d44c7": "Brak pasujących pull requestów.",
@@ -7914,6 +7951,28 @@
       {
         "one": ["Tried to save ", ["count"], " knowledge item"],
         "other": ["Tried to save ", ["count"], " knowledge items"]
+      }
+    ]
+  ],
+  "d66fd979b395cd6f": "Listed saved prompts",
+  "d867bce8543c8bfb": "Tried to list saved prompts",
+  "fb390b803c22f5d5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Saved ", ["count"], " prompt"],
+        "other": ["Saved ", ["count"], " prompts"]
+      }
+    ]
+  ],
+  "9af5d04090ac6ab2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Tried to save ", ["count"], " prompt"],
+        "other": ["Tried to save ", ["count"], " prompts"]
       }
     ]
   ],
@@ -13233,6 +13292,25 @@
   "fa38c677c3af4f00": "Ten projekt nie ma checkoutu na wybranych połączonych środowiskach. Zmień filtr powyżej.",
   "4614a422f1430cd7": "Nazwa",
   "89c5ab924f851b78": "Usuń checkout",
+  "7a9604eb35bdd138": "Delete saved prompt?",
+  "63b0775a291eb109": [
+    "Delete \"",
+    ["title"],
+    "\" ($prompt:",
+    ["name"],
+    ")? Existing threads stay readable."
+  ],
+  "19c1845cda336a2f": "Connect to an environment to manage saved prompts.",
+  "dd72d7ee96eae281": "You have read-only access to this environment's settings.",
+  "fdb99c18bea22d69": "No saved prompts yet",
+  "89b585f966505a58": "New prompt",
+  "8269892cac8c37e9": "No prompts match your search.",
+  "b13e3e4dad00f1d9": "Saved prompt",
+  "a11b64718a056671": "Edit prompt",
+  "3ac8ed47fe50bd34": "Title",
+  "d8023af8bd7fb85e": "Invocation name ($prompt:<name>)",
+  "1938f83479ad1616": "Description (optional)",
+  "9b6fd602a9cf6395": "Prompt instructions",
   "e127a4080352792f": "Połącz, aby wczytać modele",
   "4a5edce8eacf5f5a": "Usuń niekompletne połączenie",
   "76a590ec14e574b9": "Nie udało się otworzyć dokumentacji dostawcy.",
@@ -13500,7 +13578,7 @@
   "43c5fbd02c6f330a": "Pokaż mniej",
   "918cd5477d0c0e9b": "Pokaż pełną wiadomość",
   "4be158f9c86c2b99": "Brak pasujących wzmianek.",
-  "9202658afc17a39b": "Nie znaleziono umiejętności.",
+  "ebe4d2200e05a4d9": "No prompts or skills found.",
   "4381c94345c4140e": "Brak pasujących poleceń.",
   "3a850760ba5ca0fb": "Brak wyników.",
   "eb14f029220a1981": "Odrzuć błąd",

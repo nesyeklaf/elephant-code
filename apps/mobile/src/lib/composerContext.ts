@@ -17,6 +17,7 @@ import {
   ComposerContextId,
   type ComposerContextRecord,
   OrchestrationMessageContext,
+  type SavedPromptEntry,
   type ServerProviderSkill,
   type EnvironmentContextRecord,
   type EnvironmentId,
@@ -144,6 +145,12 @@ export function composerSkillLabels(
   );
 }
 
+export function composerPromptLabels(
+  prompts: ReadonlyArray<Pick<SavedPromptEntry, "name" | "title">>,
+) {
+  return new Map(prompts.map((prompt) => [prompt.name, prompt.title.trim() || prompt.name]));
+}
+
 /**
  * Like `$skill`, a typed reference waits for whitespace so `gpt-6` cannot chip on the way to
  * `gpt-6.1`. A chip already shown stays one when backspace removes the space after it.
@@ -168,6 +175,7 @@ export function composerContextEditorTokens(
   tokens: readonly ComposerInlineToken[],
   knownSkills: { has(name: string): boolean },
   modelTokens: ReadonlyArray<ComposerModelMentionOccurrence> = [],
+  knownPrompts: { has(name: string): boolean } = new Set(),
 ) {
   const references = collectComposerContextReferences(text);
   const citations = collectAssistantCitations(text);
@@ -175,6 +183,7 @@ export function composerContextEditorTokens(
     (token) =>
       // `$HOME` and other `$name` text that is not one of the provider's skills stays prose.
       (token.type !== "skill" || knownSkills.has(token.value)) &&
+      (token.type !== "prompt" || knownPrompts.has(token.value)) &&
       !references.some((ref) => token.start < ref.end && token.end > ref.start) &&
       !citations.some((ref) => token.start < ref.end && token.end > ref.start),
   );

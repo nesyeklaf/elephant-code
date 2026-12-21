@@ -2785,6 +2785,35 @@ export function summarizeT3ToolCalls(
           );
       break;
     }
+    case "prompt-list": {
+      label = done
+        ? resolve(msg("Listed saved prompts"))
+        : resolve(msg("Tried to list saved prompts"));
+      break;
+    }
+    case "prompt-save": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Saved ${{ count }} prompt`,
+                other: part`Saved ${{ count }} prompts`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to save ${{ count }} prompt`,
+                other: part`Tried to save ${{ count }} prompts`,
+              },
+            )}`,
+          );
+      break;
+    }
   }
   return { label, failedCount };
 }

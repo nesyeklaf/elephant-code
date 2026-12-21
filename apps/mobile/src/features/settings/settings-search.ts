@@ -109,6 +109,13 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`text to speech`,
     msg({ context: "settings search keyword" })`speech provider`,
   ],
+  SettingsPrompts: [
+    msg({ context: "settings search keyword" })`saved prompts`,
+    msg({ context: "settings search keyword" })`reusable prompts`,
+    msg({ context: "settings search keyword" })`snippets`,
+    msg({ context: "settings search keyword" })`templates`,
+    "$prompt",
+  ],
   SettingsScheduledTasks: [
     msg({ context: "settings search keyword" })`automations`,
     msg({ context: "settings search keyword" })`schedule`,

@@ -886,6 +886,7 @@ function summaryActionPriority(action: ToolGroupAction | T3McpToolSummaryAction)
     case "attachment-discard":
     case "attachment-send":
     case "knowledge-write":
+    case "prompt-save":
       return 0;
     case "other":
     case "update":

@@ -98,6 +98,8 @@ export type T3McpToolSummaryAction =
   | "knowledge-search"
   | "knowledge-read"
   | "knowledge-write"
+  | "prompt-list"
+  | "prompt-save"
   | "send-to-user"
   | "feedback"
   | "tool-search";
@@ -494,6 +496,8 @@ const T3_MCP_TOOL_DEFINITIONS = {
   ),
   t3_knowledge_read: tool(["Read", "Reading", "Read", "a knowledge item"], "knowledge-read"),
   t3_knowledge_write: tool(["Save", "Saving", "Saved", "a knowledge item"], "knowledge-write"),
+  t3_prompt_list: tool(["List", "Listing", "Listed", "saved prompts"], "prompt-list"),
+  t3_prompt_save: tool(["Save", "Saving", "Saved", "a saved prompt"], "prompt-save"),
   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
   t3_feedback: tool(["Write", "Writing", "Wrote", "T3 feedback"], "feedback"),
   tool_search: tool(["Search", "Searching", "Searched", "T3 tools"], "tool-search"),

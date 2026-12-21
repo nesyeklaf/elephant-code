@@ -33,7 +33,21 @@ import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTr
 
 const SCENARIO = "claude_background_subagent_after_root";
 const SESSION_ID = "cca274e4-25ae-4171-b972-bbb31118517e";
-const FIRST_AFTER_RESTART = "Is the background subagent done yet?";
+const FIRST_AFTER_RESTART = "Is the background subagent done yet? $prompt:status";
+const SAVED_PROMPTS = {
+  status: {
+    title: "Status",
+    body: "Answer in one sentence.",
+    updatedAt: "2026-12-21T00:00:00.000Z",
+  },
+};
+const FIRST_FOR_PROVIDER = `${FIRST_AFTER_RESTART}
+
+The user invoked these saved prompts. Follow their instructions:
+
+<user_prompt name="status" title="Status">
+Answer in one sentence.
+</user_prompt>`;
 const SECOND_AFTER_RESTART = "Thanks. Anything else?";
 const NOTE = [
   "Note: the T3 server restarted, and this background work was cancelled before it finished. It will not report back on its own, so resume or restart what you still need and wait for its result:",
@@ -252,6 +266,7 @@ const runRestart = Effect.fn("runRestart")(function* (input: {
     runOrchestratorV2ProviderReplayScenario(scenario("after-restart", phase2Steps), harness, {
       databaseLayer: snapshotDatabase,
       continueThreadsAfterServerUpdate: input.continueThreadsAfterServerUpdate,
+      settings: { savedPrompts: SAVED_PROMPTS },
     }),
   );
 
@@ -266,14 +281,11 @@ const userTexts = (projection: ReturnType<typeof projectionFor>) =>
 
 describe("restart-cancelled background work", () => {
   it.effect.each([true])(
-    "keeps the thread settled and tells the next user turn once when continuation is %s",
+    "keeps the thread settled, tells the next user turn once and expands its saved prompt when continuation is %s",
     (continueThreadsAfterServerUpdate) =>
       Effect.gen(function* () {
         const projection = yield* runRestart({
-          resumedPrompts: [
-            `${NOTE}\n\nUser message:\n${FIRST_AFTER_RESTART}`,
-            SECOND_AFTER_RESTART,
-          ],
+          resumedPrompts: [`${NOTE}\n\nUser message:\n${FIRST_FOR_PROVIDER}`, SECOND_AFTER_RESTART],
           userMessagesAfterRestart: [FIRST_AFTER_RESTART, SECOND_AFTER_RESTART],
           continueThreadsAfterServerUpdate,
         });

@@ -55,6 +55,7 @@ import * as GitWorkflowService from "../git/GitWorkflowService.ts";
 import type * as ProjectService from "../project/ProjectService.ts";
 import * as ProjectSetupScriptRunner from "../project/ProjectSetupScriptRunner.ts";
 import * as ProviderAuthService from "../provider/ProviderAuthService.ts";
+import * as KnowledgePrompt from "../knowledge/knowledgePrompt.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
   makeRestoreMissingWorktree,
@@ -94,6 +95,7 @@ import { isProviderCommand, outputInstructions } from "./runOutput.ts";
 import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
 import { restartSteerPrompt } from "./restartSteerPrompt.ts";
+import { resolveSavedPromptsAndSkillsForProvider } from "./savedPromptDispatch.ts";
 import * as ProjectStore from "./ProjectStore.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import { unsentManualContinuationSource } from "@t3tools/shared/orchestrationV2ManualContinuation";
@@ -1815,7 +1817,7 @@ export const layer: Layer.Layer<
         session.providerSession.capabilities.turns.supportsNativeGoals === true;
       const goalCommand = goalDriver && parseGoalCommand(providerMessage) !== null;
       const {
-        promptText: taskText,
+        promptText: writtenText,
         promptAttachments,
         carriedSteerMessageIds,
       } = yield* restartSteerPrompt({
@@ -1825,6 +1827,15 @@ export const layer: Layer.Layer<
         manualResume,
         supportsReceipts: session.supportsRestartSteerReceipts?.() === true,
       }).pipe(Effect.provideService(ProjectionStore.ProjectionStoreV2, projectionStore));
+      const savedPrompts = yield* serverSettings.getSettings.pipe(
+        Effect.map((settings) => settings.savedPrompts),
+        Effect.orElseSucceed(() => undefined),
+      );
+      // Resolve before history joins the text, so old mentions stay text and the budget counts the bodies.
+      const taskText =
+        KnowledgePrompt.parseLearnCommand(writtenText, promptAttachments.length) === null
+          ? resolveSavedPromptsAndSkillsForProvider(writtenText, savedPrompts)
+          : writtenText;
       const promptText =
         projection.thread.voiceTask?.kind === "delegate" && !isProviderCommand(providerMessage)
           ? "You are the assigned developer, already in a separate worktree. Do this task yourself here. Do not start another agent or create another checkout.\n\n" +

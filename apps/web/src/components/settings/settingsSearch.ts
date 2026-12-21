@@ -29,6 +29,7 @@ export type SettingsPath =
   | "/settings/snap-shot"
   | "/settings/providers"
   | "/settings/tools"
+  | "/settings/prompts"
   | "/settings/threads"
   | "/settings/knowledge"
   | "/settings/browser"
@@ -118,6 +119,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/devices": msg("Devices"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
+  "/settings/prompts": msg("Prompts"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
@@ -163,6 +165,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
     paths: [
       "/settings/providers",
       "/settings/tools",
+      "/settings/prompts",
       "/settings/threads",
       "/settings/knowledge",
       "/settings/browser",
@@ -1118,6 +1121,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("generated thread titles prompt custom style naming rename regenerate")],
   },
   {
+    id: "saved-prompts",
+    title: msg("Saved prompts"),
+    to: "/settings/prompts",
+    scope: "environment",
+    environmentOnly: true,
+    searchTerms: [msg("prompts reusable snippets $prompt templates skills prototype")],
+  },
+  {
     id: "artifacts-enabled",
     title: msg("Enable thread artifacts"),
     to: "/settings/knowledge",
@@ -1833,6 +1844,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
   "/settings/tools": null,
+  "/settings/prompts": "environment",
   "/settings/maintenance": null,
   "/settings/labs": null,
   "/settings/about": null,

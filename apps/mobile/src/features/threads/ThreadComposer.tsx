@@ -135,6 +135,7 @@ import { ComposerCommandPopover } from "./ComposerCommandPopover";
 import { ComposerPopoverAnchor } from "./ComposerPopoverAnchor";
 import { ComposerQueuedEditAttachments } from "./ComposerQueuedEdit";
 import { useComposerCommandMenu } from "./use-composer-command-menu";
+import { savedPromptEntries } from "@t3tools/client-runtime/saved-prompts";
 import type { ComposerEnvironmentCandidate } from "@t3tools/client-runtime/composerThreadItems";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
 import {
@@ -458,6 +459,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     undefined,
     props.selectedThread.projectId,
   );
+  const savedPrompts = savedPromptEntries(props.serverConfig?.settings.savedPrompts);
   const composerMenu = useComposerCommandMenu({
     projects,
     draftMessage: draftMessage,
@@ -474,6 +476,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     pullRequestRepository: project?.repositoryIdentity?.displayName ?? null,
     threadPullRequests: props.selectedThread.pullRequests,
     selectedProviderStatus,
+    savedPrompts,
     hasThread: !props.isDraft,
     hasCompactableConversation: props.hasCompactableConversation,
     onChangeDraftMessage: props.onChangeDraftMessage,
@@ -1090,6 +1093,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
                   onContextPasteStart={nativePasteSubmit.beginContextPaste}
                   acceptPendingContextPaste={voiceInput.sendPending && !composerLocked}
                   skills={composerMenu.skills}
+                  savedPrompts={savedPrompts}
                   selection={composerMenu.selection}
                   dictationEdit={voiceInput.dictationEdit}
                   onChangeText={(text) => {

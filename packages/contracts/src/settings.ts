@@ -80,6 +80,7 @@ import {
   McpServerProjectOverrides,
   McpServers,
 } from "./agentTools.ts";
+import { SavedPrompt, SavedPromptName, SavedPrompts } from "./savedPrompt.ts";
 
 export const TimestampFormat = Schema.Literals(["locale", "12-hour", "24-hour"]);
 export type TimestampFormat = typeof TimestampFormat.Type;
@@ -1809,6 +1810,8 @@ export const ServerSettings = Schema.Struct({
   ),
   /** Skill names hidden from every agent on this environment. */
   disabledSkills: DisabledSkills.pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  /** Reusable user-authored prompts invoked via `$prompt:<name>`, keyed by prompt name. */
+  savedPrompts: SavedPrompts.pipe(Schema.withDecodingDefault(Effect.succeed({}))),
   artifactsEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   artifactsAutoOpenOnFeedback: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(true)),
@@ -2556,6 +2559,8 @@ export const ServerSettingsPatch = Schema.Struct({
     Schema.Struct({ projectId: ProjectId, name: McpServerName }),
   ),
   disabledSkills: Schema.optionalKey(DisabledSkills),
+  /** Each entry replaces one saved prompt; `null` removes it. */
+  savedPrompts: Schema.optionalKey(Schema.Record(SavedPromptName, Schema.NullOr(SavedPrompt))),
   artifactsEnabled: Schema.optionalKey(Schema.Boolean),
   artifactsAutoOpenOnFeedback: Schema.optionalKey(Schema.Boolean),
   piBrainAutoLoad: Schema.optionalKey(Schema.Boolean),

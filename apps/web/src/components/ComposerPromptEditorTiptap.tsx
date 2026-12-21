@@ -3,7 +3,11 @@ import { resolvePathLinkTarget } from "@t3tools/shared/fileLinks";
 import { useAtomValue } from "@effect/atom-react";
 import { documentChipKindForFileName } from "~/pierre-icons";
 import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import {
+  formatProviderSkillDisplayName,
+  formatSavedPromptDisplayName,
+} from "@t3tools/shared/inlineSkills";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Extension,
   findChildren,
@@ -41,6 +45,7 @@ import {
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   type AssistantCitation,
   type ComposerContextClipboardFragment,
+  type SavedPromptEntry,
   type ServerProviderSkill,
 } from "@t3tools/contracts";
 import {
@@ -141,7 +146,12 @@ import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
 import { fileDisplayName } from "@t3tools/shared/path";
 import { WorkspaceEntryTooltip } from "./chat/WorkspaceEntryIcon";
 import { FileTagChipContent } from "./chat/FileTagChip";
-import { SkillChipPopover, skillPopoverDescription } from "./chat/SkillInlineText";
+import {
+  PromptChipPopover,
+  SkillChipPopover,
+  skillPopoverDescription,
+} from "./chat/SkillInlineText";
+import { useEnvironmentSavedPrompts } from "../hooks/useSettings";
 import { AssistantCitationChip } from "./chat/AssistantCitationChip";
 import type { AssistantCitationSpeechTarget } from "./chat/AssistantCitationCommentEditor";
 import { HiddenThreadContext } from "./chat/backgroundThread";
@@ -343,6 +353,7 @@ function resolveAssistantCitationOccurrence(
 }
 
 const RichComposerSkillsContext = createContext<ReadonlyArray<ServerProviderSkill>>([]);
+const RichComposerSavedPromptsContext = createContext<ReadonlyArray<SavedPromptEntry>>([]);
 
 const SURROUND_CLOSE: Record<string, string> = {
   "(": ")",
@@ -446,6 +457,7 @@ const ComposerSkillExtension = Node.create({
       skillName: { default: "" },
       skillLabel: { default: "" },
       skillDescription: { default: null },
+      source: { default: "" },
     };
   },
   parseHTML() {
@@ -456,6 +468,31 @@ const ComposerSkillExtension = Node.create({
   },
   addNodeView() {
     return ReactNodeViewRenderer(ComposerSkillNodeView);
+  },
+});
+
+const ComposerPromptExtension = Node.create({
+  name: "composer-prompt",
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addAttributes() {
+    return {
+      promptName: { default: "" },
+      promptLabel: { default: "" },
+      promptDescription: { default: null },
+      source: { default: "" },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-composer-prompt]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", { "data-composer-prompt": "", ...HTMLAttributes }];
+  },
+  addNodeView() {
+    return ReactNodeViewRenderer(ComposerPromptNodeView);
   },
 });
 
@@ -534,6 +571,42 @@ function ComposerSkillNodeView({ node }: NodeViewProps) {
         onViewInstructions={
           skill?.path && actions.environmentId ? () => actions.openMention(skill.path) : undefined
         }
+      />
+    </NodeViewWrapper>
+  );
+}
+
+function composerPromptMeta(
+  prompts: ReadonlyArray<SavedPromptEntry>,
+  name: string,
+): SkillMeta | null {
+  const prompt = prompts.find((candidate) => candidate.name === name);
+  if (!prompt) return null;
+  return {
+    label: formatSavedPromptDisplayName(prompt),
+    description: prompt.description?.trim() || null,
+  };
+}
+
+function ComposerPromptNodeView({ node }: NodeViewProps) {
+  const navigate = useNavigate();
+  const savedPrompts = use(RichComposerSavedPromptsContext);
+  const promptName = (node.attrs.promptName as string) ?? "";
+  const promptDescription = (node.attrs.promptDescription as string | null) ?? null;
+  const savedPrompt = savedPrompts.find((candidate) => candidate.name === promptName);
+  const promptLabel = savedPrompt
+    ? formatSavedPromptDisplayName(savedPrompt)
+    : (node.attrs.promptLabel as string) || promptName;
+  return (
+    <NodeViewWrapper as="span" className={CHIP_NODE_SELECTION_CLASS_NAME}>
+      <PromptChipPopover
+        name={promptName}
+        label={promptLabel}
+        description={savedPrompt?.description ?? promptDescription}
+        body={savedPrompt?.body}
+        onEditInSettings={() => {
+          void navigate({ to: "/settings/prompts", hash: `prompt-${promptName}` });
+        }}
       />
     </NodeViewWrapper>
   );
@@ -1231,6 +1304,7 @@ function createComposerExtensions(richText: boolean) {
     ComposerTextDirectionExtension,
     ComposerMentionExtension,
     ComposerSkillExtension,
+    ComposerPromptExtension,
     ComposerModelExtension,
     ComposerCitationExtension,
     ComposerContextReferenceExtension,
@@ -1378,9 +1452,13 @@ function ComposerPromptEditorTiptapInner(
   }));
 
   const { environmentId } = use(ComposerContextActionsContext);
+  const savedPrompts = useEnvironmentSavedPrompts(environmentId ?? null);
   const modelKeys = useAtomValue(modelMentionKeysAtom(environmentId ?? ""));
-  // Stable so a skills or models refresh does not rerun the controlled-value effect.
+  // Stable so a skills, prompts, or models refresh does not rerun the controlled-value effect.
   const skillLabelFor = useStableCallback((name: string) => composerSkillMeta(skills, name));
+  const promptLabelFor = useStableCallback((name: string) =>
+    composerPromptMeta(savedPrompts, name),
+  );
   const isKnownModel = useStableCallback((instanceId: string, model: string) =>
     modelKeys.has(modelMentionKey(instanceId, model)),
   );
@@ -1574,6 +1652,7 @@ function ComposerPromptEditorTiptapInner(
     const isChip = (token: (typeof tokens)[number] | undefined) =>
       token?.type === "mention" ||
       (token?.type === "skill" && skillLabelFor(token.value) !== null) ||
+      (token?.type === "prompt" && promptLabelFor(token.value) !== null) ||
       (token?.type === "model" && isKnownModel(token.instanceId, token.model));
     const lastToken = tokens.at(-1);
     if (isChip(lastToken) && lastToken?.end === text.length) {
@@ -1597,7 +1676,13 @@ function ComposerPromptEditorTiptapInner(
       const nested = ["listItem", "taskItem", "blockquote"].some((name) =>
         hasAncestor($paste, name),
       );
-      const options = { styling: richText, literalText, literalLength, isKnownModel };
+      const options = {
+        styling: richText,
+        literalText,
+        literalLength,
+        isKnownModel,
+        promptLabelFor,
+      };
       const pastedList =
         !onNewLine &&
         $paste.parentOffset === 0 &&
@@ -1612,7 +1697,14 @@ function ComposerPromptEditorTiptapInner(
       insertMarkdownParagraphs(
         text,
         skillLabelFor,
-        { styling: richText, blocks: !nested, literalText, literalLength, isKnownModel },
+        {
+          styling: richText,
+          blocks: !nested,
+          literalText,
+          literalLength,
+          isKnownModel,
+          promptLabelFor,
+        },
         (content) => {
           editorInstance
             .chain()
@@ -2092,6 +2184,7 @@ function ComposerPromptEditorTiptapInner(
             updated.state.doc,
             skillLabelFor,
             isKnownModel,
+            promptLabelFor,
           ).filter(({ node }) => node.isText);
           if (stale.length > 0) {
             replaceSkillChips(updated, stale);
@@ -2287,7 +2380,12 @@ function ComposerPromptEditorTiptapInner(
       editor.view.updateState(restoredState);
       // Edits from another draft or answer were grouped last, so the next edit starts its own step.
       editor.view.dispatch(closeHistory(editor.state.tr));
-      const replacements = skillChipReplacements(editor.state.doc, skillLabelFor, isKnownModel);
+      const replacements = skillChipReplacements(
+        editor.state.doc,
+        skillLabelFor,
+        isKnownModel,
+        promptLabelFor,
+      );
       if (replacements.length > 0) replaceSkillChips(editor, replacements);
     };
 
@@ -2324,6 +2422,7 @@ function ComposerPromptEditorTiptapInner(
                 styling: richText,
                 literalText,
                 isKnownModel,
+                promptLabelFor,
               }),
             ),
             plugins: editor.state.plugins,
@@ -2343,6 +2442,7 @@ function ComposerPromptEditorTiptapInner(
                 styling: richText,
                 literalText,
                 isKnownModel,
+                promptLabelFor,
               }),
             ),
             plugins: editor.state.plugins,
@@ -2352,7 +2452,12 @@ function ComposerPromptEditorTiptapInner(
     } else if (previousSnapshot.value !== value) {
       saveCitationDraft(editor, previousSnapshot.value, draftKey);
       editor.commands.setContent(
-        buildDocJson(value, skillLabelFor, { styling: richText, literalText, isKnownModel }),
+        buildDocJson(value, skillLabelFor, {
+          styling: richText,
+          literalText,
+          isKnownModel,
+          promptLabelFor,
+        }),
         {
           emitUpdate: false,
         },
@@ -2402,6 +2507,7 @@ function ComposerPromptEditorTiptapInner(
     literalText,
     richText,
     skillLabelFor,
+    promptLabelFor,
     isKnownModel,
     value,
   ]);
@@ -2445,17 +2551,18 @@ function ComposerPromptEditorTiptapInner(
     [editor],
   );
 
-  // Reconcile loaded or switched provider skills and models without rebuilding citation node views.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces skill and model chip nodes in the Tiptap document when the provider skill or model list loads or changes
+  // Reconcile loaded or switched provider skills, saved prompts, and models without rebuilding citation node views.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- replaces skill, prompt, and model chip nodes in the Tiptap document when the provider skill, saved prompt, or model list loads or changes
   useEffect(() => {
     if (!editor || literalText) return;
     const replacements = skillChipReplacements(
       editor.state.doc,
       (name) => composerSkillMeta(skills, name),
       (instanceId, model) => modelKeys.has(modelMentionKey(instanceId, model)),
+      (name) => composerPromptMeta(savedPrompts, name),
     );
     if (replacements.length > 0) replaceSkillChips(editor, replacements);
-  }, [editor, literalText, modelKeys, skills]);
+  }, [editor, literalText, modelKeys, savedPrompts, skills]);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the mounted editor's visible text anchored while its DOM width changes
   useLayoutEffect(() => {
@@ -2664,48 +2771,50 @@ function ComposerPromptEditorTiptapInner(
 
   return (
     <RichComposerSkillsContext value={skills}>
-      <ComposerContextRecordsContext value={contextRecords}>
-        <ComposerCitationCommentContext value={citationCommentActions}>
-          <div
-            className={cn(
-              "relative grid grid-cols-[minmax(0,1fr)] font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)",
-              containerClassName,
-            )}
-          >
-            <EditorContent
-              editor={editor}
-              className="col-start-1 row-start-1"
-              onKeyDown={(event) => {
-                if (
-                  event.key === "Control" ||
-                  event.key === "Meta" ||
-                  event.key === "Alt" ||
-                  event.key === "Shift"
-                ) {
-                  onPageScrollRelease?.();
-                }
-              }}
-              onKeyUp={(event) => onPageScrollKeyUp?.(event.key)}
-              onBlur={onPageScrollRelease}
-              onPasteCapture={onClipboardPasteCaptureStable}
-              onCopyCapture={(event) => handleCopyCut(event, false)}
-              onCutCapture={(event) => handleCopyCut(event, true)}
-            />
-            {isEmpty && contextRecords.size === 0 && placeholder ? (
-              <div
-                dir="auto"
-                className={cn(
-                  "pointer-events-none relative col-start-1 row-start-1 text-start leading-relaxed wrap-break-word text-placeholder",
-                  placeholderClassName,
-                )}
-              >
-                {placeholder}
-                {placeholderSuffix}
-              </div>
-            ) : null}
-          </div>
-        </ComposerCitationCommentContext>
-      </ComposerContextRecordsContext>
+      <RichComposerSavedPromptsContext value={savedPrompts}>
+        <ComposerContextRecordsContext value={contextRecords}>
+          <ComposerCitationCommentContext value={citationCommentActions}>
+            <div
+              className={cn(
+                "relative grid grid-cols-[minmax(0,1fr)] font-(family-name:--font-composer,var(--font-sans)) text-(length:--font-size-prompt,var(--text-sm)) max-sm:pointer-coarse:text-(length:--font-size-prompt-touch)",
+                containerClassName,
+              )}
+            >
+              <EditorContent
+                editor={editor}
+                className="col-start-1 row-start-1"
+                onKeyDown={(event) => {
+                  if (
+                    event.key === "Control" ||
+                    event.key === "Meta" ||
+                    event.key === "Alt" ||
+                    event.key === "Shift"
+                  ) {
+                    onPageScrollRelease?.();
+                  }
+                }}
+                onKeyUp={(event) => onPageScrollKeyUp?.(event.key)}
+                onBlur={onPageScrollRelease}
+                onPasteCapture={onClipboardPasteCaptureStable}
+                onCopyCapture={(event) => handleCopyCut(event, false)}
+                onCutCapture={(event) => handleCopyCut(event, true)}
+              />
+              {isEmpty && contextRecords.size === 0 && placeholder ? (
+                <div
+                  dir="auto"
+                  className={cn(
+                    "pointer-events-none relative col-start-1 row-start-1 text-start leading-relaxed wrap-break-word text-placeholder",
+                    placeholderClassName,
+                  )}
+                >
+                  {placeholder}
+                  {placeholderSuffix}
+                </div>
+              ) : null}
+            </div>
+          </ComposerCitationCommentContext>
+        </ComposerContextRecordsContext>
+      </RichComposerSavedPromptsContext>
     </RichComposerSkillsContext>
   );
 }
@@ -2720,6 +2829,7 @@ function insertMarkdownParagraphs(
     literalText?: boolean;
     literalLength?: number;
     isKnownModel?: IsKnownModel;
+    promptLabelFor?: (name: string) => SkillMeta | null;
   },
   insertContent: (content: JSONContent[] | JSONContent) => void,
 ): void {

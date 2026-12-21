@@ -61,10 +61,12 @@ export type IsKnownModel = (instanceId: string, model: string) => boolean;
 
 interface ChipResolver {
   skill: (name: string) => SkillMeta | null;
+  prompt: (name: string) => SkillMeta | null;
   model: IsKnownModel;
 }
 
 const NO_MODELS: IsKnownModel = () => false;
+const NO_PROMPTS = (): SkillMeta | null => null;
 
 const MARK_NESTING_ORDER: RichTextMark[] = ["strike", "bold", "italic", "code"];
 
@@ -850,6 +852,20 @@ function atomJsonForSegment(
         skillName: segment.name,
         skillLabel: meta.label,
         skillDescription: meta.description,
+        source: segment.source,
+      },
+    };
+  }
+  if (segment.type === "prompt") {
+    const meta = chips.prompt(segment.name);
+    if (!meta) return null;
+    return {
+      type: "composer-prompt",
+      attrs: {
+        promptName: segment.name,
+        promptLabel: meta.label,
+        promptDescription: meta.description,
+        source: segment.source,
       },
     };
   }
@@ -944,9 +960,14 @@ export function buildTiptapContent(
     literalText?: boolean;
     literalLength?: number;
     isKnownModel?: IsKnownModel;
+    promptLabelFor?: (name: string) => SkillMeta | null;
   },
 ): Record<string, unknown>[] {
-  const chips = { skill: skillLabelFor, model: options?.isKnownModel ?? NO_MODELS };
+  const chips = {
+    skill: skillLabelFor,
+    prompt: options?.promptLabelFor ?? NO_PROMPTS,
+    model: options?.isKnownModel ?? NO_MODELS,
+  };
   if (options?.literalText) {
     return value.split("\n").map((line) => ({
       type: "paragraph",
@@ -1218,7 +1239,12 @@ export function buildTiptapContent(
 export function buildDocJson(
   value: string,
   skillLabelFor: (name: string) => SkillMeta | null,
-  options?: { styling?: boolean; literalText?: boolean; isKnownModel?: IsKnownModel },
+  options?: {
+    styling?: boolean;
+    literalText?: boolean;
+    isKnownModel?: IsKnownModel;
+    promptLabelFor?: (name: string) => SkillMeta | null;
+  },
 ) {
   const content = buildTiptapContent(value, skillLabelFor, options);
   if (content.at(-1)?.type === "horizontalRule") content.push({ type: "paragraph" });
@@ -1256,8 +1282,14 @@ function readAtomSource(node: ProseMirrorNode): string {
     case "composer-context-reference":
       return typeof attrs.source === "string" ? attrs.source : "";
     case "composer-skill": {
+      if (typeof attrs.source === "string" && attrs.source !== "") return attrs.source;
       const name = typeof attrs.skillName === "string" ? attrs.skillName : "";
       return name ? `$${name}` : "";
+    }
+    case "composer-prompt": {
+      if (typeof attrs.source === "string" && attrs.source !== "") return attrs.source;
+      const name = typeof attrs.promptName === "string" ? attrs.promptName : "";
+      return name ? `$prompt:${name}` : "";
     }
     default:
       return "";
@@ -1931,9 +1963,12 @@ export interface SkillChipReplacement {
 }
 
 function isStaleChip(node: ProseMirrorNode, chips: ChipResolver): boolean {
-  const { skillName, instanceId, model } = node.attrs as Record<string, unknown>;
+  const { skillName, promptName, instanceId, model } = node.attrs as Record<string, unknown>;
   if (node.type.name === "composer-skill") {
     return typeof skillName === "string" && skillName !== "" && !chips.skill(skillName);
+  }
+  if (node.type.name === "composer-prompt") {
+    return typeof promptName === "string" && promptName !== "" && !chips.prompt(promptName);
   }
   if (node.type.name === "composer-model") return !chips.model(String(instanceId), String(model));
   return false;
@@ -1947,8 +1982,9 @@ export function skillChipReplacements(
   doc: ProseMirrorNode,
   skillLabelFor: (name: string) => SkillMeta | null,
   isKnownModel: IsKnownModel = NO_MODELS,
+  promptLabelFor: (name: string) => SkillMeta | null = NO_PROMPTS,
 ): SkillChipReplacement[] {
-  const chips = { skill: skillLabelFor, model: isKnownModel };
+  const chips = { skill: skillLabelFor, prompt: promptLabelFor, model: isKnownModel };
   const schema = doc.type.schema;
   const replacements: SkillChipReplacement[] = [];
   doc.descendants((node, pos) => {
