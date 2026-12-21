@@ -1281,6 +1281,9 @@ importers:
       '@t3tools/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@t3tools/pi-brain':
+        specifier: workspace:*
+        version: link:../../packages/pi-brain
       '@t3tools/provider-testing':
         specifier: workspace:*
         version: link:../../packages/provider-testing
