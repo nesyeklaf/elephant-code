@@ -104,6 +104,12 @@ export class ProviderRegistry extends Context.Service<
       selectedInstanceId: ProviderInstanceId,
     ) => Effect.Effect<ReadonlyArray<ServerProvider>>;
 
+    /**
+     * For changed skill folders: rescan every provider and drop the folder snapshots, so the
+     * composer's skill list is current.
+     */
+    readonly reloadSkills: Effect.Effect<void>;
+
     readonly refreshWorkspaceSnapshot: (input: {
       readonly instanceId: ProviderInstanceId;
       readonly cwd: string;
@@ -1352,6 +1358,22 @@ export const layer = Layer.effect(
         Effect.map(([, nextProviders]) => nextProviders),
       );
 
+    const reloadSkills = Effect.fn("ProviderRegistry.reloadSkills")(function* () {
+      const scannedAt = DateTime.formatIso(yield* DateTime.now);
+      // A folder scan publishes only while it holds its claim; a running one read the old folders.
+      yield* Ref.set(workspaceRefreshesRef, new Map());
+      // Clients keep fetched folder snapshots until `workspaceRescannedAt` moves.
+      yield* updateProviders((providers) =>
+        providers.map(({ workspaceSnapshots: _workspaceSnapshots, ...provider }) => ({
+          ...provider,
+          workspaceRescannedAt: scannedAt,
+        })),
+      );
+      // A full refresh already running may have read the folders before the change.
+      yield* Ref.update(cacheGenerationRef, (generation) => generation + 1);
+      yield* refresh();
+    });
+
     interface WorkspaceSnapshotRefresh {
       readonly instanceId: ProviderInstanceId;
       readonly cwd: string;
@@ -1731,6 +1753,7 @@ export const layer = Layer.effect(
       ),
       applySecretAndRefresh: (reference: SecretReference, value: string) =>
         applySecretAndRefresh(reference, value).pipe(Effect.catchCause(recoverRefreshFailure)),
+      reloadSkills: reloadSkills().pipe(Effect.catchCause(recoverRefreshFailure), Effect.asVoid),
       refreshWorkspaceSnapshot: (input) =>
         refreshWorkspaceSnapshot(input).pipe(Effect.catchCause(recoverRefreshFailure)),
       prepareUpdate,
@@ -1772,6 +1795,7 @@ export const layerEmpty: Layer.Layer<ProviderRegistry> = Layer.succeed(
     ),
     prepareUpdate: Effect.fn("ProviderRegistry.prepareUpdate")(() => Effect.void),
     refreshAfterUpdate: Effect.fn("ProviderRegistry.refreshAfterUpdate")(() => Effect.succeed([])),
+    reloadSkills: Effect.void,
     refreshWorkspaceSnapshot: Effect.fn("ProviderRegistry.refreshWorkspaceSnapshot")(() =>
       Effect.succeed([]),
     ),

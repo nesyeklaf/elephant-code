@@ -2527,6 +2527,23 @@ it.layer(
       }),
     );
 
+    it.effect("drops every folder snapshot when the skill folders change", () =>
+      Effect.gen(function* () {
+        const h = yield* makeWorkspaceRescanHarness;
+        yield* h.seed("/workspace");
+        // A scan that started before the change must not bring the old skills back.
+        const pending = yield* h.refresh("/other").pipe(Effect.forkChild);
+        const complete = yield* h.nextScan("/other");
+        yield* h.registry.reloadSkills;
+        yield* complete("stale");
+        yield* Fiber.join(pending);
+        assert.isUndefined(yield* h.skillsOf("/workspace"));
+        assert.isUndefined(yield* h.skillsOf("/other"));
+        // Clients that fetched the old skills are told to fetch again.
+        assert.isString(yield* h.rescannedAtOf);
+      }),
+    );
+
     it.effect("scans scanCwd for a missing cwd, then the cwd once its folder is back", () =>
       Effect.gen(function* () {
         const driver = ProviderDriverKind.make("codex");

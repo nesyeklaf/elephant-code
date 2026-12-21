@@ -86,6 +86,27 @@ supported yet.
 exact name. Only Claude, Codex and OpenCode apply it; other agents have no way to hide one skill, so they
 can still use it.
 
+## Shared skills
+
+**Settings → Skills** manages the skills in `~/.agents/skills` on an environment. They apply to your
+agents whether or not T3 Code started them. Changing them needs permission to change that
+environment's settings.
+
+- **Switch a skill off** to move it to `~/.agents/skills-off`, and on to move it back. T3 Code also
+  adds and removes links for Claude and Antigravity, which don't read the shared folder. **Repair**
+  adds links that are missing, such as for a skill you installed yourself.
+- **Own copies** stay. If an agent has its own copy of a skill you switched off, the page says so and
+  that agent can still use it.
+- **Conflicts** change nothing. When another folder or link already holds the name, move or remove
+  one of the two named paths, then try again.
+- **Create** a skill with a name, a description and instructions.
+- **Edit** a skill's instructions. Its name, description and other files stay as they are. If the file
+  changed since you opened it, T3 Code asks before replacing it.
+- **Delete** removes the folder for good. For a skill folder that is a link, only the link goes.
+
+A running agent session may keep the old skills. Run **Restart agent session** from the command
+palette so your next message picks up the change.
+
 ## Per project
 
 Ask an agent to add a server for one project only, or to switch one off there. Select the project

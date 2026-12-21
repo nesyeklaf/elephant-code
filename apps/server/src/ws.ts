@@ -262,6 +262,7 @@ import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtoco
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
 import * as DeviceService from "./device/DeviceService.ts";
+import * as SharedSkills from "./skills/SharedSkills.ts";
 import { remoteSshDeviceHosts } from "./device/localSshDeviceHost.ts";
 import * as PreviewManager from "./preview/Manager.ts";
 import { issueAssetUrl } from "./assets/AssetAccess.ts";
@@ -3395,6 +3396,7 @@ const layerWsRpc = (
         const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
         const pullRequestSync = yield* PullRequestSyncReactor.PullRequestSyncReactor;
         const deviceService = yield* DeviceService.DeviceService;
+        const sharedSkills = yield* SharedSkills.SharedSkills;
         const orchestrationEngine = yield* Orchestrator.OrchestratorV2;
         const random = yield* SecureRandom.SecureRandom;
         const serverCommandId = (tag: string) =>
@@ -4962,6 +4964,14 @@ const layerWsRpc = (
           [WS_METHODS.subscribePreviewEvents]: (_input) => previewManager.events,
           [WS_METHODS.subscribeHtmlPreviewTheme]: ({ threadId, theme }) =>
             threadViewers.watchPreviewTheme(threadId, theme),
+          [WS_METHODS.sharedSkillsSubscribe]: (_input) => sharedSkills.subscribe,
+          [WS_METHODS.sharedSkillsRead]: ({ name }) => sharedSkills.read(name),
+          [WS_METHODS.sharedSkillsSetEnabled]: ({ name, enabled }) =>
+            sharedSkills.setEnabled(name, enabled),
+          [WS_METHODS.sharedSkillsRepairLinks]: (_input) => sharedSkills.repairLinks,
+          [WS_METHODS.sharedSkillsCreate]: (input) => sharedSkills.create(input),
+          [WS_METHODS.sharedSkillsSave]: (input) => sharedSkills.save(input),
+          [WS_METHODS.sharedSkillsDelete]: ({ name }) => sharedSkills.delete(name),
           [WS_METHODS.deviceConfigure]: (input) => deviceService.configure(input),
           [WS_METHODS.deviceTestHost]: (input) => deviceService.testHost(input),
           [WS_METHODS.deviceEasAccount]: (input) => deviceService.easAccount(input),

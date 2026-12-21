@@ -442,6 +442,15 @@ import {
   ProviderConsumeResetCreditInput,
   ProviderConsumeResetCreditResult,
 } from "./providerUsageLimits.ts";
+import {
+  SharedSkillContent,
+  SharedSkillCreateInput,
+  SharedSkillError,
+  SharedSkillList,
+  SharedSkillNameInput,
+  SharedSkillSaveInput,
+  SharedSkillSetEnabledInput,
+} from "./sharedSkill.ts";
 import { UsagePricing, UsageReadError, UsageSummary, UsageSummaryInput } from "./usage.ts";
 import {
   StorageCleanupReport,
@@ -646,6 +655,14 @@ export const WS_METHODS = {
   previewReportProfiles: "preview.reportProfiles",
   previewReportStatus: "preview.reportStatus",
   previewStopLocalServer: "preview.stopLocalServer",
+
+  sharedSkillsSubscribe: "sharedSkills.subscribe",
+  sharedSkillsRead: "sharedSkills.read",
+  sharedSkillsSetEnabled: "sharedSkills.setEnabled",
+  sharedSkillsRepairLinks: "sharedSkills.repairLinks",
+  sharedSkillsCreate: "sharedSkills.create",
+  sharedSkillsSave: "sharedSkills.save",
+  sharedSkillsDelete: "sharedSkills.delete",
 
   deviceConfigure: "device.configure",
   deviceList: "device.list",
@@ -2343,6 +2360,49 @@ const WsDeviceListRpc = Rpc.make(WS_METHODS.deviceList, {
   error: Schema.Union([DeviceError, EnvironmentAuthorizationError]),
 });
 
+const WsSharedSkillsSubscribeRpc = Rpc.make(WS_METHODS.sharedSkillsSubscribe, {
+  payload: Schema.Struct({}),
+  success: SharedSkillList,
+  error: EnvironmentAuthorizationError,
+  stream: true,
+});
+
+const WsSharedSkillsReadRpc = Rpc.make(WS_METHODS.sharedSkillsRead, {
+  payload: SharedSkillNameInput,
+  success: SharedSkillContent,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSharedSkillsSetEnabledRpc = Rpc.make(WS_METHODS.sharedSkillsSetEnabled, {
+  payload: SharedSkillSetEnabledInput,
+  success: SharedSkillList,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSharedSkillsRepairLinksRpc = Rpc.make(WS_METHODS.sharedSkillsRepairLinks, {
+  payload: Schema.Struct({}),
+  success: SharedSkillList,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSharedSkillsCreateRpc = Rpc.make(WS_METHODS.sharedSkillsCreate, {
+  payload: SharedSkillCreateInput,
+  success: SharedSkillList,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSharedSkillsSaveRpc = Rpc.make(WS_METHODS.sharedSkillsSave, {
+  payload: SharedSkillSaveInput,
+  success: SharedSkillContent,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
+const WsSharedSkillsDeleteRpc = Rpc.make(WS_METHODS.sharedSkillsDelete, {
+  payload: SharedSkillNameInput,
+  success: SharedSkillList,
+  error: Schema.Union([SharedSkillError, EnvironmentAuthorizationError]),
+});
+
 const WsDeviceConfigureRpc = Rpc.make(WS_METHODS.deviceConfigure, {
   payload: DeviceConfigureInput,
   success: DeviceServiceState,
@@ -3102,6 +3162,13 @@ export const WsRpcGroup = RpcGroup.make(
   WsSubscribeHtmlPreviewThemeRpc,
   WsPreviewStopLocalServerRpc,
   WsSubscribeDiscoveredLocalServersRpc,
+  WsSharedSkillsSubscribeRpc,
+  WsSharedSkillsReadRpc,
+  WsSharedSkillsSetEnabledRpc,
+  WsSharedSkillsRepairLinksRpc,
+  WsSharedSkillsCreateRpc,
+  WsSharedSkillsSaveRpc,
+  WsSharedSkillsDeleteRpc,
   WsDeviceConfigureRpc,
   WsDeviceListRpc,
   WsDeviceTestHostRpc,
