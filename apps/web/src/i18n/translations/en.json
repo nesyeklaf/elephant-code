@@ -18133,6 +18133,8 @@
   "e6144dbcc28991f6": "Search prompts...",
   "d3e2e41c8e321b56": "Search saved prompts",
   "b12d2780715ce5a1": ["View ", ["name"]],
+  "4244af3c5c6286a6": ["Save ", ["name"], " as a skill"],
+  "de289b93408bc7f1": "Save as skill",
   "de1812ca58e11a0a": ["Duplicate ", ["name"]],
   "8e312c92e9aaa529": "Choose a project to manage its name, icon, checkouts and actions.",
   "1fc8349c3ff7e61a": "Your projects",
@@ -21269,6 +21271,7 @@
   "6cc80e231e32f6d3": "Keybindings",
   "c1d65ff684515b18": "Scheduled tasks",
   "6d094f19f872ffda": "Tools",
+  "3625049ca3119da9": "Skills",
   "d539069ef50b4453": "Source control & issues",
   "e3c934558953f8ae": "Sharing & access",
   "cb42df13dee0dc91": "Secrets",
@@ -21396,6 +21399,8 @@
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "6da1913aa0884469": "Saved prompts",
   "8de8eca0d482b86e": "prompts reusable snippets $prompt templates skills prototype",
+  "6d5fe0f3ed0e8102": "Shared skills",
+  "7ada597d02742b84": "skills SKILL.md agents enable disable create edit delete repair links",
   "53cdd89b430c3bfd": "artifacts brain plan walkthrough report note review",
   "569c9a44e2dd4bdf": "artifacts feedback review open right panel automatically",
   "b210c408cfb56777": "pi brain extension artifacts knowledge autoload",
@@ -21518,6 +21523,110 @@
         ]
       }
     ]
+  ],
+  "b1c1b436b82bd516": "The environment didn't answer. Try again.",
+  "9bc329caf2efea8e": "This is not a valid skill name.",
+  "5b8388242e14002e": "A skill needs a description and instructions.",
+  "dd16f98f1a5bca28": "This skill no longer exists.",
+  "fb28cfbebfc02826": "A skill with this name already exists.",
+  "74b453b57a4f98dd": ["Nothing was changed. These are in the way: ", ["paths"]],
+  "0e3a3822d3437343": "SKILL.md changed on disk since you opened it.",
+  "c2608cd932457a3d": "The change failed.",
+  "6061174304ee4ffd": [
+    "Use lowercase letters, digits and single hyphens, up to ",
+    ["max"],
+    " characters."
+  ],
+  "32eaf6b0096e5a24": "What the skill does and when an agent should use it",
+  "188008e0210539e9": "New skill",
+  "b8800fc503214780": "Edit skill",
+  "b818ef003da6f1ae": "Skill",
+  "d4b3fe97dd0501a8": "Instructions",
+  "fc54d2660eaa4264": "Create skill",
+  "b3097cdde89cd182": [
+    "Installed from ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". An update from there can overwrite your changes."
+  ],
+  "d2bb5013e28710d6": "Other files in this skill",
+  "471e00eda5122873": "SKILL.md changed on disk since you opened it. Overwrite it with your text, or reload the file and lose your text.",
+  "ebe63e33e098fc38": "Reload file",
+  "f38ce92f33044dde": "Overwrite",
+  "13395520b0a1b4d2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill is missing links"],
+        "other": [["count"], " skills are missing links"]
+      }
+    ]
+  ],
+  "15c4ec844de75b47": ["Not visible to ", ["agents"], " yet."],
+  "654475ef51706a7c": "Could not repair links",
+  "f76031e506eb0087": "Search skills...",
+  "56b74515b80d312a": "Search skills",
+  "0a68069d61031927": ["Could not switch ", ["name"]],
+  "47867fe2eaecdba1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "This removes the whole skill folder for good, with ",
+          ["count"],
+          " other file, and its links."
+        ],
+        "other": [
+          "This removes the whole skill folder for good, with ",
+          ["count"],
+          " other files, and its links."
+        ]
+      }
+    ]
+  ],
+  "71a0325b1f894a27": ["Could not delete ", ["name"]],
+  "406290510dcec5df": "This folder has no SKILL.md.",
+  "a27bdc2ab340790e": "SKILL.md has no valid name and description header.",
+  "89216f89e189747c": "SKILL.md can't be read.",
+  "ce5f6ff810ff3a1b": ["This name is taken in more than one place: ", ["paths"]],
+  "c0903a2580dac489": ["Missing links for ", ["agents"], "."],
+  "56de52977115c376": ["Still available to ", ["agents"], " through an own copy."],
+  "145c6e2972c8b09f": [
+    "Update T3 Code on ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to manage its skills here."
+  ],
+  "33e6ec33d1774e56": "Shared by your agents. Running sessions keep their skills until they restart.",
+  "a00f0c9dd7c481de": "Some skills folders can't be read",
+  "63bee8587c3722b6": "Repair links",
+  "2606b04de483eead": "Couldn't load skills",
+  "5b910356f4867425": "No skills yet",
+  "f42415561e1761cc": "Skills in ~/.agents/skills on this environment show here.",
+  "801696d7312b6478": "No skills match your search.",
+  "1e0b2f4b1014514c": "This removes the skill folder and its links for good.",
+  "b93b8fb2e94f53cc": [
+    "This removes the whole skill folder for good, with more than",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " other files, and its links."
+  ],
+  "df50bdaebe786a81": [
+    "Installed from",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "9ca6dc8dd0127c29": "The update track did not change.",
   "62a91a077eb715c2": [

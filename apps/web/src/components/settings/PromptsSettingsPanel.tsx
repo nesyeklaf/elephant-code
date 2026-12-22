@@ -23,6 +23,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { useLocation } from "@tanstack/react-router";
 import { T, useGT, Var } from "gt-react";
 import {
+  BoxIcon,
   CopyIcon,
   MessageSquareTextIcon,
   PencilIcon,
@@ -61,6 +62,7 @@ import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
 import { useSettingsScope } from "./SettingsScopeContext";
+import { SkillDialog, type SharedSkillDraft } from "./SkillDialog";
 
 interface PromptEditorState {
   readonly mode: "create" | "edit" | "view";
@@ -81,6 +83,15 @@ function nextDuplicateName(base: string, existing: Readonly<Record<string, unkno
     if (!Object.hasOwn(existing, candidate)) return candidate;
   }
   return stem;
+}
+
+/** A saved prompt as a new skill. Skill names take no underscores. */
+function skillDraft(entry: SavedPromptEntry): SharedSkillDraft {
+  return {
+    name: entry.name.split(/[_-]+/).filter(Boolean).join("-"),
+    description: entry.description ?? "",
+    instructions: entry.body,
+  };
 }
 
 export function PromptsSettingsPanel() {
@@ -118,6 +129,11 @@ function PromptsEnvironmentSection({ environmentId }: { readonly environmentId: 
   const lockedByPolicy = isManagedSettingPath(managedPolicy, "savedPrompts");
   const canEdit = canWriteSettings && !lockedByPolicy;
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
+  const skillsSupported = useAtomValue(
+    serverEnvironment.configValueAtom(environmentId),
+    (config) => config?.environment.capabilities.sharedSkills === true,
+  );
+  const [newSkill, setNewSkill] = useState<SharedSkillDraft | null>(null);
 
   const savedPromptsMap = settings?.savedPrompts ?? {};
   const allPrompts = savedPromptEntries(savedPromptsMap);
@@ -373,6 +389,17 @@ function PromptsEnvironmentSection({ environmentId }: { readonly environmentId: 
                     >
                       <PencilIcon aria-hidden="true" className="size-3.5" />
                     </Button>
+                    {skillsSupported && canWriteSettings ? (
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label={gt`Save ${{ name: entry.title }} as a skill`}
+                        title={gt`Save as skill`}
+                        onClick={() => setNewSkill(skillDraft(entry))}
+                      >
+                        <BoxIcon aria-hidden="true" className="size-3.5" />
+                      </Button>
+                    ) : null}
                     {canEdit ? (
                       <>
                         <Button
@@ -552,6 +579,15 @@ function PromptsEnvironmentSection({ environmentId }: { readonly environmentId: 
           </DialogFooter>
         </DialogPopup>
       </Dialog>
+
+      {newSkill ? (
+        <SkillDialog
+          environmentId={environmentId}
+          target={{ draft: newSkill }}
+          canEdit
+          onClose={() => setNewSkill(null)}
+        />
+      ) : null}
 
       <AlertDialog
         open={deleting !== null}

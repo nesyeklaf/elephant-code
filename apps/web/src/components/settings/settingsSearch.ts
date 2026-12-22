@@ -30,6 +30,7 @@ export type SettingsPath =
   | "/settings/providers"
   | "/settings/tools"
   | "/settings/prompts"
+  | "/settings/skills"
   | "/settings/threads"
   | "/settings/knowledge"
   | "/settings/browser"
@@ -120,6 +121,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
   "/settings/prompts": msg("Prompts"),
+  "/settings/skills": msg("Skills"),
   "/settings/source-control": msg("Source control & issues"),
   "/settings/worktrees": msg("Worktrees"),
   "/settings/connections": msg("Environments"),
@@ -166,6 +168,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/providers",
       "/settings/tools",
       "/settings/prompts",
+      "/settings/skills",
       "/settings/threads",
       "/settings/knowledge",
       "/settings/browser",
@@ -1129,6 +1132,14 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("prompts reusable snippets $prompt templates skills prototype")],
   },
   {
+    id: "shared-skills",
+    title: msg("Shared skills"),
+    to: "/settings/skills",
+    scope: "environment",
+    environmentOnly: true,
+    searchTerms: [msg("skills SKILL.md agents enable disable create edit delete repair links")],
+  },
+  {
     id: "artifacts-enabled",
     title: msg("Enable thread artifacts"),
     to: "/settings/knowledge",
@@ -1845,6 +1856,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/scheduled-tasks": null,
   "/settings/tools": null,
   "/settings/prompts": "environment",
+  "/settings/skills": "environment",
   "/settings/maintenance": null,
   "/settings/labs": null,
   "/settings/about": null,

@@ -18429,6 +18429,8 @@
   "e6144dbcc28991f6": "Prompts durchsuchen...",
   "d3e2e41c8e321b56": "Gespeicherte Prompts durchsuchen",
   "b12d2780715ce5a1": [["name"], " ansehen"],
+  "4244af3c5c6286a6": [["name"], " als Skill speichern"],
+  "de289b93408bc7f1": "Als Skill speichern",
   "de1812ca58e11a0a": [["name"], " duplizieren"],
   "8e312c92e9aaa529": "Wähle ein Projekt, um Name, Symbol, Checkouts und Aktionen zu verwalten.",
   "1fc8349c3ff7e61a": "Deine Projekte",
@@ -21599,6 +21601,7 @@
   "6cc80e231e32f6d3": "Tastenkürzel",
   "c1d65ff684515b18": "Geplante Aufgaben",
   "6d094f19f872ffda": "Tools",
+  "3625049ca3119da9": "Skills",
   "d539069ef50b4453": "Versionskontrolle & Issues",
   "e3c934558953f8ae": "Freigabe & Zugriff",
   "cb42df13dee0dc91": "Geheimnisse",
@@ -21726,6 +21729,8 @@
   "d503b7b5c884e329": "generierte thread-titel prompt benutzerdefiniert stil benennung umbenennen neu generieren",
   "6da1913aa0884469": "Gespeicherte Prompts",
   "8de8eca0d482b86e": "prompts wiederverwendbar vorlagen snippets $prompt skills prototyp",
+  "6d5fe0f3ed0e8102": "Gemeinsame Skills",
+  "7ada597d02742b84": "Skills SKILL.md Agenten aktivieren deaktivieren erstellen bearbeiten löschen Links reparieren",
   "53cdd89b430c3bfd": "artefakte brain plan walkthrough bericht notiz prüfung artifacts review",
   "569c9a44e2dd4bdf": "artefakte feedback prüfung rechtes panel automatisch öffnen artifacts",
   "b210c408cfb56777": "pi brain erweiterung artefakte wissen autoload extension",
@@ -21854,6 +21859,108 @@
         ]
       }
     ]
+  ],
+  "b1c1b436b82bd516": "Die Umgebung hat nicht geantwortet. Versuch es noch einmal.",
+  "9bc329caf2efea8e": "Das ist kein gültiger Skill-Name.",
+  "5b8388242e14002e": "Ein Skill braucht eine Beschreibung und Anweisungen.",
+  "dd16f98f1a5bca28": "Diesen Skill gibt es nicht mehr.",
+  "fb28cfbebfc02826": "Ein Skill mit diesem Namen existiert bereits.",
+  "74b453b57a4f98dd": ["Nichts wurde geändert. Diese Pfade sind im Weg: ", ["paths"]],
+  "0e3a3822d3437343": "SKILL.md wurde auf dem Datenträger geändert, seit du sie geöffnet hast.",
+  "c2608cd932457a3d": "Die Änderung ist fehlgeschlagen.",
+  "6061174304ee4ffd": [
+    "Nutze Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens ",
+    ["max"],
+    " Zeichen."
+  ],
+  "32eaf6b0096e5a24": "Was der Skill tut und wann ein Agent ihn nutzen soll",
+  "188008e0210539e9": "Neuer Skill",
+  "b8800fc503214780": "Skill bearbeiten",
+  "b818ef003da6f1ae": "Skill",
+  "d4b3fe97dd0501a8": "Anweisungen",
+  "fc54d2660eaa4264": "Skill erstellen",
+  "b3097cdde89cd182": [
+    "Installiert aus ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Ein Update von dort kann deine Änderungen überschreiben."
+  ],
+  "d2bb5013e28710d6": "Weitere Dateien in diesem Skill",
+  "471e00eda5122873": "SKILL.md wurde auf dem Datenträger geändert, seit du sie geöffnet hast. Überschreib sie mit deinem Text oder lade die Datei neu und verwirf deinen Text.",
+  "ebe63e33e098fc38": "Datei neu laden",
+  "f38ce92f33044dde": "Überschreiben",
+  "13395520b0a1b4d2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Bei ", ["count"], " Skill fehlen Links"],
+        "other": ["Bei ", ["count"], " Skills fehlen Links"]
+      }
+    ]
+  ],
+  "15c4ec844de75b47": ["Noch nicht sichtbar für ", ["agents"], "."],
+  "654475ef51706a7c": "Links konnten nicht repariert werden",
+  "f76031e506eb0087": "Skills durchsuchen...",
+  "56b74515b80d312a": "Skills durchsuchen",
+  "0a68069d61031927": [["name"], " konnte nicht umgeschaltet werden"],
+  "47867fe2eaecdba1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Das löscht den ganzen Skill-Ordner mit ",
+          ["count"],
+          " weiteren Datei und seine Links endgültig."
+        ],
+        "other": [
+          "Das löscht den ganzen Skill-Ordner mit ",
+          ["count"],
+          " weiteren Dateien und seine Links endgültig."
+        ]
+      }
+    ]
+  ],
+  "71a0325b1f894a27": [["name"], " konnte nicht gelöscht werden"],
+  "406290510dcec5df": "Dieser Ordner hat keine SKILL.md.",
+  "a27bdc2ab340790e": "SKILL.md hat keinen gültigen Kopf mit Name und Beschreibung.",
+  "89216f89e189747c": "SKILL.md kann nicht gelesen werden.",
+  "ce5f6ff810ff3a1b": ["Dieser Name ist an mehr als einem Ort belegt: ", ["paths"]],
+  "c0903a2580dac489": ["Links für ", ["agents"], " fehlen."],
+  "56de52977115c376": ["Für ", ["agents"], " weiterhin über eine eigene Kopie verfügbar."],
+  "145c6e2972c8b09f": [
+    "Aktualisiere T3 Code auf ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ", um die Skills dort hier zu verwalten."
+  ],
+  "33e6ec33d1774e56": "Deine Agenten teilen sie sich. Laufende Sitzungen behalten ihre Skills bis zum Neustart.",
+  "a00f0c9dd7c481de": "Einige Skill-Ordner können nicht gelesen werden",
+  "63bee8587c3722b6": "Links reparieren",
+  "2606b04de483eead": "Skills konnten nicht geladen werden",
+  "5b910356f4867425": "Noch keine Skills",
+  "f42415561e1761cc": "Skills in ~/.agents/skills auf dieser Umgebung erscheinen hier.",
+  "801696d7312b6478": "Keine Skills passen zu deiner Suche.",
+  "1e0b2f4b1014514c": "Das löscht den Skill-Ordner und seine Links endgültig.",
+  "b93b8fb2e94f53cc": [
+    "Das löscht den ganzen Skill-Ordner mit mehr als ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " weiteren Dateien und seine Links endgültig."
+  ],
+  "df50bdaebe786a81": [
+    "Installiert aus ",
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "9ca6dc8dd0127c29": "Der Update-Kanal hat sich nicht geändert.",
   "62a91a077eb715c2": [

@@ -99,7 +99,8 @@ environment's settings.
   that agent can still use it.
 - **Conflicts** change nothing. When another folder or link already holds the name, move or remove
   one of the two named paths, then try again.
-- **Create** a skill with a name, a description and instructions.
+- **Create** a skill with a name, a description and instructions. To start from a saved prompt,
+  choose **Save as skill** on it in **Settings → Prompts**. The prompt stays.
 - **Edit** a skill's instructions. Its name, description and other files stay as they are. If the file
   changed since you opened it, T3 Code asks before replacing it.
 - **Delete** removes the folder for good. For a skill folder that is a link, only the link goes.

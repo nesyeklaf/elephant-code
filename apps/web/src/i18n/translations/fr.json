@@ -18436,6 +18436,8 @@
   "e6144dbcc28991f6": "Search prompts...",
   "d3e2e41c8e321b56": "Search saved prompts",
   "b12d2780715ce5a1": ["View ", ["name"]],
+  "4244af3c5c6286a6": ["Enregistrer ", ["name"], " comme skill"],
+  "de289b93408bc7f1": "Enregistrer comme skill",
   "de1812ca58e11a0a": ["Duplicate ", ["name"]],
   "8e312c92e9aaa529": "Choisissez un projet pour gérer son nom, son icône, ses checkouts et ses actions.",
   "1fc8349c3ff7e61a": "Vos projets",
@@ -21645,6 +21647,7 @@
   "6cc80e231e32f6d3": "Raccourcis clavier",
   "c1d65ff684515b18": "Tâches planifiées",
   "6d094f19f872ffda": "Outils",
+  "3625049ca3119da9": "Skills",
   "d539069ef50b4453": "Gestion de versions et tickets",
   "e3c934558953f8ae": "Partage et accès",
   "cb42df13dee0dc91": "Secrets",
@@ -21772,6 +21775,8 @@
   "d503b7b5c884e329": "titres de fils générés prompt style personnalisé nommage renommer régénérer",
   "6da1913aa0884469": "Saved prompts",
   "8de8eca0d482b86e": "prompts reusable snippets $prompt templates skills prototype",
+  "6d5fe0f3ed0e8102": "Skills partagés",
+  "7ada597d02742b84": "skills SKILL.md agents activer désactiver créer modifier supprimer réparer liens",
   "53cdd89b430c3bfd": "artifacts brain plan walkthrough report note review",
   "569c9a44e2dd4bdf": "artifacts feedback review open right panel automatically",
   "b210c408cfb56777": "pi brain extension artifacts knowledge autoload",
@@ -21894,6 +21899,108 @@
         ]
       }
     ]
+  ],
+  "b1c1b436b82bd516": "L’environnement n’a pas répondu. Réessayez.",
+  "9bc329caf2efea8e": "Ce nom de skill n’est pas valide.",
+  "5b8388242e14002e": "Un skill a besoin d’une description et d’instructions.",
+  "dd16f98f1a5bca28": "Ce skill n’existe plus.",
+  "fb28cfbebfc02826": "Un skill porte déjà ce nom.",
+  "74b453b57a4f98dd": ["Rien n’a été modifié. Ces chemins font obstacle : ", ["paths"]],
+  "0e3a3822d3437343": "SKILL.md a changé sur le disque depuis que vous l’avez ouvert.",
+  "c2608cd932457a3d": "La modification a échoué.",
+  "6061174304ee4ffd": [
+    "Utilisez des minuscules, des chiffres et des traits d’union simples, ",
+    ["max"],
+    " caractères au maximum."
+  ],
+  "32eaf6b0096e5a24": "Ce que fait le skill et quand un agent doit l’utiliser",
+  "188008e0210539e9": "Nouveau skill",
+  "b8800fc503214780": "Modifier le skill",
+  "b818ef003da6f1ae": "Skill",
+  "d4b3fe97dd0501a8": "Instructions",
+  "fc54d2660eaa4264": "Créer le skill",
+  "b3097cdde89cd182": [
+    "Installé depuis ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    ". Une mise à jour de cette source peut écraser vos modifications."
+  ],
+  "d2bb5013e28710d6": "Autres fichiers de ce skill",
+  "471e00eda5122873": "SKILL.md a changé sur le disque depuis que vous l’avez ouvert. Écrasez-le avec votre texte, ou rechargez le fichier et perdez votre texte.",
+  "ebe63e33e098fc38": "Recharger le fichier",
+  "f38ce92f33044dde": "Écraser",
+  "13395520b0a1b4d2": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Il manque des liens à ", ["count"], " skill"],
+        "other": ["Il manque des liens à ", ["count"], " skills"]
+      }
+    ]
+  ],
+  "15c4ec844de75b47": ["Pas encore visible pour ", ["agents"], "."],
+  "654475ef51706a7c": "Impossible de réparer les liens",
+  "f76031e506eb0087": "Rechercher des skills...",
+  "56b74515b80d312a": "Rechercher des skills",
+  "0a68069d61031927": ["Impossible d’activer ou désactiver ", ["name"]],
+  "47867fe2eaecdba1": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Cela supprime définitivement tout le dossier du skill, avec ",
+          ["count"],
+          " autre fichier, ainsi que ses liens."
+        ],
+        "other": [
+          "Cela supprime définitivement tout le dossier du skill, avec ",
+          ["count"],
+          " autres fichiers, ainsi que ses liens."
+        ]
+      }
+    ]
+  ],
+  "71a0325b1f894a27": ["Impossible de supprimer ", ["name"]],
+  "406290510dcec5df": "Ce dossier n’a pas de SKILL.md.",
+  "a27bdc2ab340790e": "SKILL.md n’a pas d’en-tête valide avec nom et description.",
+  "89216f89e189747c": "SKILL.md est illisible.",
+  "ce5f6ff810ff3a1b": ["Ce nom est pris à plusieurs endroits : ", ["paths"]],
+  "c0903a2580dac489": ["Liens manquants pour ", ["agents"], "."],
+  "56de52977115c376": ["Toujours disponible pour ", ["agents"], " via une copie propre."],
+  "145c6e2972c8b09f": [
+    "Mettez à jour T3 Code sur ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " pour gérer ses skills ici."
+  ],
+  "33e6ec33d1774e56": "Partagés par vos agents. Les sessions en cours gardent leurs skills jusqu’à leur redémarrage.",
+  "a00f0c9dd7c481de": "Certains dossiers de skills sont illisibles",
+  "63bee8587c3722b6": "Réparer les liens",
+  "2606b04de483eead": "Impossible de charger les skills",
+  "5b910356f4867425": "Aucun skill pour le moment",
+  "f42415561e1761cc": "Les skills de ~/.agents/skills sur cet environnement s’affichent ici.",
+  "801696d7312b6478": "Aucun skill ne correspond à votre recherche.",
+  "1e0b2f4b1014514c": "Cela supprime définitivement le dossier du skill et ses liens.",
+  "b93b8fb2e94f53cc": [
+    "Cela supprime définitivement tout le dossier du skill, avec plus de ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " autres fichiers, ainsi que ses liens."
+  ],
+  "df50bdaebe786a81": [
+    "Installé depuis ",
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "9ca6dc8dd0127c29": "Le canal de mise à jour n’a pas changé.",
   "62a91a077eb715c2": [
