@@ -20004,6 +20004,8 @@
     },
     " dieses Gateway ist."
   ],
+  "402af7aae38d0c5f": [["name"], " automatisch laden"],
+  "9ccb225946d2c4e6": "Automatisch laden",
   "aea955d43377a7fc": "Snapshots werden geprüft…",
   "47c140553625f808": "Auf dieser Plattform nicht unterstützt.",
   "b86ef3ff81126e2d": "Schalte das ein, um Snapshots einzurichten.",
@@ -21870,6 +21872,16 @@
   "fb28cfbebfc02826": "Ein Skill mit diesem Namen existiert bereits.",
   "74b453b57a4f98dd": ["Nichts wurde geändert. Diese Pfade sind im Weg: ", ["paths"]],
   "0e3a3822d3437343": "SKILL.md wurde auf dem Datenträger geändert, seit du sie geöffnet hast.",
+  "70b3a299fe4e2fe8": ["Dieser Pfad kann nicht verwendet werden: ", ["path"]],
+  "a5916c121937b42d": "Diese Datei gibt es nicht mehr.",
+  "8239001150fd1c8a": "Eine Datei mit diesem Namen gibt es schon.",
+  "a49cc8d0628bd412": "Diese Datei ist zu groß zum Speichern. Die Grenze liegt bei 1 MB.",
+  "d6f29a5882471dfa": "SKILL.md braucht einen gültigen Kopfbereich mit Beschreibung. Es wurde nichts gespeichert.",
+  "429b906fb732b8a8": [
+    "Für alle Agenten außer Codex geändert. ",
+    ["path"],
+    " konnte nicht gespeichert werden."
+  ],
   "c2608cd932457a3d": "Die Änderung ist fehlgeschlagen.",
   "6061174304ee4ffd": [
     "Nutze Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens ",
@@ -21895,6 +21907,9 @@
   "471e00eda5122873": "SKILL.md wurde auf dem Datenträger geändert, seit du sie geöffnet hast. Überschreib sie mit deinem Text oder lade die Datei neu und verwirf deinen Text.",
   "ebe63e33e098fc38": "Datei neu laden",
   "f38ce92f33044dde": "Überschreiben",
+  "6235fdf847793ece": [["file"], " endgültig aus ", ["folder"], " löschen?"],
+  "38619bef0212b221": "Ohne Speichern schließen? Deine ungespeicherten Änderungen gehen verloren.",
+  "5bfd1a866b4e67fa": "Dateien in diesem Skill",
   "13395520b0a1b4d2": [
     [
       "count",
@@ -21909,6 +21924,7 @@
   "654475ef51706a7c": "Links konnten nicht repariert werden",
   "f76031e506eb0087": "Skills durchsuchen...",
   "56b74515b80d312a": "Skills durchsuchen",
+  "14f64e0a1f6d0e39": ["Automatisches Laden von ", ["name"], " konnte nicht umgeschaltet werden"],
   "0a68069d61031927": [["name"], " konnte nicht umgeschaltet werden"],
   "47867fe2eaecdba1": [
     [
@@ -21933,6 +21949,8 @@
   "a27bdc2ab340790e": "SKILL.md hat keinen gültigen Kopf mit Name und Beschreibung.",
   "89216f89e189747c": "SKILL.md kann nicht gelesen werden.",
   "ce5f6ff810ff3a1b": ["Dieser Name ist an mehr als einem Ort belegt: ", ["paths"]],
+  "02fbca9909170182": "Automatisches Laden ist aus, aber Codex lädt diesen Skill weiterhin selbst. Schalte es aus, um das anzugleichen.",
+  "1b1b042c356f3243": "Automatisches Laden ist nur für Codex aus. Schalte es aus, um das anzugleichen.",
   "c0903a2580dac489": ["Links für ", ["agents"], " fehlen."],
   "cfd1873025557a63": ["Für ", ["agents"], " weiterhin über eine eigene Kopie verfügbar."],
   "145c6e2972c8b09f": [
@@ -21944,6 +21962,7 @@
     ", um die Skills dort hier zu verwalten."
   ],
   "33e6ec33d1774e56": "Deine Agenten teilen sie sich. Laufende Sitzungen behalten ihre Skills bis zum Neustart.",
+  "be486cd21863d98b": "Ist automatisches Laden aus, verwenden Agenten einen Skill nur, wenn du ihn mit $name aufrufst.",
   "a00f0c9dd7c481de": "Einige Skill-Ordner können nicht gelesen werden",
   "63bee8587c3722b6": "Links reparieren",
   "2606b04de483eead": "Skills konnten nicht geladen werden",
@@ -22986,6 +23005,9 @@
   "c641e18bae73f231": "90 Tage",
   "ce090394867122c2": "Ohne Speichern verlassen? Deine Änderungen an dieser Datei gehen verloren.",
   "b2b0196ed100a298": "Ungespeicherte Änderungen",
+  "3c1676fe818f9fcc": "Dateipfad in diesem Skill",
+  "09ad0f1ce976f90b": "Dieser Skill ist ein Link. Deine Änderungen landen im oben genannten Ordner.",
+  "4af3e36f546b6136": "Es gibt mehr Dateien, als hier angezeigt werden.",
   "e2c568e32501dd8e": "Gespeichert und aktiv",
   "b02e4541d711fc02": "Die Datei auf der Festplatte lässt sich nicht laden. Die letzte funktionierende Version läuft weiter.",
   "9bede76932d0f612": "Gespeichert, läuft aber noch nicht.",
@@ -23035,6 +23057,13 @@
     "definiert Workflows. Änderungen werden ohne Neustart übernommen."
   ],
   "0c165251a06f10f1": "Neue Datei",
+  "9b20df3e21a3d401": "Umbenennen",
+  "7f962cf7765ab5d5": "Datei erstellen",
+  "cbe9a9326dfa7449": "Diese Datei wurde auf dem Datenträger geändert, seit du sie geöffnet hast. Überschreib sie mit deinem Text oder lade die Datei neu und verwirf deinen Text.",
+  "68263fcf7f061420": "In diesem Ordner fehlt SKILL.md.",
+  "8869949b7cb2408c": "SKILL.md erstellen",
+  "6366d031df70a51d": "Diese Datei kann hier nicht bearbeitet werden. Sie ist kein Text oder größer als 1 MB.",
+  "0a794473e27f1228": "Speichere SKILL.md und agents/openai.yaml, bevor du automatisches Laden änderst.",
   "8e97cf734b4463e7": "Erstellen",
   "2ec0d5108fd6cebe": "Noch keine Workflows. Erstelle hier die erste Datei oder bitte einen Agenten, eine in diesem Ordner zu schreiben.",
   "5601350626e8cfe9": "Lässt sich nicht laden",

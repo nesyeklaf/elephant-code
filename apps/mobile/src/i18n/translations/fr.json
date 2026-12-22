@@ -8154,6 +8154,11 @@
   "fb28cfbebfc02826": "Un skill porte déjà ce nom.",
   "cae395be601b0960": ["Rien n’a été modifié. Ces éléments bloquent l’opération :\n", ["paths"]],
   "29c5e14f5b1e6b51": "Ce skill a été modifié sur le disque depuis son ouverture.",
+  "429b906fb732b8a8": [
+    "Modifié pour tous les agents sauf Codex. Impossible d’enregistrer ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "La modification a échoué.",
   "4ca8763dfb5a50bd": "Mettez à jour le serveur de cet environnement pour gérer les skills.",
   "3006530149c1e769": "La demande n’a pas abouti. Réessayez.",
@@ -8164,6 +8169,8 @@
     "Déplacez ou supprimez l’un de ces éléments avant de basculer :\n",
     ["paths"]
   ],
+  "02fbca9909170182": "Le chargement automatique est désactivé, mais Codex charge encore ce skill de lui-même. Désactivez-le pour harmoniser.",
+  "1b1b042c356f3243": "Le chargement automatique est désactivé uniquement pour Codex. Désactivez-le pour harmoniser.",
   "b9456fe3cf7827c1": ["Aucun lien pour ", ["agents"], "."],
   "684297d4ae548840": ["Toujours disponible pour ", ["agents"], " depuis une copie séparée."],
   "2f61e7c8def77f6e": ["Installé depuis ", ["source"], "."],
@@ -12456,6 +12463,8 @@
   "c70a06f2afdc2285": "Non connecté. Vous pourrez enregistrer au retour de la connexion.",
   "1360e0e75516895a": "Minuscules, chiffres et traits d’union simples.",
   "1efcf9bf4e8e18bd": "Indique aux agents quand utiliser le skill.",
+  "584978afc89bf0c9": "Sans chargement automatique, les agents n’utilisent un skill que lorsque vous l’appelez avec $name.",
+  "5e07e8b8e6cd0b13": "Chargement automatique",
   "0f64f80cbdb331a0": [
     "Installé depuis ",
     ["source"],

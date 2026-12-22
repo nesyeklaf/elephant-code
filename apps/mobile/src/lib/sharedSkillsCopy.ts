@@ -28,6 +28,17 @@ export function sharedSkillErrorMessage(error: unknown, m: M): string {
 ${{ paths: (error.paths ?? []).join("\n") }}`);
       case "changed":
         return m(msg("This skill changed on disk since you opened it."));
+      case "auto-load-partial":
+        return m(
+          msg`Changed for every agent except Codex. ${{ path: (error.paths ?? []).join(", ") }} could not be saved.`,
+        );
+      case "invalid-skill-md":
+        return m(msg("The header of SKILL.md is broken."));
+      // Only the file editor asks for these, and the mobile apps have none.
+      case "invalid-path":
+      case "file-not-found":
+      case "file-exists":
+      case "file-too-large":
       case "failed":
         return error.detail ?? m(msg("The change failed."));
     }
@@ -64,6 +75,17 @@ export function sharedSkillNotes(skill: SharedSkill, m: M): ReadonlyArray<string
     notes.push(
       m(msg`Move or remove one of these before switching:
 ${{ paths }}`),
+    );
+  }
+  if (skill.enabled && skill.autoLoad && skill.autoLoad.skillMd !== skill.autoLoad.codex) {
+    notes.push(
+      skill.autoLoad.codex
+        ? m(
+            msg(
+              "Auto-load is off, but Codex still loads this skill by itself. Switch auto-load off to match.",
+            ),
+          )
+        : m(msg("Auto-load is off for Codex only. Switch it off to match.")),
     );
   }
   if (skill.missingLinks.length > 0) {

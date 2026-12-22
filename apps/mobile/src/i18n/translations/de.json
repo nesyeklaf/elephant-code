@@ -8125,6 +8125,11 @@
   "fb28cfbebfc02826": "Ein Skill mit diesem Namen existiert bereits.",
   "cae395be601b0960": ["Es wurde nichts geändert. Diese Einträge sind im Weg:\n", ["paths"]],
   "29c5e14f5b1e6b51": "Dieser Skill wurde seit dem Öffnen auf dem Datenträger geändert.",
+  "429b906fb732b8a8": [
+    "Für alle Agenten außer Codex geändert. ",
+    ["path"],
+    " konnte nicht gespeichert werden."
+  ],
   "c2608cd932457a3d": "Die Änderung ist fehlgeschlagen.",
   "4ca8763dfb5a50bd": "Aktualisiere den Server dieser Umgebung, um Skills zu verwalten.",
   "3006530149c1e769": "Die Anfrage kam nicht durch. Versuche es erneut.",
@@ -8135,6 +8140,8 @@
     "Verschiebe oder entferne vor dem Umschalten einen dieser Einträge:\n",
     ["paths"]
   ],
+  "02fbca9909170182": "Automatisches Laden ist aus, aber Codex lädt diesen Skill weiterhin selbst. Schalte es aus, um das anzugleichen.",
+  "1b1b042c356f3243": "Automatisches Laden ist nur für Codex aus. Schalte es aus, um das anzugleichen.",
   "b9456fe3cf7827c1": ["Nicht verlinkt für ", ["agents"], "."],
   "684297d4ae548840": ["Für ", ["agents"], " weiterhin über eine separate Kopie verfügbar."],
   "2f61e7c8def77f6e": ["Installiert aus ", ["source"], "."],
@@ -12430,6 +12437,8 @@
   "c70a06f2afdc2285": "Nicht verbunden. Du kannst speichern, sobald die Verbindung wieder da ist.",
   "1360e0e75516895a": "Kleinbuchstaben, Ziffern und einzelne Bindestriche.",
   "1efcf9bf4e8e18bd": "Sagt Agenten, wann sie den Skill verwenden sollen.",
+  "584978afc89bf0c9": "Ist automatisches Laden aus, verwenden Agenten einen Skill nur, wenn du ihn mit $name aufrufst.",
+  "5e07e8b8e6cd0b13": "Automatisch laden",
   "0f64f80cbdb331a0": [
     "Installiert aus ",
     ["source"],

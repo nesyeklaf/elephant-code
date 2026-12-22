@@ -69,6 +69,36 @@ export function createSharedSkillsEnvironmentAtoms<R, E>(
       scheduler,
       concurrency,
     }),
+    readFile: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:shared-skills:read-file",
+      tag: WS_METHODS.sharedSkillsReadFile,
+      staleTimeMs: 0,
+      idleTtlMs: 0,
+    }),
+    setAutoLoad: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:shared-skills:set-auto-load",
+      tag: WS_METHODS.sharedSkillsSetAutoLoad,
+      scheduler,
+      concurrency,
+    }),
+    writeFile: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:shared-skills:write-file",
+      tag: WS_METHODS.sharedSkillsWriteFile,
+      scheduler,
+      concurrency,
+    }),
+    renameFile: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:shared-skills:rename-file",
+      tag: WS_METHODS.sharedSkillsRenameFile,
+      scheduler,
+      concurrency,
+    }),
+    deleteFile: createEnvironmentRpcCommand(runtime, {
+      label: "environment-command:shared-skills:delete-file",
+      tag: WS_METHODS.sharedSkillsDeleteFile,
+      scheduler,
+      concurrency,
+    }),
     delete: createEnvironmentRpcCommand(runtime, {
       label: "environment-command:shared-skills:delete",
       tag: WS_METHODS.sharedSkillsDelete,

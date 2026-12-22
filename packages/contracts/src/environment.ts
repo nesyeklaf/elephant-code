@@ -165,6 +165,8 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   threadStop: Schema.optionalKey(Schema.Boolean),
   /** Lists and changes the shared skills folder. */
   sharedSkills: Schema.optionalKey(Schema.Boolean),
+  /** Switches automatic loading per shared skill, and opens and changes all of its files. */
+  sharedSkillFiles: Schema.optionalKey(Schema.Boolean),
   /** Absent on older servers and on Windows hosts, which cannot stop a discovered server. */
   localServerStop: Schema.optionalKey(Schema.Boolean),
   /** Honors `enablePreviewTunnel`; hide the switch where absent, since the tunnel stays on there. */

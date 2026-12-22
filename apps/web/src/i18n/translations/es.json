@@ -19938,6 +19938,8 @@
     },
     " es este gateway."
   ],
+  "402af7aae38d0c5f": ["Cargar ", ["name"], " automáticamente"],
+  "9ccb225946d2c4e6": "Carga automática",
   "aea955d43377a7fc": "Comprobando capturas…",
   "47c140553625f808": "No compatible con esta plataforma.",
   "b86ef3ff81126e2d": "Actívalo para configurar las capturas.",
@@ -21785,6 +21787,16 @@
   "fb28cfbebfc02826": "Ya existe una skill con este nombre.",
   "74b453b57a4f98dd": ["No se cambió nada. Estas rutas estorban: ", ["paths"]],
   "0e3a3822d3437343": "SKILL.md cambió en el disco desde que lo abriste.",
+  "70b3a299fe4e2fe8": ["No se puede usar esta ruta: ", ["path"]],
+  "a5916c121937b42d": "Este archivo ya no existe.",
+  "8239001150fd1c8a": "Ya existe un archivo con este nombre.",
+  "a49cc8d0628bd412": "Este archivo es demasiado grande para guardarlo. El límite es 1 MB.",
+  "d6f29a5882471dfa": "SKILL.md necesita un encabezado válido con una descripción. No se guardó nada.",
+  "429b906fb732b8a8": [
+    "Se cambió para todos los agentes excepto Codex. No se pudo guardar ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "El cambio falló.",
   "6061174304ee4ffd": [
     "Usa minúsculas, dígitos y guiones simples, hasta ",
@@ -21810,6 +21822,9 @@
   "471e00eda5122873": "SKILL.md cambió en el disco desde que lo abriste. Sobrescríbelo con tu texto o vuelve a cargar el archivo y pierde tu texto.",
   "ebe63e33e098fc38": "Recargar archivo",
   "f38ce92f33044dde": "Sobrescribir",
+  "6235fdf847793ece": ["¿Eliminar ", ["file"], " de ", ["folder"], " para siempre?"],
+  "38619bef0212b221": "¿Cerrar sin guardar? Perderás los cambios sin guardar.",
+  "5bfd1a866b4e67fa": "Archivos de esta skill",
   "13395520b0a1b4d2": [
     [
       "count",
@@ -21824,6 +21839,7 @@
   "654475ef51706a7c": "No se pudieron reparar los enlaces",
   "f76031e506eb0087": "Buscar skills...",
   "56b74515b80d312a": "Buscar skills",
+  "14f64e0a1f6d0e39": ["No se pudo cambiar la carga automática de ", ["name"]],
   "0a68069d61031927": ["No se pudo cambiar ", ["name"]],
   "47867fe2eaecdba1": [
     [
@@ -21848,6 +21864,8 @@
   "a27bdc2ab340790e": "SKILL.md no tiene un encabezado válido con nombre y descripción.",
   "89216f89e189747c": "No se puede leer SKILL.md.",
   "ce5f6ff810ff3a1b": ["Este nombre está ocupado en más de un lugar: ", ["paths"]],
+  "02fbca9909170182": "La carga automática está desactivada, pero Codex sigue cargando esta skill por su cuenta. Desactívala para igualarlo.",
+  "1b1b042c356f3243": "La carga automática está desactivada solo para Codex. Desactívala para igualarlo.",
   "c0903a2580dac489": ["Faltan enlaces para ", ["agents"], "."],
   "cfd1873025557a63": ["Sigue disponible para ", ["agents"], " mediante una copia propia."],
   "145c6e2972c8b09f": [
@@ -21859,6 +21877,7 @@
     " para gestionar aquí sus skills."
   ],
   "33e6ec33d1774e56": "Compartidas por tus agentes. Las sesiones en curso conservan sus skills hasta que se reinician.",
+  "be486cd21863d98b": "Con la carga automática desactivada, los agentes usan una skill solo cuando la llamas con $name.",
   "a00f0c9dd7c481de": "No se pueden leer algunas carpetas de skills",
   "63bee8587c3722b6": "Reparar enlaces",
   "2606b04de483eead": "No se pudieron cargar las skills",
@@ -22906,6 +22925,9 @@
   "c641e18bae73f231": "90 días",
   "ce090394867122c2": "¿Salir sin guardar? Se perderán tus cambios en este archivo.",
   "b2b0196ed100a298": "Cambios sin guardar",
+  "3c1676fe818f9fcc": "Ruta del archivo en esta skill",
+  "09ad0f1ce976f90b": "Esta skill es un enlace. Tus cambios se hacen en la carpeta de arriba.",
+  "4af3e36f546b6136": "Hay más archivos de los que se muestran aquí.",
   "e2c568e32501dd8e": "Guardado y en ejecución",
   "b02e4541d711fc02": "El archivo en disco no se carga. Sigue en ejecución la última versión que sí cargó.",
   "9bede76932d0f612": "Guardado, pero todavía no se ejecuta.",
@@ -22956,6 +22978,13 @@
     "define flujos de trabajo. Los cambios se aplican sin reiniciar."
   ],
   "0c165251a06f10f1": "Nuevo archivo",
+  "9b20df3e21a3d401": "Cambiar nombre",
+  "7f962cf7765ab5d5": "Crear archivo",
+  "cbe9a9326dfa7449": "Este archivo cambió en el disco desde que lo abriste. Sobrescríbelo con tu texto o vuelve a cargar el archivo y pierde tu texto.",
+  "68263fcf7f061420": "Esta carpeta no tiene SKILL.md.",
+  "8869949b7cb2408c": "Crear SKILL.md",
+  "6366d031df70a51d": "Este archivo no se puede editar aquí. No es texto o supera 1 MB.",
+  "0a794473e27f1228": "Guarda SKILL.md y agents/openai.yaml antes de cambiar la carga automática.",
   "8e97cf734b4463e7": "Crear",
   "2ec0d5108fd6cebe": "Aún no hay flujos de trabajo. Crea aquí el primer archivo o pide a un agente que escriba uno en esa carpeta.",
   "5601350626e8cfe9": "No se carga",

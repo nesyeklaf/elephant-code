@@ -8843,6 +8843,11 @@
   "fb28cfbebfc02826": "Umiejętność o tej nazwie już istnieje.",
   "cae395be601b0960": ["Nic nie zostało zmienione. Przeszkadzają te elementy:\n", ["paths"]],
   "29c5e14f5b1e6b51": "Ta umiejętność zmieniła się na dysku od czasu jej otwarcia.",
+  "429b906fb732b8a8": [
+    "Zmieniono dla wszystkich agentów oprócz Codex. Nie udało się zapisać ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "Zmiana się nie powiodła.",
   "4ca8763dfb5a50bd": "Zaktualizuj serwer tego środowiska, aby zarządzać umiejętnościami.",
   "3006530149c1e769": "Żądanie nie dotarło. Spróbuj ponownie.",
@@ -8853,6 +8858,8 @@
     "Przed przełączeniem przenieś lub usuń jeden z tych elementów:\n",
     ["paths"]
   ],
+  "02fbca9909170182": "Automatyczne wczytywanie jest wyłączone, ale Codex nadal sam wczytuje tę umiejętność. Wyłącz je, aby to ujednolicić.",
+  "1b1b042c356f3243": "Automatyczne wczytywanie jest wyłączone tylko dla Codex. Wyłącz je, aby to ujednolicić.",
   "b9456fe3cf7827c1": ["Brak dowiązania dla: ", ["agents"], "."],
   "684297d4ae548840": ["Nadal dostępna dla ", ["agents"], " z osobnej kopii."],
   "2f61e7c8def77f6e": ["Zainstalowano z ", ["source"], "."],
@@ -13439,6 +13446,8 @@
   "c70a06f2afdc2285": "Brak połączenia. Zapiszesz po jego przywróceniu.",
   "1360e0e75516895a": "Małe litery, cyfry i pojedyncze łączniki.",
   "1efcf9bf4e8e18bd": "Mówi agentom, kiedy używać tej umiejętności.",
+  "584978afc89bf0c9": "Gdy automatyczne wczytywanie jest wyłączone, agenci używają umiejętności tylko wtedy, gdy wywołasz ją przez $name.",
+  "5e07e8b8e6cd0b13": "Automatyczne wczytywanie",
   "0f64f80cbdb331a0": [
     "Zainstalowano z ",
     ["source"],

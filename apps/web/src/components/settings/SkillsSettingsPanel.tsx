@@ -1,4 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
+  AuthFilesystemReadScope,
   AuthSettingsWriteScope,
   PROVIDER_DISPLAY_NAMES,
   type EnvironmentId,
@@ -13,7 +15,7 @@ import {
 import { searchSharedSkills } from "@t3tools/client-runtime/state/shared-skills";
 import { part, plural, T, useGT, Var } from "gt-react";
 import { EyeIcon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { useEnvironmentScope } from "../../state/session";
@@ -35,7 +37,10 @@ import { Switch } from "../ui/switch";
 import { toastManager } from "../ui/toast";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { useSettingsScope } from "./SettingsScopeContext";
+import { SkillAutoLoadSwitch } from "./SkillAutoLoadSwitch";
 import { SkillDialog, useSharedSkillErrorMessage, type SkillDialogTarget } from "./SkillDialog";
+
+const SkillFilesDialog = lazy(() => import("./SkillFilesDialog"));
 
 const agentNames = (paths: ReadonlyArray<SharedSkillAgentPath>) =>
   [...new Set(paths.map(({ driver }) => PROVIDER_DISPLAY_NAMES[driver] ?? driver))].join(", ");
@@ -43,11 +48,16 @@ const agentNames = (paths: ReadonlyArray<SharedSkillAgentPath>) =>
 export function SkillsSettingsPanel() {
   const gt = useGT();
   const { environment } = useSettingsScope();
-  const supported = environment?.serverConfig?.environment.capabilities.sharedSkills === true;
+  const capabilities = environment?.serverConfig?.environment.capabilities;
+  const supported = capabilities?.sharedSkills === true;
   return (
     <SettingsPageContainer>
       {environment && supported ? (
-        <Skills key={environment.environmentId} environmentId={environment.environmentId} />
+        <Skills
+          key={environment.environmentId}
+          environmentId={environment.environmentId}
+          supportsFiles={capabilities.sharedSkillFiles === true}
+        />
       ) : (
         <SettingsSection id="shared-skills" title={gt`Skills`}>
           <SettingsRow
@@ -67,12 +77,26 @@ export function SkillsSettingsPanel() {
   );
 }
 
-function Skills({ environmentId }: { readonly environmentId: EnvironmentId }) {
+function Skills({
+  environmentId,
+  supportsFiles,
+}: {
+  readonly environmentId: EnvironmentId;
+  /** Older servers only edit the instructions, and send no auto-load state. */
+  readonly supportsFiles: boolean;
+}) {
   const gt = useGT();
   const errorMessage = useSharedSkillErrorMessage();
   const canEdit = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
+  const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const canWriteFiles = useAtomValue(
+    sharedSkillsEnvironment.writeFile.permissionAtom(environmentId),
+  );
+  // Who may change settings but not files edits the instructions alone, as on older servers.
+  const opensFiles = supportsFiles && canReadFiles && (canWriteFiles || !canEdit);
   const list = useEnvironmentQuery(sharedSkillsEnvironment.list({ environmentId, input: {} }));
   const setEnabled = useAtomCommand(sharedSkillsEnvironment.setEnabled);
+  const setAutoLoad = useAtomCommand(sharedSkillsEnvironment.setAutoLoad);
   const repairLinks = useAtomCommand(sharedSkillsEnvironment.repairLinks);
   const deleteSkill = useAtomCommand(sharedSkillsEnvironment.delete);
   const [query, setQuery] = useState("");
@@ -101,7 +125,15 @@ function Skills({ environmentId }: { readonly environmentId: EnvironmentId }) {
         id="shared-skills"
         title={gt`Skills`}
         description={
-          <T>Shared by your agents. Running sessions keep their skills until they restart.</T>
+          <>
+            <T>Shared by your agents. Running sessions keep their skills until they restart.</T>
+            {supportsFiles ? (
+              <>
+                {" "}
+                <T>With auto-load off, agents use a skill only when you call it with $name.</T>
+              </>
+            ) : null}
+          </>
         }
         headerAction={
           <div className="flex items-center gap-1">
@@ -200,7 +232,17 @@ function Skills({ environmentId }: { readonly environmentId: EnvironmentId }) {
                 status={<SkillNotes skill={skill} />}
                 control={
                   <div className="flex items-center gap-1">
-                    {skill.problem === "missing-skill-md" ? null : (
+                    <SkillAutoLoadSwitch
+                      skill={skill}
+                      disabled={!canEdit}
+                      onChange={(autoLoad) =>
+                        void report(
+                          gt`Could not switch auto-load of ${{ name: skill.name }}`,
+                          setAutoLoad({ environmentId, input: { name: skill.name, autoLoad } }),
+                        )
+                      }
+                    />
+                    {skill.problem === "missing-skill-md" && !opensFiles ? null : (
                       <Button
                         size="icon-xs"
                         variant="ghost"
@@ -247,7 +289,15 @@ function Skills({ environmentId }: { readonly environmentId: EnvironmentId }) {
         )}
       </SettingsSection>
 
-      {dialog ? (
+      {dialog && "skill" in dialog && opensFiles ? (
+        <Suspense fallback={null}>
+          <SkillFilesDialog
+            environmentId={environmentId}
+            skill={dialog.skill}
+            onClose={() => setDialog(null)}
+          />
+        </Suspense>
+      ) : dialog ? (
         <SkillDialog
           environmentId={environmentId}
           target={dialog}
@@ -325,6 +375,11 @@ function SkillNotes({ skill }: { readonly skill: SharedSkill }) {
     skill.problem === "unreadable" ? gt`SKILL.md can't be read.` : null,
     skill.conflicts.length > 0
       ? gt`This name is taken in more than one place: ${{ paths: [skill.path, ...skill.conflicts].join(", ") }}`
+      : null,
+    skill.enabled && skill.autoLoad && skill.autoLoad.skillMd !== skill.autoLoad.codex
+      ? skill.autoLoad.codex
+        ? gt`Auto-load is off, but Codex still loads this skill by itself. Switch auto-load off to match.`
+        : gt`Auto-load is off for Codex only. Switch it off to match.`
       : null,
     skill.missingLinks.length > 0
       ? gt`Missing links for ${{ agents: agentNames(skill.missingLinks) }}.`

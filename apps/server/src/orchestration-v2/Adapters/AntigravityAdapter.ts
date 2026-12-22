@@ -141,6 +141,7 @@ export interface AntigravityAdapterOptions {
     session?: { readonly resumed: boolean },
   ) => Effect.Effect<void>;
   readonly onSessionEvent?: AcpAdapterFlavor["onSessionEvent"];
+  readonly rewriteUserText?: AcpAdapterFlavor["rewriteUserText"];
   readonly nativeLogging?: Parameters<typeof makeAcpAdapter>[0]["nativeLogging"];
   readonly continuationRequests?: Parameters<typeof makeAcpAdapter>[0]["continuationRequests"];
   /** The agent's GEMINI_HOME. Its session logs show turns that ended on an upstream error. */
@@ -470,6 +471,7 @@ export function makeAntigravityAcpAdapterFlavor(
     steersWithPrompt: antigravitySteersWithPrompt,
     promptSteerBoundary: createAntigravityPromptSteerBoundary,
     ...(options.onSessionEvent === undefined ? {} : { onSessionEvent: options.onSessionEvent }),
+    ...(options.rewriteUserText === undefined ? {} : { rewriteUserText: options.rewriteUserText }),
     applyModelSelection: Effect.fn("AntigravityAdapter.applyModelSelection")(function* ({
       runtime,
       modelSelection,

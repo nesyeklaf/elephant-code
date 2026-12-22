@@ -51,6 +51,10 @@ export const SharedSkill = Schema.Struct({
   conflicts: Schema.Array(Schema.String),
   /** For a skill that is off: agents that still have their own copy of it. */
   ownCopies: Schema.Array(SharedSkillAgentPath),
+  /** Whether agents may load the skill by themselves. Codex reads its own file, so the two can differ. */
+  autoLoad: Schema.optionalKey(Schema.Struct({ skillMd: Schema.Boolean, codex: Schema.Boolean })),
+  /** Where the folder really is, when `path` is a link. */
+  realPath: Schema.optionalKey(Schema.String),
 });
 export type SharedSkill = typeof SharedSkill.Type;
 
@@ -99,6 +103,50 @@ export const SharedSkillSaveInput = Schema.Struct({
 });
 export type SharedSkillSaveInput = typeof SharedSkillSaveInput.Type;
 
+export const SharedSkillSetAutoLoadInput = Schema.Struct({
+  name: Schema.String,
+  autoLoad: Schema.Boolean,
+});
+export type SharedSkillSetAutoLoadInput = typeof SharedSkillSetAutoLoadInput.Type;
+
+/** Larger files are listed, but not opened. */
+export const SHARED_SKILL_FILE_MAX_BYTES = 1024 * 1024;
+
+/** A file inside a skill folder; `path` is relative with forward slashes. */
+export const SharedSkillFileInput = Schema.Struct({ name: Schema.String, path: Schema.String });
+export type SharedSkillFileInput = typeof SharedSkillFileInput.Type;
+
+export const SharedSkillFile = Schema.Struct({
+  path: Schema.String,
+  /** Absent for a file that is not UTF-8 text or is too large to edit. */
+  text: Schema.optionalKey(
+    Schema.Struct({
+      contents: Schema.String,
+      /** Changes whenever the file changes; send it back with `writeFile`. */
+      revision: Schema.String,
+    }),
+  ),
+});
+export type SharedSkillFile = typeof SharedSkillFile.Type;
+
+export const SharedSkillWriteFileInput = Schema.Struct({
+  name: Schema.String,
+  path: Schema.String,
+  contents: Schema.String,
+  /** The revision that was edited. Without one the file is new and must not exist yet. */
+  revision: Schema.optionalKey(Schema.String),
+  /** Save even though the file changed since `revision` was read. */
+  overwrite: Schema.optionalKey(Schema.Boolean),
+});
+export type SharedSkillWriteFileInput = typeof SharedSkillWriteFileInput.Type;
+
+export const SharedSkillRenameFileInput = Schema.Struct({
+  name: Schema.String,
+  path: Schema.String,
+  newPath: Schema.String,
+});
+export type SharedSkillRenameFileInput = typeof SharedSkillRenameFileInput.Type;
+
 export class SharedSkillError extends Schema.TaggedError<SharedSkillError>()("SharedSkillError", {
   reason: Schema.Literals([
     "invalid-name",
@@ -109,6 +157,15 @@ export class SharedSkillError extends Schema.TaggedError<SharedSkillError>()("Sh
     "conflict",
     /** SKILL.md changed since it was read; `save` with `overwrite` to replace it. */
     "changed",
+    /** Outside the skill, through a link, or a name the skill needs; `paths` names it. */
+    "invalid-path",
+    "file-not-found",
+    "file-exists",
+    "file-too-large",
+    /** The new SKILL.md has no readable frontmatter or no description, so agents would skip it. */
+    "invalid-skill-md",
+    /** Automatic loading changed for some agents only; `paths` names the file that did not change. */
+    "auto-load-partial",
     "failed",
   ]),
   skill: Schema.optionalKey(Schema.String),
@@ -130,6 +187,18 @@ export class SharedSkillError extends Schema.TaggedError<SharedSkillError>()("Sh
         return `${subject} is blocked by: ${(this.paths ?? []).join(", ")}`;
       case "changed":
         return `${subject} changed on disk since it was opened.`;
+      case "invalid-path":
+        return `${subject}: this path cannot be used: ${(this.paths ?? []).join(", ")}`;
+      case "file-not-found":
+        return `${subject} has no file ${(this.paths ?? []).join(", ")}.`;
+      case "file-exists":
+        return `${subject} already has ${(this.paths ?? []).join(", ")}.`;
+      case "file-too-large":
+        return `${subject}: ${(this.paths ?? []).join(", ")} is too large to save.`;
+      case "invalid-skill-md":
+        return `${subject} needs a SKILL.md header with a description.`;
+      case "auto-load-partial":
+        return `${subject}: could not change ${(this.paths ?? []).join(", ")}: ${this.detail ?? ""}`;
       case "failed":
         return `${subject}: ${this.detail ?? "the change failed."}`;
     }

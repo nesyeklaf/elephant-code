@@ -1,4 +1,5 @@
 import type { ServerProviderSkill } from "@t3tools/contracts";
+import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
 import { compareEntryNames, resolveEntryType } from "@t3tools/shared/directoryEntries";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -7,6 +8,7 @@ import type * as PlatformError from "effect/PlatformError";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 
+import { FRONTMATTER_PATTERN } from "./ClaudeSkills.ts";
 import { quoteColonPlainScalars } from "./skillFrontmatter.ts";
 
 /** Match Python os.path.expanduser: USERPROFILE, then HOMEDRIVE+HOMEPATH on Windows; HOME elsewhere. */
@@ -49,6 +51,7 @@ const SKILL_READ_CHUNK_BYTES = 1024;
 const SkillFrontmatter = Schema.Struct({
   name: Schema.optional(Schema.NullOr(Schema.String)),
   description: Schema.optional(Schema.NullOr(Schema.String)),
+  "disable-model-invocation": Schema.optional(Schema.NullOr(Schema.String)),
 });
 const decodeSkillFrontmatter = Schema.decodeUnknownSync(SkillFrontmatter);
 const SkillConfigEntry = Schema.Struct({
@@ -164,7 +167,14 @@ function parseSkillFrontmatter(
     const description = frontmatter.description?.trim();
     // Native names are not trimmed. Do not rename one to fit the picker contract.
     if (!name || name !== name.trim()) return undefined;
-    return { name, ...(description ? { description } : {}) };
+    const userInvocationOnly = /^(?:true|yes|on|y)$/i.test(
+      frontmatter["disable-model-invocation"] ?? "",
+    );
+    return {
+      name,
+      ...(description ? { description } : {}),
+      ...(userInvocationOnly ? { userInvocationOnly } : {}),
+    };
   } catch {
     return undefined;
   }
@@ -291,6 +301,7 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
   readonly userHome: string;
   /** The instance's GEMINI_HOME (~/.gemini by default, or custom homePath). */
   readonly profileDirectory: string;
+  readonly dataDir?: import("../antigravityAuthSupport.ts").AntigravityDataDir;
   /** Whether this agy expands a leading `~` in the user's skills.json (1.5.30+). */
   readonly expandsHome: boolean;
 }): Effect.fn.Return<
@@ -579,9 +590,38 @@ export const discoverAntigravitySkills = Effect.fn("discoverAntigravitySkills")(
   // agy unpacks its bundled skills into GEMINI_HOME. Scanned last so a user's skill of the same name
   // wins, and optional: one it cannot read, or a budget already spent, keeps the skills found so far.
   yield* scanDirectory(
-    path.join(input.profileDirectory, "antigravity-acp", "builtin", "skills"),
+    path.join(input.profileDirectory, input.dataDir ?? "antigravity-acp", "builtin", "skills"),
     ANTIGRAVITY_BUILTIN_SKILL_SCOPE,
     "directory",
   ).pipe(Effect.catchTags({ AntigravitySkillsProbeError: () => Effect.void }));
   return [...skillsByName.values()].sort((left, right) => left.name.localeCompare(right.name));
 });
+
+/**
+ * agy hides `disable-model-invocation` skills from the model and only expands `/name`, so a prompt
+ * that calls one with `$name` carries its instructions.
+ */
+export const appendAntigravityInvokedSkills = Effect.fn("appendAntigravityInvokedSkills")(
+  function* <E, R>(
+    prompt: string,
+    discover: Effect.Effect<ReadonlyArray<ServerProviderSkill>, E, R>,
+  ) {
+    const names = new Set(Array.from(prompt.matchAll(SKILL_MENTION_PATTERN), (match) => match[2]));
+    if (names.size === 0) return prompt;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const skills = yield* discover.pipe(Effect.orElseSucceed(() => []));
+    const blocks = yield* Effect.forEach(
+      skills.filter((skill) => skill.userInvocationOnly === true && names.has(skill.name)),
+      (skill) =>
+        fileSystem.readFileString(skill.path).pipe(
+          Effect.map((contents) => [
+            `<skill name="${skill.name}" path="${skill.path}">\n${contents.replace(FRONTMATTER_PATTERN, "").trim()}\n</skill>`,
+          ]),
+          Effect.orElseSucceed(() => []),
+        ),
+    );
+    return blocks.flat().length === 0
+      ? prompt
+      : `${prompt}\n\nThe user invoked these skills. Follow their instructions:\n\n${blocks.flat().join("\n\n")}`;
+  },
+);

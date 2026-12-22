@@ -19719,6 +19719,8 @@
     },
     " is this gateway."
   ],
+  "402af7aae38d0c5f": ["Load ", ["name"], " automatically"],
+  "9ccb225946d2c4e6": "Auto-load",
   "aea955d43377a7fc": "Checking snapshots…",
   "47c140553625f808": "Not supported on this platform.",
   "b86ef3ff81126e2d": "Turn this on to set up snapshots.",
@@ -21534,6 +21536,12 @@
   "fb28cfbebfc02826": "A skill with this name already exists.",
   "74b453b57a4f98dd": ["Nothing was changed. These are in the way: ", ["paths"]],
   "0e3a3822d3437343": "SKILL.md changed on disk since you opened it.",
+  "70b3a299fe4e2fe8": ["This path can't be used: ", ["path"]],
+  "a5916c121937b42d": "This file no longer exists.",
+  "8239001150fd1c8a": "A file with this name already exists.",
+  "a49cc8d0628bd412": "This file is too large to save. The limit is 1 MB.",
+  "d6f29a5882471dfa": "SKILL.md needs a valid header with a description. Nothing was saved.",
+  "429b906fb732b8a8": ["Changed for every agent except Codex. ", ["path"], " could not be saved."],
   "c2608cd932457a3d": "The change failed.",
   "6061174304ee4ffd": [
     "Use lowercase letters, digits and single hyphens, up to ",
@@ -21559,6 +21567,9 @@
   "471e00eda5122873": "SKILL.md changed on disk since you opened it. Overwrite it with your text, or reload the file and lose your text.",
   "ebe63e33e098fc38": "Reload file",
   "f38ce92f33044dde": "Overwrite",
+  "6235fdf847793ece": ["Delete ", ["file"], " from ", ["folder"], " for good?"],
+  "38619bef0212b221": "Close without saving? Your unsaved changes are lost.",
+  "5bfd1a866b4e67fa": "Files in this skill",
   "13395520b0a1b4d2": [
     [
       "count",
@@ -21573,6 +21584,7 @@
   "654475ef51706a7c": "Could not repair links",
   "f76031e506eb0087": "Search skills...",
   "56b74515b80d312a": "Search skills",
+  "14f64e0a1f6d0e39": ["Could not switch auto-load of ", ["name"]],
   "0a68069d61031927": ["Could not switch ", ["name"]],
   "47867fe2eaecdba1": [
     [
@@ -21597,6 +21609,8 @@
   "a27bdc2ab340790e": "SKILL.md has no valid name and description header.",
   "89216f89e189747c": "SKILL.md can't be read.",
   "ce5f6ff810ff3a1b": ["This name is taken in more than one place: ", ["paths"]],
+  "02fbca9909170182": "Auto-load is off, but Codex still loads this skill by itself. Switch auto-load off to match.",
+  "1b1b042c356f3243": "Auto-load is off for Codex only. Switch it off to match.",
   "c0903a2580dac489": ["Missing links for ", ["agents"], "."],
   "cfd1873025557a63": ["Still available to ", ["agents"], " through a separate copy."],
   "145c6e2972c8b09f": [
@@ -21608,6 +21622,7 @@
     " to manage its skills here."
   ],
   "33e6ec33d1774e56": "Shared by your agents. Running sessions keep their skills until they restart.",
+  "be486cd21863d98b": "With auto-load off, agents use a skill only when you call it with $name.",
   "a00f0c9dd7c481de": "Some skills folders can't be read",
   "63bee8587c3722b6": "Repair links",
   "2606b04de483eead": "Couldn't load skills",
@@ -22632,6 +22647,9 @@
   "c641e18bae73f231": "90 days",
   "ce090394867122c2": "Leave without saving? Your changes to this file are lost.",
   "b2b0196ed100a298": "Unsaved changes",
+  "3c1676fe818f9fcc": "File path in this skill",
+  "09ad0f1ce976f90b": "This skill is a link. Your changes are made in the folder above.",
+  "4af3e36f546b6136": "There are more files than shown here.",
   "e2c568e32501dd8e": "Saved and running",
   "b02e4541d711fc02": "The file on disk does not load. The last version that did keeps running.",
   "9bede76932d0f612": "Saved, but it does not run yet.",
@@ -22678,6 +22696,13 @@
     "defines workflows. A change to one is picked up without a restart."
   ],
   "0c165251a06f10f1": "New file",
+  "9b20df3e21a3d401": "Rename",
+  "7f962cf7765ab5d5": "Create file",
+  "cbe9a9326dfa7449": "This file changed on disk since you opened it. Overwrite it with your text, or reload the file and lose your text.",
+  "68263fcf7f061420": "This folder has no SKILL.md.",
+  "8869949b7cb2408c": "Create SKILL.md",
+  "6366d031df70a51d": "This file can't be edited here. It isn't text or is over 1 MB.",
+  "0a794473e27f1228": "Save SKILL.md and agents/openai.yaml before you change auto-load.",
   "8e97cf734b4463e7": "Create",
   "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
   "5601350626e8cfe9": "Does not load",

@@ -8107,6 +8107,11 @@
   "fb28cfbebfc02826": "Já existe uma skill com este nome.",
   "cae395be601b0960": ["Nada foi alterado. Estes itens estão no caminho:\n", ["paths"]],
   "29c5e14f5b1e6b51": "Esta skill mudou no disco desde que você a abriu.",
+  "429b906fb732b8a8": [
+    "Alterado para todos os agentes, exceto o Codex. Não foi possível salvar ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "A alteração falhou.",
   "4ca8763dfb5a50bd": "Atualize o servidor deste ambiente para gerenciar skills.",
   "3006530149c1e769": "A solicitação não foi concluída. Tente novamente.",
@@ -8114,6 +8119,8 @@
   "82998c70e16f3f20": "O cabeçalho de SKILL.md está corrompido.",
   "89216f89e189747c": "Não é possível ler SKILL.md.",
   "08a856826ca1124d": ["Mova ou remova um destes itens antes de alternar:\n", ["paths"]],
+  "02fbca9909170182": "O carregamento automático está desativado, mas o Codex ainda carrega esta skill sozinho. Desative-o para igualar.",
+  "1b1b042c356f3243": "O carregamento automático está desativado apenas para o Codex. Desative-o para igualar.",
   "b9456fe3cf7827c1": ["Sem link para ", ["agents"], "."],
   "684297d4ae548840": ["Ainda disponível para ", ["agents"], " em uma cópia separada."],
   "2f61e7c8def77f6e": ["Instalada de ", ["source"], "."],
@@ -12386,6 +12393,8 @@
   "c70a06f2afdc2285": "Sem conexão. Você poderá salvar quando ela voltar.",
   "1360e0e75516895a": "Letras minúsculas, dígitos e hifens simples.",
   "1efcf9bf4e8e18bd": "Diz aos agentes quando usar a skill.",
+  "584978afc89bf0c9": "Com o carregamento automático desativado, os agentes só usam uma skill quando você a chama com $name.",
+  "5e07e8b8e6cd0b13": "Carregamento automático",
   "0f64f80cbdb331a0": [
     "Instalada de ",
     ["source"],

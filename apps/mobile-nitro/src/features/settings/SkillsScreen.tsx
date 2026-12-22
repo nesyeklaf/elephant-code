@@ -35,7 +35,15 @@ import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useTheme } from "../../ui/theme.ts";
 import { confirmAlert, showAlert } from "../../ui/uikit.ts";
-import { ActionRow, FieldRow, Note, SettingsPage, Switch, TextBlock } from "./controls.tsx";
+import {
+  ActionRow,
+  FieldRow,
+  Note,
+  SettingsPage,
+  Switch,
+  TextBlock,
+  ToggleRow,
+} from "./controls.tsx";
 import { settingsTargetsAtom, useSettingsTarget } from "./EnvironmentPicker.tsx";
 
 type Navigation = StackNavigationProp<SettingsRoutes>;
@@ -275,6 +283,23 @@ export function SkillEditScreen() {
     }
   };
 
+  const switchAutoLoad = async (name: string, autoLoad: boolean) => {
+    setSaving(true);
+    const result = await runAtomCommand(appAtomRegistry, sharedSkillsEnvironment.setAutoLoad, {
+      environmentId,
+      input: { name, autoLoad },
+    });
+    setSaving(false);
+    // The switch writes SKILL.md, so an edit from here on starts from the new version.
+    content.refresh();
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      void showAlert(
+        m(msg("Could not change skills")),
+        sharedSkillErrorMessage(squashAtomCommandFailure(result), m),
+      );
+    }
+  };
+
   const remove = async (name: string, message: string) => {
     const confirmed = await confirmAlert({
       title: m(msg("Delete skill?")),
@@ -340,6 +365,21 @@ export function SkillEditScreen() {
         </>
       ) : content.data?.description ? (
         <Note>{content.data.description}</Note>
+      ) : null}
+
+      {skill?.autoLoad ? (
+        <GroupedSection
+          footer={m(
+            msg("With auto-load off, agents use a skill only when you call it with $name."),
+          )}
+        >
+          <ToggleRow
+            title={m(msg("Auto-load"))}
+            disabled={!connected || !canUpdate || saving || edit !== null || !skill.enabled}
+            value={skill.autoLoad.skillMd || skill.autoLoad.codex}
+            onChange={(autoLoad) => void switchAutoLoad(skill.name, autoLoad)}
+          />
+        </GroupedSection>
       ) : null}
 
       {source && !readOnly ? (

@@ -106,7 +106,11 @@ import {
 import { DeferringFailedCheck } from "@t3tools/provider-core/server/managedProvider";
 import { withInstanceIdentity } from "@t3tools/provider-core/server/instanceIdentity";
 import { readProviderStatusCache, resolveProviderStatusCachePath } from "../providerStatusCache.ts";
-import { discoverAntigravitySkills, resolveAntigravityUserHome } from "./AntigravitySkills.ts";
+import {
+  appendAntigravityInvokedSkills,
+  discoverAntigravitySkills,
+  resolveAntigravityUserHome,
+} from "./AntigravitySkills.ts";
 
 const DRIVER = ProviderDriverKind.make("antigravity");
 const decodeSettings = Schema.decodeSync(AntigravitySettings);
@@ -1286,6 +1290,12 @@ export const AntigravityDriver: ProviderDriver<
             provider
               .onSessionStarted(started, cwd, session)
               .pipe(Effect.andThen(authFlow.onSignedInElsewhere)),
+          rewriteUserText: (text, { runtimePolicy: { cwd } }) =>
+            cwd === null
+              ? Effect.succeed(text)
+              : appendAntigravityInvokedSkills(text, discoverSkills(cwd)).pipe(
+                  Effect.provideService(FileSystem.FileSystem, fileSystem),
+                ),
           onSessionEvent: (event, cwd) => {
             if (event._tag === "ConfigOptionsUpdated") {
               return provider.onConfigOptionsUpdated(event.configOptions);

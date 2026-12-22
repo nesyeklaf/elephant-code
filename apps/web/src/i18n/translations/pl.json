@@ -21419,6 +21419,8 @@
     },
     " jest tą bramą."
   ],
+  "402af7aae38d0c5f": ["Wczytuj ", ["name"], " automatycznie"],
+  "9ccb225946d2c4e6": "Automatyczne wczytywanie",
   "aea955d43377a7fc": "Sprawdzanie snapshotów…",
   "47c140553625f808": "Nieobsługiwane na tej platformie.",
   "b86ef3ff81126e2d": "Włącz to, aby skonfigurować snapshoty.",
@@ -23352,6 +23354,16 @@
   "fb28cfbebfc02826": "Umiejętność o tej nazwie już istnieje.",
   "74b453b57a4f98dd": ["Nic nie zmieniono. Przeszkadzają te ścieżki: ", ["paths"]],
   "0e3a3822d3437343": "SKILL.md zmienił się na dysku od czasu otwarcia.",
+  "70b3a299fe4e2fe8": ["Nie można użyć tej ścieżki: ", ["path"]],
+  "a5916c121937b42d": "Ten plik już nie istnieje.",
+  "8239001150fd1c8a": "Plik o tej nazwie już istnieje.",
+  "a49cc8d0628bd412": "Ten plik jest za duży, aby go zapisać. Limit to 1 MB.",
+  "d6f29a5882471dfa": "SKILL.md wymaga prawidłowego nagłówka z opisem. Nic nie zapisano.",
+  "429b906fb732b8a8": [
+    "Zmieniono dla wszystkich agentów oprócz Codex. Nie udało się zapisać ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "Zmiana nie powiodła się.",
   "6061174304ee4ffd": [
     "Użyj małych liter, cyfr i pojedynczych łączników, maksymalnie ",
@@ -23377,6 +23389,9 @@
   "471e00eda5122873": "SKILL.md zmienił się na dysku od czasu otwarcia. Nadpisz go swoim tekstem albo wczytaj plik ponownie i utrać tekst.",
   "ebe63e33e098fc38": "Wczytaj plik ponownie",
   "f38ce92f33044dde": "Nadpisz",
+  "6235fdf847793ece": ["Trwale usunąć ", ["file"], " z ", ["folder"], "?"],
+  "38619bef0212b221": "Zamknąć bez zapisywania? Niezapisane zmiany zostaną utracone.",
+  "5bfd1a866b4e67fa": "Pliki w tej umiejętności",
   "13395520b0a1b4d2": [
     [
       "count",
@@ -23393,6 +23408,7 @@
   "654475ef51706a7c": "Nie udało się naprawić dowiązań",
   "f76031e506eb0087": "Szukaj umiejętności...",
   "56b74515b80d312a": "Szukaj umiejętności",
+  "14f64e0a1f6d0e39": ["Nie udało się przełączyć automatycznego wczytywania ", ["name"]],
   "0a68069d61031927": ["Nie udało się przełączyć ", ["name"]],
   "47867fe2eaecdba1": [
     [
@@ -23427,6 +23443,8 @@
   "a27bdc2ab340790e": "SKILL.md nie ma prawidłowego nagłówka z nazwą i opisem.",
   "89216f89e189747c": "Nie można odczytać SKILL.md.",
   "ce5f6ff810ff3a1b": ["Ta nazwa jest zajęta w więcej niż jednym miejscu: ", ["paths"]],
+  "02fbca9909170182": "Automatyczne wczytywanie jest wyłączone, ale Codex nadal sam wczytuje tę umiejętność. Wyłącz je, aby to ujednolicić.",
+  "1b1b042c356f3243": "Automatyczne wczytywanie jest wyłączone tylko dla Codex. Wyłącz je, aby to ujednolicić.",
   "c0903a2580dac489": ["Brak dowiązań dla: ", ["agents"], "."],
   "cfd1873025557a63": ["Nadal dostępna dla: ", ["agents"], ", przez własną kopię."],
   "145c6e2972c8b09f": [
@@ -23438,6 +23456,7 @@
     ", aby zarządzać tutaj umiejętnościami."
   ],
   "33e6ec33d1774e56": "Współdzielone przez twoich agentów. Trwające sesje zachowują umiejętności do ponownego uruchomienia.",
+  "be486cd21863d98b": "Gdy automatyczne wczytywanie jest wyłączone, agenci używają umiejętności tylko wtedy, gdy wywołasz ją przez $name.",
   "a00f0c9dd7c481de": "Nie można odczytać niektórych folderów umiejętności",
   "63bee8587c3722b6": "Napraw dowiązania",
   "2606b04de483eead": "Nie udało się wczytać umiejętności",
@@ -24591,6 +24610,9 @@
   "c641e18bae73f231": "90 dni",
   "ce090394867122c2": "Wyjść bez zapisywania? Twoje zmiany w tym pliku zostaną utracone.",
   "b2b0196ed100a298": "Niezapisane zmiany",
+  "3c1676fe818f9fcc": "Ścieżka pliku w tej umiejętności",
+  "09ad0f1ce976f90b": "Ta umiejętność jest dowiązaniem. Zmiany trafiają do folderu powyżej.",
+  "4af3e36f546b6136": "Plików jest więcej, niż tu widać.",
   "e2c568e32501dd8e": "Zapisane i uruchomione",
   "b02e4541d711fc02": "Plik na dysku nie wczytuje się. Ostatnia wersja, która się wczytała, nadal działa.",
   "9bede76932d0f612": "Zapisane, ale jeszcze nie działa.",
@@ -24641,6 +24663,13 @@
     "definiuje workflowy. Zmiana w jednym jest widoczna bez restartu."
   ],
   "0c165251a06f10f1": "Nowy plik",
+  "9b20df3e21a3d401": "Zmień nazwę",
+  "7f962cf7765ab5d5": "Utwórz plik",
+  "cbe9a9326dfa7449": "Ten plik zmienił się na dysku od czasu otwarcia. Nadpisz go swoim tekstem albo wczytaj plik ponownie i utrać tekst.",
+  "68263fcf7f061420": "W tym folderze nie ma SKILL.md.",
+  "8869949b7cb2408c": "Utwórz SKILL.md",
+  "6366d031df70a51d": "Tego pliku nie można tu edytować. Nie jest tekstem lub przekracza 1 MB.",
+  "0a794473e27f1228": "Zapisz SKILL.md i agents/openai.yaml, zanim zmienisz automatyczne wczytywanie.",
   "8e97cf734b4463e7": "Utwórz",
   "2ec0d5108fd6cebe": "Nie ma jeszcze workflowów. Utwórz tu pierwszy plik albo poproś agenta, żeby napisał jeden w tym folderze.",
   "5601350626e8cfe9": "Nie wczytuje się",

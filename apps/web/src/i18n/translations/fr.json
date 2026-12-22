@@ -20039,6 +20039,8 @@
     },
     " pointe vers cette passerelle."
   ],
+  "402af7aae38d0c5f": ["Charger ", ["name"], " automatiquement"],
+  "9ccb225946d2c4e6": "Chargement automatique",
   "aea955d43377a7fc": "Vérification des captures…",
   "47c140553625f808": "Non pris en charge sur cette plateforme.",
   "b86ef3ff81126e2d": "Activez cette option pour configurer les captures.",
@@ -21910,6 +21912,16 @@
   "fb28cfbebfc02826": "Un skill porte déjà ce nom.",
   "74b453b57a4f98dd": ["Rien n’a été modifié. Ces chemins font obstacle : ", ["paths"]],
   "0e3a3822d3437343": "SKILL.md a changé sur le disque depuis que vous l’avez ouvert.",
+  "70b3a299fe4e2fe8": ["Ce chemin ne peut pas être utilisé : ", ["path"]],
+  "a5916c121937b42d": "Ce fichier n’existe plus.",
+  "8239001150fd1c8a": "Un fichier portant ce nom existe déjà.",
+  "a49cc8d0628bd412": "Ce fichier est trop volumineux pour être enregistré. La limite est de 1 Mo.",
+  "d6f29a5882471dfa": "SKILL.md doit avoir un en-tête valide avec une description. Rien n’a été enregistré.",
+  "429b906fb732b8a8": [
+    "Modifié pour tous les agents sauf Codex. Impossible d’enregistrer ",
+    ["path"],
+    "."
+  ],
   "c2608cd932457a3d": "La modification a échoué.",
   "6061174304ee4ffd": [
     "Utilisez des minuscules, des chiffres et des traits d’union simples, ",
@@ -21935,6 +21947,9 @@
   "471e00eda5122873": "SKILL.md a changé sur le disque depuis que vous l’avez ouvert. Écrasez-le avec votre texte, ou rechargez le fichier et perdez votre texte.",
   "ebe63e33e098fc38": "Recharger le fichier",
   "f38ce92f33044dde": "Écraser",
+  "6235fdf847793ece": ["Supprimer définitivement ", ["file"], " de ", ["folder"], " ?"],
+  "38619bef0212b221": "Fermer sans enregistrer ? Vos modifications non enregistrées seront perdues.",
+  "5bfd1a866b4e67fa": "Fichiers de ce skill",
   "13395520b0a1b4d2": [
     [
       "count",
@@ -21949,6 +21964,7 @@
   "654475ef51706a7c": "Impossible de réparer les liens",
   "f76031e506eb0087": "Rechercher des skills...",
   "56b74515b80d312a": "Rechercher des skills",
+  "14f64e0a1f6d0e39": ["Impossible de changer le chargement automatique de ", ["name"]],
   "0a68069d61031927": ["Impossible d’activer ou désactiver ", ["name"]],
   "47867fe2eaecdba1": [
     [
@@ -21973,6 +21989,8 @@
   "a27bdc2ab340790e": "SKILL.md n’a pas d’en-tête valide avec nom et description.",
   "89216f89e189747c": "SKILL.md est illisible.",
   "ce5f6ff810ff3a1b": ["Ce nom est pris à plusieurs endroits : ", ["paths"]],
+  "02fbca9909170182": "Le chargement automatique est désactivé, mais Codex charge encore ce skill de lui-même. Désactivez-le pour harmoniser.",
+  "1b1b042c356f3243": "Le chargement automatique est désactivé uniquement pour Codex. Désactivez-le pour harmoniser.",
   "c0903a2580dac489": ["Liens manquants pour ", ["agents"], "."],
   "cfd1873025557a63": ["Toujours disponible pour ", ["agents"], " via une copie propre."],
   "145c6e2972c8b09f": [
@@ -21984,6 +22002,7 @@
     " pour gérer ses skills ici."
   ],
   "33e6ec33d1774e56": "Partagés par vos agents. Les sessions en cours gardent leurs skills jusqu’à leur redémarrage.",
+  "be486cd21863d98b": "Sans chargement automatique, les agents n’utilisent un skill que lorsque vous l’appelez avec $name.",
   "a00f0c9dd7c481de": "Certains dossiers de skills sont illisibles",
   "63bee8587c3722b6": "Réparer les liens",
   "2606b04de483eead": "Impossible de charger les skills",
@@ -23022,6 +23041,9 @@
   "c641e18bae73f231": "90 jours",
   "ce090394867122c2": "Quitter sans enregistrer ? Vos modifications de ce fichier seront perdues.",
   "b2b0196ed100a298": "Modifications non enregistrées",
+  "3c1676fe818f9fcc": "Chemin du fichier dans ce skill",
+  "09ad0f1ce976f90b": "Ce skill est un lien. Vos modifications sont faites dans le dossier ci-dessus.",
+  "4af3e36f546b6136": "Il y a plus de fichiers que ceux affichés ici.",
   "e2c568e32501dd8e": "Enregistré et en service",
   "b02e4541d711fc02": "Le fichier sur le disque ne se charge pas. La dernière version valide continue de s’exécuter.",
   "9bede76932d0f612": "Enregistré, mais il ne s’exécute pas encore.",
@@ -23072,6 +23094,13 @@
     "définit des workflows. Toute modification est prise en compte sans redémarrage."
   ],
   "0c165251a06f10f1": "Nouveau fichier",
+  "9b20df3e21a3d401": "Renommer",
+  "7f962cf7765ab5d5": "Créer un fichier",
+  "cbe9a9326dfa7449": "Ce fichier a changé sur le disque depuis que vous l’avez ouvert. Écrasez-le avec votre texte, ou rechargez le fichier et perdez votre texte.",
+  "68263fcf7f061420": "Ce dossier ne contient pas de SKILL.md.",
+  "8869949b7cb2408c": "Créer SKILL.md",
+  "6366d031df70a51d": "Ce fichier ne peut pas être modifié ici. Ce n’est pas du texte ou il dépasse 1 Mo.",
+  "0a794473e27f1228": "Enregistrez SKILL.md et agents/openai.yaml avant de changer le chargement automatique.",
   "8e97cf734b4463e7": "Créer",
   "2ec0d5108fd6cebe": "Aucun workflow pour l’instant. Créez le premier fichier ici ou demandez à un agent d’en écrire un dans ce dossier.",
   "5601350626e8cfe9": "Ne se charge pas",

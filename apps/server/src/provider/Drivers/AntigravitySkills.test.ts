@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 
-import { discoverAntigravitySkills } from "./AntigravitySkills.ts";
+import { appendAntigravityInvokedSkills, discoverAntigravitySkills } from "./AntigravitySkills.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { symlinksSupported } from "@t3tools/shared/testing/symlinks";
 
@@ -487,6 +487,29 @@ it.layer(NodeServices.layer)("discoverAntigravitySkills", (it) => {
       ]);
       // An older agy reads the entry relative to the config folder, where nothing exists.
       assert.deepEqual(yield* discoverAntigravitySkills({ ...input, expandsHome: false }), []);
+    }),
+  );
+
+  it.effect("sends the instructions of a called skill that agy hides from the model", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const input = yield* makeWorkspace();
+      const root = path.join(input.profileDirectory, "config", "skills");
+      const hidden = yield* writeSkill(
+        path.join(root, "hidden"),
+        "---\nname: hidden\ndescription: d\ndisable-model-invocation: true # off\n---\n\nSay PLUM.\n",
+      );
+      yield* writeSkill(
+        path.join(root, "open"),
+        "---\nname: open\ndescription: d\n---\nSay FIG.\n",
+      );
+      const send = (prompt: string) =>
+        appendAntigravityInvokedSkills(prompt, discoverAntigravitySkills(input));
+
+      assert.equal(yield* send("Use $open for $5"), "Use $open for $5");
+      const sent = yield* send("Use $hidden, please");
+      assert.isTrue(sent.startsWith("Use $hidden, please\n\n"));
+      assert.include(sent, `<skill name="hidden" path="${hidden}">\nSay PLUM.\n</skill>`);
     }),
   );
 });

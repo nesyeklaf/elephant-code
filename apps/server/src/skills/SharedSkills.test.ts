@@ -4,7 +4,13 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, it } from "@effect/vitest";
-import { ProviderDriverKind, ProviderInstanceId, type ServerProvider } from "@t3tools/contracts";
+import {
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+  type SharedSkillError,
+  type SharedSkillList,
+} from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -223,6 +229,187 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("SharedSkills", (
       assert.isUndefined(yield* test.linked(".claude/skills/review"));
       assert.isUndefined(yield* test.linked(".agents/skills/review"));
       assert.equal(yield* test.read("repo/review/SKILL.md"), `${head}Mine.\r\n`);
+    }),
+  );
+
+  it.effect("switches automatic loading by changing only its own lines", () =>
+    Effect.gen(function* () {
+      const test = yield* setup();
+      const skill = (flag: string) =>
+        `\uFEFF---\r\nname: review\r\n# kept\r\ndescription: 'Review: all'\r\n${flag}---\r\n\r\nRead it.\r\n`;
+      yield* test.write("repo/review/SKILL.md", skill(""));
+      yield* test.write("repo/review/agents/openai.yaml", "interface:\n  icon: a.png # mine\n");
+      yield* test.link("repo/review", ".agents/skills/review");
+      const flags = (list: SharedSkillList) => list.skills.map((entry) => entry.autoLoad);
+
+      assert.deepStrictEqual(flags(yield* test.list), [{ skillMd: true, codex: true }]);
+      const off = yield* test.skills.setAutoLoad({ name: "review", autoLoad: false });
+      assert.deepStrictEqual(flags(off), [{ skillMd: false, codex: false }]);
+      assert.equal(off.skills[0]?.realPath, test.at("repo/review"));
+      assert.equal(
+        yield* test.read("repo/review/SKILL.md"),
+        skill("disable-model-invocation: true\r\n"),
+      );
+      assert.equal(
+        yield* test.read("repo/review/agents/openai.yaml"),
+        "interface:\n  icon: a.png # mine\npolicy:\n  allow_implicit_invocation: false\n",
+      );
+      const on = yield* test.skills.setAutoLoad({ name: "review", autoLoad: true });
+      assert.deepStrictEqual(flags(on), [{ skillMd: true, codex: true }]);
+      assert.equal(
+        yield* test.read("repo/review/SKILL.md"),
+        skill("disable-model-invocation: false\r\n"),
+      );
+
+      // Off for one agent only is reported as it is, and one switch aligns both files.
+      yield* test.write(
+        ".agents/skills/plain/SKILL.md",
+        "---\ndescription: Use: this\ndisable-model-invocation: yes # why\n---\nHi\n",
+      );
+      const plain = Effect.map(test.list, (list) => list.skills[0]?.autoLoad);
+      assert.deepStrictEqual(yield* plain, { skillMd: false, codex: true });
+      yield* test.skills.setAutoLoad({ name: "plain", autoLoad: false });
+      assert.deepStrictEqual(yield* plain, { skillMd: false, codex: false });
+      assert.equal(
+        yield* test.read(".agents/skills/plain/SKILL.md"),
+        "---\ndescription: Use: this\ndisable-model-invocation: true # why\n---\nHi\n",
+      );
+
+      // Empty values with a comment, and a header that mixes line endings.
+      yield* test.write(
+        ".agents/skills/bare/SKILL.md",
+        "---\r\ndescription: Bare\ndisable-model-invocation: # why\n---\nHi\n",
+      );
+      yield* test.write(
+        ".agents/skills/bare/agents/openai.yaml",
+        "policy:\n  allow_implicit_invocation: # why\n",
+      );
+      yield* test.skills.setAutoLoad({ name: "bare", autoLoad: false });
+      assert.equal(
+        yield* test.read(".agents/skills/bare/SKILL.md"),
+        "---\r\ndescription: Bare\ndisable-model-invocation: true # why\n---\nHi\n",
+      );
+      assert.equal(
+        yield* test.read(".agents/skills/bare/agents/openai.yaml"),
+        "policy:\n  allow_implicit_invocation: false # why\n",
+      );
+
+      // Nothing changes when one of the two files cannot be edited.
+      yield* test.write(".agents/skills/odd/SKILL.md", SKILL);
+      yield* test.write(".agents/skills/odd/agents/openai.yaml", "- a list\n");
+      yield* Effect.flip(test.skills.setAutoLoad({ name: "odd", autoLoad: false }));
+      assert.equal(yield* test.read(".agents/skills/odd/SKILL.md"), SKILL);
+    }),
+  );
+
+  it.effect("creates, edits, renames and deletes files without replacing anything", () =>
+    Effect.gen(function* () {
+      const test = yield* setup();
+      yield* test.write("repo/review/SKILL.md", SKILL);
+      yield* test.write("repo/review/logo.png", "\0binary");
+      yield* test.link("repo/review", ".agents/skills/review");
+      const name = "review";
+      const reason = <A>(effect: Effect.Effect<A, SharedSkillError>) =>
+        Effect.map(Effect.flip(effect), (error) => error.reason);
+
+      const file = { name, path: "scripts/run.sh" };
+      const created = yield* test.skills.writeFile({ ...file, contents: "one\r\n" });
+      assert.equal(
+        yield* reason(test.skills.writeFile({ ...file, contents: "two" })),
+        "file-exists",
+      );
+      yield* test.write("repo/review/scripts/run.sh", "agent\r\n");
+      const mine = { ...file, contents: "mine\n", revision: created.text?.revision ?? "" };
+      assert.equal(yield* reason(test.skills.writeFile(mine)), "changed");
+      yield* test.skills.writeFile({ ...mine, overwrite: true });
+      assert.equal(yield* test.read("repo/review/scripts/run.sh"), "mine\r\n");
+
+      assert.isUndefined((yield* test.skills.readFile({ name, path: "logo.png" })).text);
+      assert.equal(
+        yield* reason(test.skills.renameFile({ ...file, newPath: "logo.png" })),
+        "file-exists",
+      );
+      const renamed = yield* test.skills.renameFile({ ...file, newPath: "docs/a/run.sh" });
+      assert.deepStrictEqual(renamed.skills[0]?.files, ["docs/a/run.sh", "logo.png"]);
+      assert.isFalse(yield* test.exists("repo/review/scripts"));
+      yield* test.skills.deleteFile({ name, path: "docs/a/run.sh" });
+      assert.isFalse(yield* test.exists("repo/review/docs"));
+
+      const opened = yield* test.skills.readFile({ name, path: "SKILL.md" });
+      assert.equal(opened.text?.contents, SKILL);
+      for (const contents of ["No header", "---\nname: review\n---\n", "---\n: [\n---\n"]) {
+        assert.equal(
+          yield* reason(
+            test.skills.writeFile({
+              name,
+              path: "SKILL.md",
+              contents,
+              revision: opened.text?.revision ?? "",
+            }),
+          ),
+          "invalid-skill-md",
+        );
+      }
+      const skillMd = { name, path: "SKILL.md" };
+      assert.equal(yield* reason(test.skills.deleteFile(skillMd)), "invalid-path");
+      assert.equal(
+        yield* reason(test.skills.renameFile({ ...skillMd, newPath: "OLD.md" })),
+        "invalid-path",
+      );
+      assert.equal(yield* test.read("repo/review/SKILL.md"), SKILL);
+
+      yield* test.write(".agents/skills/bare/notes.md", "n");
+      yield* test.skills.writeFile({ name: "bare", path: "SKILL.md", contents: SKILL });
+      assert.equal(yield* test.read(".agents/skills/bare/SKILL.md"), SKILL);
+    }),
+  );
+
+  it.effect("keeps file access inside the skill folder", () =>
+    Effect.gen(function* () {
+      const test = yield* setup();
+      yield* test.write(".agents/skills/review/SKILL.md", SKILL);
+      yield* test.write(".agents/skills/review/a.md", "a");
+      yield* test.write(".agents/skills/review/.git/config", "git");
+      yield* test.write("outside/secret.md", "secret");
+      yield* test.link("outside", ".agents/skills/review/linked");
+      yield* test.link("outside", ".agents/skills/review/agents");
+
+      for (const path of [
+        "../../../outside/secret.md",
+        "/etc/hostname",
+        "linked/secret.md",
+        "linked/new.md",
+        "linked",
+        ".git/config",
+        "sub/.GIT/config",
+        "a.md/b.md",
+        "",
+        ".",
+        "a\\b.md",
+      ]) {
+        const input = { name: "review", path };
+        const attempts: ReadonlyArray<Effect.Effect<void, SharedSkillError>> = [
+          Effect.asVoid(test.skills.readFile(input)),
+          Effect.asVoid(test.skills.writeFile({ ...input, contents: "x" })),
+          Effect.asVoid(
+            test.skills.writeFile({ ...input, contents: "x", revision: "", overwrite: true }),
+          ),
+          Effect.asVoid(test.skills.renameFile({ ...input, newPath: "taken.md" })),
+          Effect.asVoid(test.skills.renameFile({ name: "review", path: "a.md", newPath: path })),
+          Effect.asVoid(test.skills.deleteFile(input)),
+        ];
+        for (const attempt of attempts) {
+          assert.equal((yield* Effect.flip(attempt)).reason, "invalid-path", path);
+        }
+      }
+      // The switch writes agents/openai.yaml, so the same rule holds for it.
+      const switched = yield* Effect.flip(
+        test.skills.setAutoLoad({ name: "review", autoLoad: false }),
+      );
+      assert.equal(switched.reason, "invalid-path");
+      assert.equal(yield* test.read(".agents/skills/review/SKILL.md"), SKILL);
+      assert.equal(yield* test.read("outside/secret.md"), "secret");
+      assert.isFalse(yield* test.exists("outside/openai.yaml"));
     }),
   );
 });

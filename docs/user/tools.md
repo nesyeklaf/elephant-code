@@ -95,14 +95,21 @@ environment's settings.
 - **Switch a skill off** to move it to `~/.agents/skills-off`, and on to move it back. T3 Code also
   adds and removes links for Claude and Antigravity, which don't read the shared folder. **Repair**
   adds links that are missing, such as for a skill you installed yourself.
+- **Auto-load** decides whether agents may load a skill by themselves. Off, the skill stays installed
+  and runs only when you call it, for example with `$review`. T3 Code writes this into the skill
+  (`SKILL.md`, and `agents/openai.yaml` for Codex), so it also applies in the terminal. It's tested
+  with Claude, Codex, Pi and Antigravity; other agents may ignore it. Skills in a project, from a
+  plugin or built into an agent aren't listed here and keep loading by themselves.
 - **Own copies** stay. If an agent has its own copy of a skill you switched off, the page says so and
   that agent can still use it.
 - **Conflicts** change nothing. When another folder or link already holds the name, move or remove
   one of the two named paths, then try again.
 - **Create** a skill with a name, a description and instructions. To start from a saved prompt,
   choose **Save as skill** on it in **Settings → Prompts**. The prompt stays.
-- **Edit** a skill's instructions. Its name, description and other files stay as they are. If the file
-  changed since you opened it, T3 Code asks before replacing it.
+- **Edit** a skill to see all its files, `SKILL.md` first. In the web and desktop apps you can change
+  every text file up to 1 MB, and add, rename and delete files. The mobile apps edit the instructions
+  only. If a file changed since you opened it, T3 Code asks before replacing it. For a skill folder
+  that is a link, you change the files it points to.
 - **Delete** removes the folder for good. For a skill folder that is a link, only the link goes.
 
 A running agent session may keep the old skills. Run **Restart agent session** from the command

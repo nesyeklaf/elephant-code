@@ -27,6 +27,8 @@ import { useEnvironmentQuery } from "../../state/query";
 import { sharedSkillsEnvironment } from "../../state/sharedSkills";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { SettingsSection } from "./components/SettingsSection";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { useSettingsEnvironmentFilter } from "./settings-environment-filter";
 
 const isSharedSkillError = Schema.is(SharedSkillError);
@@ -71,6 +73,7 @@ export function SettingsSkillEditRouteScreen({ route }: StaticScreenProps<Params
 
   const createSkill = useAtomCommand(sharedSkillsEnvironment.create, { reportFailure: false });
   const saveSkill = useAtomCommand(sharedSkillsEnvironment.save, { reportFailure: false });
+  const setAutoLoad = useAtomCommand(sharedSkillsEnvironment.setAutoLoad, { reportFailure: false });
   const deleteSkill = useAtomCommand(sharedSkillsEnvironment.delete, { reportFailure: false });
 
   const dirty = skillName === null ? draft !== initial : edit !== null;
@@ -128,6 +131,20 @@ export function SettingsSkillEditRouteScreen({ route }: StaticScreenProps<Params
       ]);
     } else {
       Dialog.alert(gt`Could not save skill`, message);
+    }
+  };
+
+  const switchAutoLoad = async (name: string, autoLoad: boolean) => {
+    setSaving(true);
+    const result = await setAutoLoad({ environmentId, input: { name, autoLoad } });
+    setSaving(false);
+    // The switch writes SKILL.md, so an edit from here on starts from the new version.
+    content.refresh();
+    if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
+      Dialog.alert(
+        gt`Could not change skills`,
+        sharedSkillErrorMessage(squashAtomCommandFailure(result), m),
+      );
     }
   };
 
@@ -197,6 +214,19 @@ export function SettingsSkillEditRouteScreen({ route }: StaticScreenProps<Params
           </>
         ) : content.data?.description ? (
           <Text className="text-sm text-foreground-muted">{content.data.description}</Text>
+        ) : null}
+
+        {skill?.autoLoad ? (
+          <SettingsSection
+            footer={gt`With auto-load off, agents use a skill only when you call it with $name.`}
+          >
+            <SettingsSwitchRow
+              label={gt`Auto-load`}
+              disabled={!connected || !canUpdate || saving || dirty || !skill.enabled}
+              value={skill.autoLoad.skillMd || skill.autoLoad.codex}
+              onValueChange={(autoLoad) => void switchAutoLoad(skill.name, autoLoad)}
+            />
+          </SettingsSection>
         ) : null}
 
         {source && !readOnly ? (

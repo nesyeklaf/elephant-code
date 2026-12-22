@@ -34,7 +34,7 @@ import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
 import { toastManager } from "../ui/toast";
 
-const isSharedSkillError = Schema.is(SharedSkillError);
+export const isSharedSkillError = Schema.is(SharedSkillError);
 
 export interface SharedSkillDraft {
   readonly name: string;
@@ -65,6 +65,18 @@ export function useSharedSkillErrorMessage(): (error: unknown) => string {
         return gt`Nothing was changed. These are in the way: ${{ paths: (error.paths ?? []).join(", ") }}`;
       case "changed":
         return gt`SKILL.md changed on disk since you opened it.`;
+      case "invalid-path":
+        return gt`This path can't be used: ${{ path: (error.paths ?? []).join(", ") }}`;
+      case "file-not-found":
+        return gt`This file no longer exists.`;
+      case "file-exists":
+        return gt`A file with this name already exists.`;
+      case "file-too-large":
+        return gt`This file is too large to save. The limit is 1 MB.`;
+      case "invalid-skill-md":
+        return gt`SKILL.md needs a valid header with a description. Nothing was saved.`;
+      case "auto-load-partial":
+        return gt`Changed for every agent except Codex. ${{ path: (error.paths ?? []).join(", ") }} could not be saved.`;
       case "failed":
         return error.detail ?? gt`The change failed.`;
     }

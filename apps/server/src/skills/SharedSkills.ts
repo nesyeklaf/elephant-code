@@ -7,15 +7,21 @@ import {
   isValidSharedSkillName,
   ProviderDriverKind,
   SHARED_SKILL_DESCRIPTION_MAX_LENGTH,
+  SHARED_SKILL_FILE_MAX_BYTES,
   type SharedSkill,
   type SharedSkillAgentPath,
   type SharedSkillContent,
   type SharedSkillCreateInput,
   SharedSkillError,
+  type SharedSkillFile,
+  type SharedSkillFileInput,
   ServerSettingsError,
   type SharedSkillList,
+  type SharedSkillRenameFileInput,
   type SharedSkillSaveInput,
+  type SharedSkillSetAutoLoadInput,
   type SharedSkillSource,
+  type SharedSkillWriteFileInput,
 } from "@t3tools/contracts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
@@ -42,10 +48,16 @@ import { FRONTMATTER_PATTERN, parseSkillFrontmatter } from "../provider/Drivers/
 import { deriveProviderInstanceConfigMap } from "../provider/ProviderInstanceRegistryHydration.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as Settings from "../serverSettings.ts";
+import { setYamlFlag } from "./yamlFlag.ts";
 
 const CLAUDE = ProviderDriverKind.make("claudeAgent");
 const ANTIGRAVITY = ProviderDriverKind.make("antigravity");
 const MAX_LISTED_FILES = 200;
+const SKILL_MD = "SKILL.md";
+// Codex ignores the frontmatter flag that the other agents read.
+const CODEX_METADATA = "agents/openai.yaml";
+const AUTO_LOAD_FLAG = [undefined, "disable-model-invocation"] as const;
+const CODEX_AUTO_LOAD_FLAG = ["policy", "allow_implicit_invocation"] as const;
 // The frontmatter and the blank lines after it; the rest of SKILL.md is what the editor changes.
 const HEAD_PATTERN = /^\uFEFF?---\r?\n(?:[\s\S]*?\r?\n)??---[ \t]*(?:\r?\n|$)(?:[ \t]*\r?\n)*/;
 
@@ -55,6 +67,27 @@ const decodeAntigravitySettings = Schema.decodeUnknownOption(AntigravitySettings
 const decodeLock = Schema.decodeUnknownOption(
   Schema.fromJsonString(Schema.Struct({ skills: Schema.Record(Schema.String, Schema.Unknown) })),
 );
+const decodeCodexMetadata = Schema.decodeUnknownOption(
+  Schema.Struct({ policy: Schema.Struct({ allow_implicit_invocation: Schema.Boolean }) }),
+);
+/** What Codex's own file says, or undefined when it says nothing readable. */
+function codexAutoLoadFlag(parse: typeof import("yaml").parse, text: string) {
+  try {
+    const metadata = decodeCodexMetadata(parse(text));
+    return Option.getOrUndefined(metadata)?.policy.allow_implicit_invocation;
+  } catch {
+    return undefined;
+  }
+}
+/** Undefined for bytes that are not text, which an editor would damage. */
+function decodeText(bytes: Uint8Array) {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    return text.includes("\0") ? undefined : text;
+  } catch {
+    return undefined;
+  }
+}
 const decodeLockEntry = Schema.decodeUnknownOption(
   Schema.Struct({ source: Schema.String, sourceUrl: Schema.optionalKey(Schema.String) }),
 );
@@ -84,6 +117,21 @@ export class SharedSkills extends Context.Service<
     readonly save: (
       input: SharedSkillSaveInput,
     ) => Effect.Effect<SharedSkillContent, SharedSkillError>;
+    readonly setAutoLoad: (
+      input: SharedSkillSetAutoLoadInput,
+    ) => Effect.Effect<SharedSkillList, SharedSkillError>;
+    readonly readFile: (
+      input: SharedSkillFileInput,
+    ) => Effect.Effect<SharedSkillFile, SharedSkillError>;
+    readonly writeFile: (
+      input: SharedSkillWriteFileInput,
+    ) => Effect.Effect<SharedSkillFile, SharedSkillError>;
+    readonly renameFile: (
+      input: SharedSkillRenameFileInput,
+    ) => Effect.Effect<SharedSkillList, SharedSkillError>;
+    readonly deleteFile: (
+      input: SharedSkillFileInput,
+    ) => Effect.Effect<SharedSkillList, SharedSkillError>;
     readonly delete: (name: string) => Effect.Effect<SharedSkillList, SharedSkillError>;
   }
 >()("t3/skills/SharedSkills") {}
@@ -251,6 +299,16 @@ export const layer = Layer.effect(
       return parsed.kind === "parsed" ? parsed : undefined;
     });
 
+    /** Whether Codex may load the skill by itself, which it may unless its own file says no. */
+    const codexAutoLoad = Effect.fnUntraced(function* (folder: string) {
+      const text = yield* fs
+        .readFileString(path.join(folder, CODEX_METADATA))
+        .pipe(Effect.orElseSucceed(() => ""));
+      if (text === "") return true;
+      const { parse } = yield* Effect.promise(() => import("yaml"));
+      return codexAutoLoadFlag(parse, text) ?? true;
+    });
+
     const extraFiles = Effect.fnUntraced(function* (root: string) {
       const files: Array<string> = [];
       const pending = [""];
@@ -316,6 +374,7 @@ export const layer = Layer.effect(
           : frontmatter === undefined
             ? "invalid-frontmatter"
             : undefined;
+      const real = yield* realPath(folder);
       const links = yield* agentLinks(name).pipe(Effect.orElseSucceed(() => []));
       const names = new Set([name, ...(frontmatter?.name ? [frontmatter.name] : [])]);
       return {
@@ -326,6 +385,15 @@ export const layer = Layer.effect(
         ...(source ? { source } : {}),
         ...(Result.isSuccess(listed) ? listed.success : { files: [], filesTruncated: false }),
         ...(problem ? { problem } : {}),
+        ...(real !== undefined && !samePath(real, folder) ? { realPath: real } : {}),
+        ...(frontmatter
+          ? {
+              autoLoad: {
+                skillMd: frontmatter.userInvocationOnly !== true,
+                codex: yield* codexAutoLoad(folder),
+              },
+            }
+          : {}),
         missingLinks: enabled
           ? links
               .filter((link) => link.state === "absent")
@@ -585,6 +653,299 @@ export const layer = Layer.effect(
         ),
     );
 
+    /**
+     * A file inside the skill. The skill folder may be a link, but nothing below it: agents and
+     * T3 Code would otherwise change files elsewhere under this skill's name.
+     */
+    const resolveFile = Effect.fnUntraced(function* (name: string, relative: string) {
+      const { folder } = yield* locate(name);
+      const invalid = new SharedSkillError({
+        reason: "invalid-path",
+        skill: name,
+        paths: [relative],
+      });
+      const segments = relative.split("/");
+      const usable = segments.every(
+        (segment) =>
+          !/^\.{0,2}$|[\\\0]/.test(segment) &&
+          !/^(?:\.git|node_modules)$/i.test(segment) &&
+          !(windows && /[:*?"<>|]|[. ]$/.test(segment)),
+      );
+      if (!usable) return yield* invalid;
+      const root = yield* fs.realPath(folder);
+      let file = root;
+      for (const [index, segment] of segments.entries()) {
+        file = path.join(file, segment);
+        if ((yield* linkTarget(file)) !== undefined) return yield* invalid;
+        const info = yield* fs.stat(file).pipe(
+          Effect.catchIf(
+            (error) => error.reason._tag === "NotFound",
+            () => Effect.undefined,
+          ),
+        );
+        if (info === undefined) {
+          return { root, file: path.join(root, ...segments), size: undefined };
+        }
+        if (index === segments.length - 1) {
+          if (info.type !== "File") return yield* invalid;
+          return { root, file, size: Number(info.size) };
+        }
+        if (info.type !== "Directory") return yield* invalid;
+      }
+      return yield* invalid;
+    });
+
+    const isSkillMd = (relative: string) => relative.toLowerCase() === SKILL_MD.toLowerCase();
+
+    const readText = Effect.fnUntraced(function* (file: string) {
+      const bytes = yield* fs.readFile(file);
+      const decoded = decodeText(bytes);
+      if (decoded === undefined) return undefined;
+      const bom = decoded.startsWith("\uFEFF") ? "\uFEFF" : "";
+      return {
+        bom,
+        contents: decoded.slice(bom.length),
+        revision: Hex.encode(yield* digest.digest(Digest.sha256, bytes)),
+      };
+    });
+
+    const readFile = Effect.fn("SharedSkills.readFile")(
+      function* ({ name, path: relative }: SharedSkillFileInput) {
+        const { file, size } = yield* resolveFile(name, relative);
+        if (size === undefined) {
+          return yield* new SharedSkillError({
+            reason: "file-not-found",
+            skill: name,
+            paths: [relative],
+          });
+        }
+        const text = size > SHARED_SKILL_FILE_MAX_BYTES ? undefined : yield* readText(file);
+        return {
+          path: relative,
+          ...(text ? { text: { contents: text.contents, revision: text.revision } } : {}),
+        } satisfies SharedSkillFile;
+      },
+      (effect, { name }) => failed(name)(effect),
+    );
+
+    // Only these two decide what agents offer; other files are read when a skill runs.
+    const announceFile = (relative: string): Effect.Effect<unknown> =>
+      isSkillMd(relative) || relative === CODEX_METADATA ? announceAndReload : announce;
+
+    const writeFile = Effect.fn("SharedSkills.writeFile")(
+      function* (input: SharedSkillWriteFileInput) {
+        const { name, path: relative, contents, revision, overwrite } = input;
+        const fail = (reason: SharedSkillError["reason"]) =>
+          new SharedSkillError({ reason, skill: name, paths: [relative] });
+        const { file, size } = yield* resolveFile(name, relative);
+        if (new TextEncoder().encode(contents).length > SHARED_SKILL_FILE_MAX_BYTES) {
+          return yield* fail("file-too-large");
+        }
+        if (isSkillMd(relative)) {
+          const frontmatter = yield* frontmatterOf(contents);
+          const description = frontmatter?.description ?? "";
+          if (description === "" || description.length > SHARED_SKILL_DESCRIPTION_MAX_LENGTH) {
+            return yield* fail("invalid-skill-md");
+          }
+        }
+        if (revision === undefined) {
+          if (size !== undefined) return yield* fail("file-exists");
+          yield* fs.makeDirectory(path.dirname(file), { recursive: true });
+          yield* fs
+            .writeFileString(file, contents, { flag: "wx" })
+            .pipe(Effect.ensuring(announceFile(relative)));
+        } else {
+          const current =
+            size === undefined || size > SHARED_SKILL_FILE_MAX_BYTES
+              ? undefined
+              : yield* readText(file);
+          if (!overwrite && current?.revision !== revision) return yield* fail("changed");
+          const windowsLines = current?.contents.includes("\r\n") && !contents.includes("\r\n");
+          yield* writeFileStringAtomically({
+            filePath: file,
+            contents:
+              (current?.bom ?? "") + (windowsLines ? contents.replaceAll("\n", "\r\n") : contents),
+          }).pipe(Effect.ensuring(announceFile(relative)));
+        }
+        const saved = yield* readText(file);
+        return {
+          path: relative,
+          ...(saved ? { text: { contents: saved.contents, revision: saved.revision } } : {}),
+        } satisfies SharedSkillFile;
+      },
+      (effect, { name }) =>
+        lock.withPermit(
+          failed(name)(
+            effect.pipe(
+              Effect.provideService(FileSystem.FileSystem, fs),
+              Effect.provideService(Path.Path, path),
+            ),
+          ),
+        ),
+    );
+
+    /** The list shows files only, so a folder left empty would be invisible and block its name. */
+    const removeEmptyFolders = Effect.fnUntraced(
+      function* (root: string, from: string) {
+        let folder = from;
+        while (folder !== root && (yield* fs.readDirectory(folder)).length === 0) {
+          yield* fs.remove(folder, { recursive: true });
+          folder = path.dirname(folder);
+        }
+      },
+      (effect) => Effect.ignore(effect),
+    );
+
+    /** An existing file that may leave its place, which SKILL.md may not. */
+    const movableFile = Effect.fnUntraced(function* (name: string, relative: string) {
+      const found = yield* resolveFile(name, relative);
+      const reason = isSkillMd(relative)
+        ? "invalid-path"
+        : found.size === undefined
+          ? "file-not-found"
+          : undefined;
+      if (reason) return yield* new SharedSkillError({ reason, skill: name, paths: [relative] });
+      return found;
+    });
+
+    const renameFile = Effect.fn("SharedSkills.renameFile")(
+      function* ({ name, path: relative, newPath }: SharedSkillRenameFileInput) {
+        const from = yield* movableFile(name, relative);
+        const to = yield* resolveFile(name, newPath);
+        const reason = isSkillMd(newPath)
+          ? "invalid-path"
+          : to.size !== undefined
+            ? "file-exists"
+            : undefined;
+        if (reason) return yield* new SharedSkillError({ reason, skill: name, paths: [newPath] });
+        yield* fs
+          .makeDirectory(path.dirname(to.file), { recursive: true })
+          .pipe(
+            Effect.andThen(fs.rename(from.file, to.file)),
+            Effect.andThen(removeEmptyFolders(from.root, path.dirname(from.file))),
+            Effect.ensuring(announceFile(relative === CODEX_METADATA ? relative : newPath)),
+          );
+        return yield* list;
+      },
+      (effect, { name }) => lock.withPermit(failed(name)(effect)),
+    );
+
+    const deleteFile = Effect.fn("SharedSkills.deleteFile")(
+      function* ({ name, path: relative }: SharedSkillFileInput) {
+        const { root, file } = yield* movableFile(name, relative);
+        yield* fs
+          .remove(file)
+          .pipe(
+            Effect.andThen(removeEmptyFolders(root, path.dirname(file))),
+            Effect.ensuring(announceFile(relative)),
+          );
+        return yield* list;
+      },
+      (effect, { name }) => lock.withPermit(failed(name)(effect)),
+    );
+
+    /** SKILL.md with the flag changed, or undefined when it already says so. */
+    const skillMdWithAutoLoad = Effect.fnUntraced(function* (
+      name: string,
+      contents: string,
+      autoLoad: boolean,
+    ) {
+      const yaml = yield* Effect.promise(() => import("yaml"));
+      const unsupported = new SharedSkillError({ reason: "invalid-skill-md", skill: name });
+      const header = FRONTMATTER_PATTERN.exec(contents);
+      const before = yield* frontmatterOf(contents);
+      if (!header || !before) return yield* unsupported;
+      if (autoLoad && before.userInvocationOnly !== true) return undefined;
+      const start = contents.indexOf("\n") + 1;
+      const end = start + (header[1] ?? "").length;
+      const eol = contents.startsWith("\r\n", end) ? "\r\n" : "\n";
+      const edited = setYamlFlag(yaml, contents.slice(start, end) + eol, AUTO_LOAD_FLAG, !autoLoad);
+      if (edited === undefined) return yield* unsupported;
+      const next = contents.slice(0, start) + edited + contents.slice(end + eol.length);
+      const after = yield* frontmatterOf(next);
+      if (
+        !after ||
+        after.description !== before.description ||
+        after.name !== before.name ||
+        (after.userInvocationOnly === true) === autoLoad
+      ) {
+        return yield* unsupported;
+      }
+      return next === contents ? undefined : next;
+    });
+
+    const setAutoLoad = Effect.fn("SharedSkills.setAutoLoad")(
+      function* ({ name, autoLoad }: SharedSkillSetAutoLoadInput) {
+        const notEditable = (relative: string) =>
+          new SharedSkillError({
+            reason: "failed",
+            skill: name,
+            detail: `${relative} cannot be changed automatically. Edit it instead.`,
+          });
+        // Both new texts are ready before the first write, so most failures change nothing.
+        const skillMd = yield* resolveFile(name, SKILL_MD);
+        if (skillMd.size === undefined) {
+          return yield* new SharedSkillError({ reason: "invalid-skill-md", skill: name });
+        }
+        const skillText = yield* readText(skillMd.file);
+        if (!skillText) return yield* notEditable(SKILL_MD);
+        const nextSkill = yield* skillMdWithAutoLoad(name, skillText.contents, autoLoad);
+
+        const codex = yield* resolveFile(name, CODEX_METADATA);
+        const codexText =
+          codex.size === undefined ? { bom: "", contents: "" } : yield* readText(codex.file);
+        if (!codexText) return yield* notEditable(CODEX_METADATA);
+        let nextCodex: string | undefined;
+        if ((yield* codexAutoLoad(codex.root)) !== autoLoad) {
+          const yaml = yield* Effect.promise(() => import("yaml"));
+          nextCodex = setYamlFlag(yaml, codexText.contents, CODEX_AUTO_LOAD_FLAG, autoLoad);
+          if (codexAutoLoadFlag(yaml.parse, nextCodex ?? "") !== autoLoad) {
+            return yield* notEditable(CODEX_METADATA);
+          }
+        }
+
+        yield* Effect.gen(function* () {
+          if (nextSkill !== undefined) {
+            yield* writeFileStringAtomically({
+              filePath: skillMd.file,
+              contents: skillText.bom + nextSkill,
+            });
+          }
+          if (nextCodex === undefined) return;
+          yield* (
+            codex.size === undefined
+              ? fs
+                  .makeDirectory(path.dirname(codex.file), { recursive: true })
+                  .pipe(Effect.andThen(fs.writeFileString(codex.file, nextCodex, { flag: "wx" })))
+              : writeFileStringAtomically({
+                  filePath: codex.file,
+                  contents: codexText.bom + nextCodex,
+                })
+          ).pipe(
+            Effect.mapError(
+              (error) =>
+                new SharedSkillError({
+                  reason: nextSkill === undefined ? "failed" : "auto-load-partial",
+                  skill: name,
+                  paths: [CODEX_METADATA],
+                  detail: error.message,
+                }),
+            ),
+          );
+        }).pipe(Effect.ensuring(announceAndReload));
+        return yield* list;
+      },
+      (effect, { name }) =>
+        lock.withPermit(
+          failed(name)(
+            effect.pipe(
+              Effect.provideService(FileSystem.FileSystem, fs),
+              Effect.provideService(Path.Path, path),
+            ),
+          ),
+        ),
+    );
+
     const remove = Effect.fn("SharedSkills.delete")(
       function* (name: string) {
         const { folder } = yield* locate(name);
@@ -613,6 +974,11 @@ export const layer = Layer.effect(
       repairLinks,
       create,
       save,
+      setAutoLoad,
+      readFile,
+      writeFile,
+      renameFile,
+      deleteFile,
       delete: remove,
     });
   }),

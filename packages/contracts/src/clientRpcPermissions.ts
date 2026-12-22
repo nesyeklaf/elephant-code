@@ -3,6 +3,7 @@ import { GitPreparePullRequestThreadInput, GitRunStackedActionInput } from "./gi
 import {
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
+  AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
   AuthOrchestrationReadScope,
   AuthPreviewOperateScope,
@@ -34,6 +35,10 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.sharedSkillsRepairLinks]: AuthSettingsWriteScope,
   [WS_METHODS.sharedSkillsCreate]: AuthSettingsWriteScope,
   [WS_METHODS.sharedSkillsSave]: AuthSettingsWriteScope,
+  [WS_METHODS.sharedSkillsSetAutoLoad]: AuthSettingsWriteScope,
+  [WS_METHODS.sharedSkillsWriteFile]: AuthSettingsWriteScope,
+  [WS_METHODS.sharedSkillsRenameFile]: AuthSettingsWriteScope,
+  [WS_METHODS.sharedSkillsDeleteFile]: AuthSettingsWriteScope,
   [WS_METHODS.sharedSkillsDelete]: AuthSettingsWriteScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
@@ -165,6 +170,14 @@ export function clientRpcRequiredScopes(
   }
   if (method === WS_METHODS.guestShareCreate) {
     return [AuthAccessWriteScope, AuthOrchestrationReadScope];
+  }
+  // Any file of a skill, not only the instructions agents read.
+  if (
+    method === WS_METHODS.sharedSkillsWriteFile ||
+    method === WS_METHODS.sharedSkillsRenameFile ||
+    method === WS_METHODS.sharedSkillsDeleteFile
+  ) {
+    return [AuthSettingsWriteScope, AuthFilesystemWriteScope];
   }
   // Checking a secret source resolves a caller-named reference and applies it to providers.
   if (method === WS_METHODS.serverCheckSecretSource) {
