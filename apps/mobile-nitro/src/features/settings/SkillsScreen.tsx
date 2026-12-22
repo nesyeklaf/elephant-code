@@ -15,7 +15,6 @@ import {
 import {
   isValidSharedSkillName,
   SHARED_SKILL_DESCRIPTION_MAX_LENGTH,
-  SHARED_SKILL_NAME_MAX_LENGTH,
   SharedSkillError,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
@@ -237,6 +236,7 @@ export function SkillEditScreen() {
     skillName === null
       ? isValidSharedSkillName(draft.name) &&
         draft.description.trim() !== "" &&
+        draft.description.length <= SHARED_SKILL_DESCRIPTION_MAX_LENGTH &&
         draft.instructions.trim() !== ""
       : edit !== null && edit.instructions.trim() !== "";
 
@@ -323,12 +323,7 @@ export function SkillEditScreen() {
             <FieldRow
               defaultValue={draft.name}
               placeholder=""
-              onChange={(name) =>
-                setDraft((current) => ({
-                  ...current,
-                  name: name.slice(0, SHARED_SKILL_NAME_MAX_LENGTH),
-                }))
-              }
+              onChange={(name) => setDraft((current) => ({ ...current, name }))}
             />
           </GroupedSection>
           <GroupedSection
@@ -339,12 +334,7 @@ export function SkillEditScreen() {
               defaultValue={draft.description}
               placeholder=""
               multiline
-              onChange={(description) =>
-                setDraft((current) => ({
-                  ...current,
-                  description: description.slice(0, SHARED_SKILL_DESCRIPTION_MAX_LENGTH),
-                }))
-              }
+              onChange={(description) => setDraft((current) => ({ ...current, description }))}
             />
           </GroupedSection>
         </>
