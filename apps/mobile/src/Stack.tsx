@@ -127,6 +127,8 @@ import {
   SettingsEnvironmentSourceControlRouteScreen,
 } from "./features/settings/SettingsServerControlsRouteScreen";
 import { SettingsPromptsRouteScreen } from "./features/settings/SettingsPromptsRouteScreen";
+import { SettingsSkillEditRouteScreen } from "./features/settings/SettingsSkillEditRouteScreen";
+import { SettingsSkillsRouteScreen } from "./features/settings/SettingsSkillsRouteScreen";
 import {
   SettingsScheduledTasksRouteScreen,
   SettingsScheduledTaskNewRouteScreen,
@@ -210,6 +212,8 @@ const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
   SettingsVoiceAdvanced: msg("Advanced"),
   SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
   SettingsPrompts: msg("Prompts"),
+  SettingsSkills: msg("Skills"),
+  SettingsSkillEdit: msg("Skills"),
   SettingsScheduledTasks: msg("Scheduled tasks"),
   SettingsScheduledTaskNew: msg("New scheduled task"),
   SettingsScheduledTaskEdit: msg("Edit scheduled task"),
@@ -402,6 +406,15 @@ const SETTINGS_SCREENS = {
   SettingsPrompts: createNativeStackScreen({
     screen: SettingsPromptsRouteScreen,
     linking: "settings/prompts",
+    options: settingsPage(),
+  }),
+  SettingsSkills: createNativeStackScreen({
+    screen: SettingsSkillsRouteScreen,
+    linking: "settings/skills",
+    options: settingsPage(),
+  }),
+  SettingsSkillEdit: createNativeStackScreen({
+    screen: SettingsSkillEditRouteScreen,
     options: settingsPage(),
   }),
   SettingsScheduledTasks: createNativeStackScreen({

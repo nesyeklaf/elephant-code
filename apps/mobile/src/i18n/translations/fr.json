@@ -2775,6 +2775,7 @@
   "c1f15438a2629bc7": "Activée",
   "732147fca729ea83": "Créer la tâche",
   "bfea440b9c1f4c9d": "Enregistrer les modifications",
+  "de289b93408bc7f1": "Enregistrer comme skill",
   "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "Renouveler l’URL ?",
   "5711fad64864f5bd": "L’URL actuelle cesse immédiatement de fonctionner.",
@@ -3014,6 +3015,8 @@
   "756e50298584a443": "reusable prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "templates",
+  "3625049ca3119da9": "Skills",
+  "51c1c47ad1499bef": "skills d’agents",
   "c51b91f33e09ec5c": "espace de travail par défaut",
   "732ee0e54c1a3a7a": "autorisations par défaut",
   "be92b27f88d00bca": "affichage progressif des réponses",
@@ -3071,12 +3074,24 @@
   "fe315230bfb476ef": "Modèles de transcription",
   "5dcbe777fa8e5518": "Fournisseurs cloud",
   "52d6b111871f17ec": "Edit prompt",
+  "1c3502410de7989a": "Nouveau skill",
   "0fbd3d602ac34d33": "Fournisseur",
   "24c9086f53cbbcf3": "Gestionnaire de tickets",
   "7fb67bd2033ffe8f": "Tâche planifiée",
   "91f39260b17d267c": "Mention de licence",
   "49cdf81a7cacba8c": "Mentions légales",
   "7ab6ee084822c3f4": ["Configurer ", ["product"]],
+  "04d4716ec72cf59c": "Connectez-vous à un environnement pour gérer les skills.",
+  "e748c6dfba65cf54": "Impossible de modifier les skills",
+  "8e78454ccd2ecee5": ["Impossible de lire certains dossiers :\n", ["paths"]],
+  "44f2dcc3deb65578": "Réparer les liens",
+  "d271c48f3d3a2dd2": "Rechercher des skills…",
+  "b88b05b787245ee3": "Les sessions en cours gardent leurs skills jusqu’à leur redémarrage.",
+  "e295489262c5a7be": "Aucun skill pour le moment",
+  "14bf29b3d6de2280": "Aucun skill ne correspond à votre recherche.",
+  "e59856a251390a12": "Chargement des skills…",
+  "db2f35ec0c88f8d7": "Impossible d’enregistrer le skill",
+  "b1d67bda565a1764": "Le skill a changé",
   "4167f1bf8f061fad": "Les paramètres n’ont pas pu être enregistrés.",
   "3de25d9875977472": "Fournisseurs de gestion de versions",
   "fafcf022ae34940d": "Relancer l’analyse",
@@ -8133,6 +8148,65 @@
   "bea831d808c58a30": "Échec de la mise à jour du serveur :",
   "806f44c2bf6a1aa6": "Outils T3 Code",
   "4794fd5ae2302a97": ["Toujours autorisés : ", ["count"]],
+  "de2443dc5e4627b7": "Utilisez des minuscules, des chiffres et des traits d’union simples, 64 caractères au maximum.",
+  "4ce05e98c5bf0667": "Saisissez une description et des instructions.",
+  "dd16f98f1a5bca28": "Ce skill n’existe plus.",
+  "fb28cfbebfc02826": "Un skill porte déjà ce nom.",
+  "cae395be601b0960": ["Rien n’a été modifié. Ces éléments bloquent l’opération :\n", ["paths"]],
+  "29c5e14f5b1e6b51": "Ce skill a été modifié sur le disque depuis son ouverture.",
+  "c2608cd932457a3d": "La modification a échoué.",
+  "4ca8763dfb5a50bd": "Mettez à jour le serveur de cet environnement pour gérer les skills.",
+  "3006530149c1e769": "La demande n’a pas abouti. Réessayez.",
+  "5d76268dc6134cd5": "SKILL.md est absent.",
+  "82998c70e16f3f20": "L’en-tête de SKILL.md est incorrect.",
+  "89216f89e189747c": "Impossible de lire SKILL.md.",
+  "08a856826ca1124d": [
+    "Déplacez ou supprimez l’un de ces éléments avant de basculer :\n",
+    ["paths"]
+  ],
+  "b9456fe3cf7827c1": ["Aucun lien pour ", ["agents"], "."],
+  "684297d4ae548840": ["Toujours disponible pour ", ["agents"], " depuis une copie séparée."],
+  "2f61e7c8def77f6e": ["Installé depuis ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Il manque des liens à ", ["count"], " skill."],
+        "other": ["Il manque des liens à ", ["count"], " skills."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "Tout le dossier ",
+    ["name"],
+    ", avec plus de ",
+    ["count"],
+    " autres fichiers, et ses liens seront supprimés."
+  ],
+  "26f221a8706a875c": ["Le dossier ", ["name"], " et ses liens seront supprimés."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Tout le dossier ",
+          ["name"],
+          ", avec ",
+          ["count"],
+          " autre fichier, et ses liens seront supprimés."
+        ],
+        "other": [
+          "Tout le dossier ",
+          ["name"],
+          ", avec ",
+          ["count"],
+          " autres fichiers, et ses liens seront supprimés."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "Impossible de synchroniser les données de l’environnement.",
   "1f18ce565b54190e": [
     [
@@ -12375,6 +12449,23 @@
   "1019f7f4e0084b01": "Abandonner les modifications ?",
   "93ba9bd4e6aea7c1": "Vos modifications non enregistrées seront perdues.",
   "30276660969a337e": "Continuer la modification",
+  "9267c11000828f1e": "Recharger le fichier",
+  "d5e1c6c72495f2ed": "Écraser",
+  "05715bafdf5f2cd8": "Supprimer le skill ?",
+  "677009503864c57d": "Impossible de supprimer le skill",
+  "c70a06f2afdc2285": "Non connecté. Vous pourrez enregistrer au retour de la connexion.",
+  "1360e0e75516895a": "Minuscules, chiffres et traits d’union simples.",
+  "1efcf9bf4e8e18bd": "Indique aux agents quand utiliser le skill.",
+  "0f64f80cbdb331a0": [
+    "Installé depuis ",
+    ["source"],
+    ". Une mise à jour depuis cette source peut écraser vos modifications."
+  ],
+  "0e41d5b23fff4d46": "Instructions",
+  "a754bb75d18d893a": "Autres fichiers",
+  "0f572a3a7d844d33": "Et d’autres fichiers.",
+  "d1b3eb8864c7054e": "Créer le skill",
+  "39a4a8353437f584": "Supprimer le skill",
   "a96c8598ac960564": "Abandonner les modifications",
   "ca125bcb6f054c11": "Connectez un environnement pour créer une tâche planifiée.",
   "6736b8861264ef69": "Aucun environnement ne correspond aux filtres actuels. Modifiez les filtres pour créer une tâche.",
@@ -12426,6 +12517,11 @@
     },
     " et ne peuvent pas être modifiés ici."
   ],
+  "b800d7ff9eb63ab0": "Non connecté. Vous pourrez enregistrer au retour de la connexion.",
+  "6d4c951e53c6a5d9": "Autres fichiers",
+  "a34863d5d808e579": "Et d’autres fichiers.",
+  "b0a5e48bd76d0b63": "Connectez-vous à un environnement pour gérer les skills.",
+  "48c9f7a8987e8cc2": "Chargement des skills…",
   "ce2136b36f87b655": "Connectez cet environnement pour modifier ses paramètres.",
   "982f001ae8ae0e6c": "Ajouter des workflows dynamiques à l’app mobile",
   "1b3952af39e1aec8": "Disposition",

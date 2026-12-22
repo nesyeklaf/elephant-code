@@ -2758,6 +2758,7 @@
   "c1f15438a2629bc7": "Activada",
   "732147fca729ea83": "Crear tarea",
   "bfea440b9c1f4c9d": "Guardar cambios",
+  "de289b93408bc7f1": "Guardar como skill",
   "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "¿Rotar la URL?",
   "5711fad64864f5bd": "La URL actual deja de funcionar de inmediato.",
@@ -2997,6 +2998,8 @@
   "756e50298584a443": "reusable prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "templates",
+  "3625049ca3119da9": "Skills",
+  "51c1c47ad1499bef": "skills de agentes",
   "c51b91f33e09ec5c": "espacio de trabajo predeterminado",
   "732ee0e54c1a3a7a": "permisos predeterminados",
   "be92b27f88d00bca": "streaming de respuestas",
@@ -3054,12 +3057,24 @@
   "fe315230bfb476ef": "Modelos de transcripción",
   "5dcbe777fa8e5518": "Proveedores en la nube",
   "52d6b111871f17ec": "Edit prompt",
+  "1c3502410de7989a": "Nueva skill",
   "0fbd3d602ac34d33": "Proveedor",
   "24c9086f53cbbcf3": "Gestor de issues",
   "7fb67bd2033ffe8f": "Tarea programada",
   "91f39260b17d267c": "Aviso de licencia",
   "49cdf81a7cacba8c": "Legal",
   "7ab6ee084822c3f4": ["Configurar ", ["product"]],
+  "04d4716ec72cf59c": "Conéctate a un entorno para gestionar skills.",
+  "e748c6dfba65cf54": "No se pudieron cambiar las skills",
+  "8e78454ccd2ecee5": ["No se pudieron leer algunas carpetas:\n", ["paths"]],
+  "44f2dcc3deb65578": "Reparar enlaces",
+  "d271c48f3d3a2dd2": "Buscar skills…",
+  "b88b05b787245ee3": "Las sesiones en curso conservan sus skills hasta que se reinician.",
+  "e295489262c5a7be": "Aún no hay skills",
+  "14bf29b3d6de2280": "Ninguna skill coincide con tu búsqueda.",
+  "e59856a251390a12": "Cargando skills…",
+  "db2f35ec0c88f8d7": "No se pudo guardar la skill",
+  "b1d67bda565a1764": "La skill ha cambiado",
   "4167f1bf8f061fad": "No se pudieron guardar los ajustes.",
   "3de25d9875977472": "Proveedores de control de versiones",
   "fafcf022ae34940d": "Volver a escanear",
@@ -8086,6 +8101,62 @@
   "bea831d808c58a30": "Falló la actualización del servidor:",
   "806f44c2bf6a1aa6": "Herramientas de T3 Code",
   "4794fd5ae2302a97": ["Siempre permitidas: ", ["count"]],
+  "de2443dc5e4627b7": "Usa minúsculas, cifras y guiones simples, con un máximo de 64 caracteres.",
+  "4ce05e98c5bf0667": "Introduce una descripción e instrucciones.",
+  "dd16f98f1a5bca28": "Esta skill ya no existe.",
+  "fb28cfbebfc02826": "Ya existe una skill con este nombre.",
+  "cae395be601b0960": ["No se ha cambiado nada. Esto lo impide:\n", ["paths"]],
+  "29c5e14f5b1e6b51": "Esta skill ha cambiado en el disco desde que la abriste.",
+  "c2608cd932457a3d": "El cambio ha fallado.",
+  "4ca8763dfb5a50bd": "Actualiza el servidor de este entorno para gestionar skills.",
+  "3006530149c1e769": "La solicitud no se ha completado. Inténtalo de nuevo.",
+  "5d76268dc6134cd5": "Falta SKILL.md.",
+  "82998c70e16f3f20": "La cabecera de SKILL.md está dañada.",
+  "89216f89e189747c": "No se puede leer SKILL.md.",
+  "08a856826ca1124d": ["Mueve o elimina uno de estos antes de cambiar:\n", ["paths"]],
+  "b9456fe3cf7827c1": ["Sin enlace para ", ["agents"], "."],
+  "684297d4ae548840": [["agents"], " aún la tiene disponible desde una copia aparte."],
+  "2f61e7c8def77f6e": ["Instalada desde ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill no tiene todos sus enlaces."],
+        "other": [["count"], " skills no tienen todos sus enlaces."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "Se eliminarán toda la carpeta ",
+    ["name"],
+    ", con más de ",
+    ["count"],
+    " archivos adicionales, y sus enlaces."
+  ],
+  "26f221a8706a875c": ["Se eliminarán la carpeta ", ["name"], " y sus enlaces."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Se eliminarán toda la carpeta ",
+          ["name"],
+          ", con ",
+          ["count"],
+          " archivo adicional, y sus enlaces."
+        ],
+        "other": [
+          "Se eliminarán toda la carpeta ",
+          ["name"],
+          ", con ",
+          ["count"],
+          " archivos adicionales, y sus enlaces."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "No se pudieron sincronizar los datos del entorno.",
   "1f18ce565b54190e": [
     [
@@ -12325,6 +12396,23 @@
   "1019f7f4e0084b01": "¿Descartar los cambios?",
   "93ba9bd4e6aea7c1": "Se perderán los cambios sin guardar.",
   "30276660969a337e": "Seguir editando",
+  "9267c11000828f1e": "Recargar archivo",
+  "d5e1c6c72495f2ed": "Sobrescribir",
+  "05715bafdf5f2cd8": "¿Eliminar skill?",
+  "677009503864c57d": "No se pudo eliminar la skill",
+  "c70a06f2afdc2285": "Sin conexión. Podrás guardar cuando vuelva la conexión.",
+  "1360e0e75516895a": "Minúsculas, cifras y guiones simples.",
+  "1efcf9bf4e8e18bd": "Indica a los agentes cuándo usar la skill.",
+  "0f64f80cbdb331a0": [
+    "Instalada desde ",
+    ["source"],
+    ". Una actualización desde allí puede sobrescribir tus cambios."
+  ],
+  "0e41d5b23fff4d46": "Instrucciones",
+  "a754bb75d18d893a": "Otros archivos",
+  "0f572a3a7d844d33": "Y más archivos.",
+  "d1b3eb8864c7054e": "Crear skill",
+  "39a4a8353437f584": "Eliminar skill",
   "a96c8598ac960564": "Descartar cambios",
   "ca125bcb6f054c11": "Conecta un entorno para crear una tarea programada.",
   "6736b8861264ef69": "Ningún entorno coincide con los filtros actuales. Cambia los filtros para crear una tarea.",
@@ -12376,6 +12464,11 @@
     },
     " y no se pueden cambiar aquí."
   ],
+  "b800d7ff9eb63ab0": "Sin conexión. Podrás guardar cuando vuelva la conexión.",
+  "6d4c951e53c6a5d9": "Otros archivos",
+  "a34863d5d808e579": "Y más archivos.",
+  "b0a5e48bd76d0b63": "Conéctate a un entorno para gestionar skills.",
+  "48c9f7a8987e8cc2": "Cargando skills…",
   "ce2136b36f87b655": "Conecta este entorno para cambiar sus ajustes.",
   "982f001ae8ae0e6c": "Añadir flujos de trabajo dinámicos a la app móvil",
   "1b3952af39e1aec8": "Disposición",

@@ -2716,6 +2716,7 @@
   "c1f15438a2629bc7": "Enabled",
   "732147fca729ea83": "Create task",
   "bfea440b9c1f4c9d": "Save changes",
+  "de289b93408bc7f1": "Save as skill",
   "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "Rotate URL?",
   "5711fad64864f5bd": "The current URL stops working immediately.",
@@ -2951,6 +2952,8 @@
   "756e50298584a443": "reusable prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "templates",
+  "3625049ca3119da9": "Skills",
+  "51c1c47ad1499bef": "agent skills",
   "c51b91f33e09ec5c": "default workspace",
   "732ee0e54c1a3a7a": "default permissions",
   "be92b27f88d00bca": "response streaming",
@@ -3008,12 +3011,24 @@
   "fe315230bfb476ef": "Transcription models",
   "5dcbe777fa8e5518": "Cloud providers",
   "52d6b111871f17ec": "Edit prompt",
+  "1c3502410de7989a": "New skill",
   "0fbd3d602ac34d33": "Provider",
   "24c9086f53cbbcf3": "Issue tracker",
   "7fb67bd2033ffe8f": "Scheduled task",
   "91f39260b17d267c": "License notice",
   "49cdf81a7cacba8c": "Legal",
   "7ab6ee084822c3f4": ["Set up ", ["product"]],
+  "04d4716ec72cf59c": "Connect to an environment to manage skills.",
+  "e748c6dfba65cf54": "Could not change skills",
+  "8e78454ccd2ecee5": ["Some folders could not be read:\n", ["paths"]],
+  "44f2dcc3deb65578": "Repair links",
+  "d271c48f3d3a2dd2": "Search skills…",
+  "b88b05b787245ee3": "Running sessions keep their skills until they restart.",
+  "e295489262c5a7be": "No skills yet",
+  "14bf29b3d6de2280": "No skills match your search.",
+  "e59856a251390a12": "Loading skills…",
+  "db2f35ec0c88f8d7": "Could not save skill",
+  "b1d67bda565a1764": "Skill changed",
   "4167f1bf8f061fad": "The settings could not be saved.",
   "3de25d9875977472": "Source control providers",
   "fafcf022ae34940d": "Scan again",
@@ -7935,6 +7950,62 @@
   "bea831d808c58a30": "Server update failed:",
   "806f44c2bf6a1aa6": "T3 Code tools",
   "4794fd5ae2302a97": [["count"], " always allowed"],
+  "de2443dc5e4627b7": "Use lowercase letters, digits and single hyphens, up to 64 characters.",
+  "4ce05e98c5bf0667": "Enter a description and instructions.",
+  "dd16f98f1a5bca28": "This skill no longer exists.",
+  "fb28cfbebfc02826": "A skill with this name already exists.",
+  "cae395be601b0960": ["Nothing was changed. These are in the way:\n", ["paths"]],
+  "29c5e14f5b1e6b51": "This skill changed on disk since you opened it.",
+  "c2608cd932457a3d": "The change failed.",
+  "4ca8763dfb5a50bd": "Update this environment's server to manage skills.",
+  "3006530149c1e769": "The request did not go through. Try again.",
+  "5d76268dc6134cd5": "SKILL.md is missing.",
+  "82998c70e16f3f20": "The header of SKILL.md is broken.",
+  "89216f89e189747c": "SKILL.md can't be read.",
+  "08a856826ca1124d": ["Move or remove one of these before switching:\n", ["paths"]],
+  "b9456fe3cf7827c1": ["Not linked for ", ["agents"], "."],
+  "684297d4ae548840": ["Still available to ", ["agents"], " from a separate copy."],
+  "2f61e7c8def77f6e": ["Installed from ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " skill is missing links."],
+        "other": [["count"], " skills are missing links."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "This deletes the whole ",
+    ["name"],
+    " folder, including more than ",
+    ["count"],
+    " other files, and its links."
+  ],
+  "26f221a8706a875c": ["This deletes the ", ["name"], " folder and its links."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "This deletes the whole ",
+          ["name"],
+          " folder, including ",
+          ["count"],
+          " other file, and its links."
+        ],
+        "other": [
+          "This deletes the whole ",
+          ["name"],
+          " folder, including ",
+          ["count"],
+          " other files, and its links."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "Could not synchronize environment data.",
   "1f18ce565b54190e": [
     [
@@ -12124,6 +12195,23 @@
   "1019f7f4e0084b01": "Discard changes?",
   "93ba9bd4e6aea7c1": "Your unsaved changes will be lost.",
   "30276660969a337e": "Keep editing",
+  "9267c11000828f1e": "Reload file",
+  "d5e1c6c72495f2ed": "Overwrite",
+  "05715bafdf5f2cd8": "Delete skill?",
+  "677009503864c57d": "Could not delete skill",
+  "c70a06f2afdc2285": "Not connected. You can save when the connection returns.",
+  "1360e0e75516895a": "Lowercase letters, digits and single hyphens.",
+  "1efcf9bf4e8e18bd": "Tells agents when to use the skill.",
+  "0f64f80cbdb331a0": [
+    "Installed from ",
+    ["source"],
+    ". An update from there can overwrite your changes."
+  ],
+  "0e41d5b23fff4d46": "Instructions",
+  "a754bb75d18d893a": "Other files",
+  "0f572a3a7d844d33": "And more files.",
+  "d1b3eb8864c7054e": "Create skill",
+  "39a4a8353437f584": "Delete skill",
   "a96c8598ac960564": "Discard changes",
   "ca125bcb6f054c11": "Connect an environment to create a scheduled task.",
   "6736b8861264ef69": "No environments match the current filters. Change the filters to create a task.",
@@ -12175,6 +12263,11 @@
     },
     " and cannot be changed here."
   ],
+  "b800d7ff9eb63ab0": "Not connected. You can save when the connection returns.",
+  "6d4c951e53c6a5d9": "Other files",
+  "a34863d5d808e579": "And more files.",
+  "b0a5e48bd76d0b63": "Connect to an environment to manage skills.",
+  "48c9f7a8987e8cc2": "Loading skills…",
   "ce2136b36f87b655": "Connect this environment to change its settings.",
   "982f001ae8ae0e6c": "Add dynamic workflows to mobile",
   "1b3952af39e1aec8": "Layout",

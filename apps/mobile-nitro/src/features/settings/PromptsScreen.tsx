@@ -7,6 +7,7 @@ import {
   validateSavedPromptDraft,
   type SavedPromptValidationError,
 } from "@t3tools/client-runtime/saved-prompts";
+import { sharedSkillNameFromPrompt } from "../../../../mobile/src/lib/sharedSkillsCopy.ts";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -315,6 +316,23 @@ export function PromptEditScreen() {
             void handleSave();
           }}
         />
+        {promptName ? (
+          <Button
+            label={m(msg("Save as skill"))}
+            fullWidth
+            onPress={() =>
+              navigation.navigate("SkillEdit", {
+                environmentId,
+                skillName: null,
+                initial: {
+                  name: sharedSkillNameFromPrompt(name),
+                  description,
+                  instructions: body,
+                },
+              })
+            }
+          />
+        ) : null}
         {promptName ? (
           <Button
             label={m(msg("Delete prompt"))}

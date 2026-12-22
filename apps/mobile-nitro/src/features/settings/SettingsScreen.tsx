@@ -108,6 +108,9 @@ function selectedSettingsRowId(detail: SelectedSplitDetail | null): string | nul
     case "Prompts":
     case "PromptEdit":
       return "prompts";
+    case "Skills":
+    case "SkillEdit":
+      return "skills";
     case "ServerSettings":
       return typeof detail.params.page === "string" ? detail.params.page : null;
     case "ScheduledTasks":
@@ -399,6 +402,14 @@ function settingsSections(input: {
             "$prompt",
           ],
           open: openPage("Prompts"),
+        },
+        {
+          id: "skills",
+          icon: "bolt.circle",
+          title: m(msg("Skills")),
+          disabled: noServer,
+          terms: [msg({ context: "settings search keyword" })`agent skills`, "SKILL.md", "$skill"],
+          open: openPage("Skills"),
         },
         {
           id: "threads",

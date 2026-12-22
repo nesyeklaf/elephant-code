@@ -2728,6 +2728,7 @@
   "c1f15438a2629bc7": "Aktiviert",
   "732147fca729ea83": "Aufgabe erstellen",
   "bfea440b9c1f4c9d": "Änderungen speichern",
+  "de289b93408bc7f1": "Als Skill speichern",
   "b4469e52bfc7794c": "Prompt löschen",
   "9356ebdd147d1485": "URL rotieren?",
   "5711fad64864f5bd": "Die aktuelle URL funktioniert sofort nicht mehr.",
@@ -2967,6 +2968,8 @@
   "756e50298584a443": "wiederverwendbare prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "vorlagen",
+  "3625049ca3119da9": "Skills",
+  "51c1c47ad1499bef": "Agenten-Skills",
   "c51b91f33e09ec5c": "standard-arbeitsbereich",
   "732ee0e54c1a3a7a": "standardberechtigungen",
   "be92b27f88d00bca": "antwort-streaming",
@@ -3024,12 +3027,24 @@
   "fe315230bfb476ef": "Transkriptionsmodelle",
   "5dcbe777fa8e5518": "Cloud-Anbieter",
   "52d6b111871f17ec": "Prompt bearbeiten",
+  "1c3502410de7989a": "Neuer Skill",
   "0fbd3d602ac34d33": "Anbieter",
   "24c9086f53cbbcf3": "Issue-Tracker",
   "7fb67bd2033ffe8f": "Geplante Aufgabe",
   "91f39260b17d267c": "Lizenzhinweis",
   "49cdf81a7cacba8c": "Rechtliches",
   "7ab6ee084822c3f4": [["product"], " einrichten"],
+  "04d4716ec72cf59c": "Verbinde dich mit einer Umgebung, um Skills zu verwalten.",
+  "e748c6dfba65cf54": "Skills konnten nicht geändert werden",
+  "8e78454ccd2ecee5": ["Einige Ordner konnten nicht gelesen werden:\n", ["paths"]],
+  "44f2dcc3deb65578": "Links reparieren",
+  "d271c48f3d3a2dd2": "Skills durchsuchen…",
+  "b88b05b787245ee3": "Laufende Sitzungen behalten ihre Skills bis zum Neustart.",
+  "e295489262c5a7be": "Noch keine Skills",
+  "14bf29b3d6de2280": "Keine Skills passen zu deiner Suche.",
+  "e59856a251390a12": "Skills werden geladen…",
+  "db2f35ec0c88f8d7": "Skill konnte nicht gespeichert werden",
+  "b1d67bda565a1764": "Skill wurde geändert",
   "4167f1bf8f061fad": "Die Einstellungen konnten nicht gespeichert werden.",
   "3de25d9875977472": "Versionskontrollanbieter",
   "fafcf022ae34940d": "Erneut scannen",
@@ -8104,6 +8119,65 @@
   "bea831d808c58a30": "Server-Update fehlgeschlagen:",
   "806f44c2bf6a1aa6": "T3 Code-Tools",
   "4794fd5ae2302a97": [["count"], " immer erlaubt"],
+  "de2443dc5e4627b7": "Verwende Kleinbuchstaben, Ziffern und einzelne Bindestriche, höchstens 64 Zeichen.",
+  "4ce05e98c5bf0667": "Gib eine Beschreibung und Anweisungen ein.",
+  "dd16f98f1a5bca28": "Dieser Skill existiert nicht mehr.",
+  "fb28cfbebfc02826": "Ein Skill mit diesem Namen existiert bereits.",
+  "cae395be601b0960": ["Es wurde nichts geändert. Diese Einträge sind im Weg:\n", ["paths"]],
+  "29c5e14f5b1e6b51": "Dieser Skill wurde seit dem Öffnen auf dem Datenträger geändert.",
+  "c2608cd932457a3d": "Die Änderung ist fehlgeschlagen.",
+  "4ca8763dfb5a50bd": "Aktualisiere den Server dieser Umgebung, um Skills zu verwalten.",
+  "3006530149c1e769": "Die Anfrage kam nicht durch. Versuche es erneut.",
+  "5d76268dc6134cd5": "SKILL.md fehlt.",
+  "82998c70e16f3f20": "Der Kopfbereich von SKILL.md ist fehlerhaft.",
+  "89216f89e189747c": "SKILL.md kann nicht gelesen werden.",
+  "08a856826ca1124d": [
+    "Verschiebe oder entferne vor dem Umschalten einen dieser Einträge:\n",
+    ["paths"]
+  ],
+  "b9456fe3cf7827c1": ["Nicht verlinkt für ", ["agents"], "."],
+  "684297d4ae548840": ["Für ", ["agents"], " weiterhin über eine separate Kopie verfügbar."],
+  "2f61e7c8def77f6e": ["Installiert aus ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Skill fehlen Links."],
+        "other": [["count"], " Skills fehlen Links."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "Dadurch werden der gesamte Ordner ",
+    ["name"],
+    " mit mehr als ",
+    ["count"],
+    " weiteren Dateien und seine Links gelöscht."
+  ],
+  "26f221a8706a875c": ["Dadurch werden der Ordner ", ["name"], " und seine Links gelöscht."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Dadurch werden der gesamte Ordner ",
+          ["name"],
+          " mit ",
+          ["count"],
+          " weiteren Datei und seine Links gelöscht."
+        ],
+        "other": [
+          "Dadurch werden der gesamte Ordner ",
+          ["name"],
+          " mit ",
+          ["count"],
+          " weiteren Dateien und seine Links gelöscht."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "Die Umgebungsdaten konnten nicht synchronisiert werden.",
   "1f18ce565b54190e": [
     [
@@ -12349,6 +12423,23 @@
   "1019f7f4e0084b01": "Änderungen verwerfen?",
   "93ba9bd4e6aea7c1": "Deine nicht gespeicherten Änderungen gehen verloren.",
   "30276660969a337e": "Weiter bearbeiten",
+  "9267c11000828f1e": "Datei neu laden",
+  "d5e1c6c72495f2ed": "Überschreiben",
+  "05715bafdf5f2cd8": "Skill löschen?",
+  "677009503864c57d": "Skill konnte nicht gelöscht werden",
+  "c70a06f2afdc2285": "Nicht verbunden. Du kannst speichern, sobald die Verbindung wieder da ist.",
+  "1360e0e75516895a": "Kleinbuchstaben, Ziffern und einzelne Bindestriche.",
+  "1efcf9bf4e8e18bd": "Sagt Agenten, wann sie den Skill verwenden sollen.",
+  "0f64f80cbdb331a0": [
+    "Installiert aus ",
+    ["source"],
+    ". Ein Update von dort kann deine Änderungen überschreiben."
+  ],
+  "0e41d5b23fff4d46": "Anweisungen",
+  "a754bb75d18d893a": "Weitere Dateien",
+  "0f572a3a7d844d33": "Und weitere Dateien.",
+  "d1b3eb8864c7054e": "Skill erstellen",
+  "39a4a8353437f584": "Skill löschen",
   "a96c8598ac960564": "Änderungen verwerfen",
   "ca125bcb6f054c11": "Verbinde eine Umgebung, um eine geplante Aufgabe zu erstellen.",
   "6736b8861264ef69": "Keine Umgebungen entsprechen den aktuellen Filtern. Ändere die Filter, um eine Aufgabe zu erstellen.",
@@ -12400,6 +12491,11 @@
     },
     " verwaltet und können hier nicht geändert werden."
   ],
+  "b800d7ff9eb63ab0": "Nicht verbunden. Du kannst speichern, sobald die Verbindung wieder da ist.",
+  "6d4c951e53c6a5d9": "Weitere Dateien",
+  "a34863d5d808e579": "Und weitere Dateien.",
+  "b0a5e48bd76d0b63": "Verbinde dich mit einer Umgebung, um Skills zu verwalten.",
+  "48c9f7a8987e8cc2": "Skills werden geladen…",
   "ce2136b36f87b655": "Verbinde diese Umgebung, um ihre Einstellungen zu ändern.",
   "982f001ae8ae0e6c": "Dynamische Workflows zur mobilen App hinzufügen",
   "1b3952af39e1aec8": "Anordnung",

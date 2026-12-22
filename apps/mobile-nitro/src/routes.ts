@@ -10,6 +10,7 @@ import type {
   PullRequestReviewPosition,
   PullRequestSummary,
   SavedPromptName,
+  SharedSkillCreateInput,
   SourceControlProviderKind,
   ThreadId,
   TurnItemId,
@@ -336,6 +337,14 @@ export type SettingsRoutes = {
   PromptEdit: {
     readonly environmentId: EnvironmentId;
     readonly promptName: SavedPromptName | null;
+  };
+  Skills: undefined;
+  SkillEdit: {
+    readonly environmentId: EnvironmentId;
+    /** The skill to open; null creates one. */
+    readonly skillName: string | null;
+    /** What a new skill's form starts with. */
+    readonly initial?: SharedSkillCreateInput;
   };
   ServerSettings: { readonly page: ServerSettingsPage };
   SourceControlProvider: {

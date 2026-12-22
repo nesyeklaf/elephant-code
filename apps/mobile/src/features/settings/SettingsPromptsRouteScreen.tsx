@@ -18,6 +18,8 @@ import {
   type SavedPromptEntry,
   type ServerSettings,
 } from "@t3tools/contracts";
+import { sharedSkillNameFromPrompt } from "../../lib/sharedSkillsCopy";
+import { useNavigation } from "@react-navigation/native";
 import { useAtomValue } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
 import { T, useGT } from "gt-react-native";
@@ -54,6 +56,7 @@ interface PromptDraft {
 export function SettingsPromptsRouteScreen() {
   const gt = useGT();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const { selectedTargets } = useSettingsEnvironmentFilter();
   const environmentMenu = useSettingsEnvironmentMenu();
   const target = selectedTargets[0] ?? null;
@@ -448,6 +451,26 @@ export function SettingsPromptsRouteScreen() {
                 <Text className="text-xs text-destructive">
                   {validationErrorMessage(validationError)}
                 </Text>
+              ) : null}
+
+              {draft.mode === "edit" ? (
+                <Button
+                  label={gt`Save as skill`}
+                  tone="secondary"
+                  fullWidth
+                  onPress={() => {
+                    setDraft(null);
+                    navigation.navigate("SettingsSkillEdit", {
+                      environmentId: draft.environmentId,
+                      skillName: null,
+                      initial: {
+                        name: sharedSkillNameFromPrompt(draft.name),
+                        description: draft.description,
+                        instructions: draft.body,
+                      },
+                    });
+                  }}
+                />
               ) : null}
 
               {draft.mode === "edit" && draft.previousName ? (

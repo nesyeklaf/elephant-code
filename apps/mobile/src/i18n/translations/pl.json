@@ -2863,6 +2863,7 @@
   "c1f15438a2629bc7": "Włączone",
   "732147fca729ea83": "Utwórz zadanie",
   "bfea440b9c1f4c9d": "Zapisz zmiany",
+  "de289b93408bc7f1": "Zapisz jako umiejętność",
   "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "Zmienić adres URL?",
   "5711fad64864f5bd": "Bieżący adres URL przestaje działać natychmiast.",
@@ -3098,6 +3099,8 @@
   "756e50298584a443": "reusable prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "templates",
+  "3625049ca3119da9": "Umiejętności",
+  "51c1c47ad1499bef": "umiejętności agentów",
   "c51b91f33e09ec5c": "domyślny obszar roboczy",
   "732ee0e54c1a3a7a": "domyślne uprawnienia",
   "be92b27f88d00bca": "strumieniowanie odpowiedzi",
@@ -3155,12 +3158,24 @@
   "fe315230bfb476ef": "Modele transkrypcji",
   "5dcbe777fa8e5518": "Dostawcy chmury",
   "52d6b111871f17ec": "Edit prompt",
+  "1c3502410de7989a": "Nowa umiejętność",
   "0fbd3d602ac34d33": "Dostawca",
   "24c9086f53cbbcf3": "Tracker zgłoszeń",
   "7fb67bd2033ffe8f": "Zaplanowane zadanie",
   "91f39260b17d267c": "Nota licencyjna",
   "49cdf81a7cacba8c": "Informacje prawne",
   "7ab6ee084822c3f4": ["Skonfiguruj ", ["product"]],
+  "04d4716ec72cf59c": "Połącz się ze środowiskiem, aby zarządzać umiejętnościami.",
+  "e748c6dfba65cf54": "Nie udało się zmienić umiejętności",
+  "8e78454ccd2ecee5": ["Nie udało się odczytać niektórych folderów:\n", ["paths"]],
+  "44f2dcc3deb65578": "Napraw dowiązania",
+  "d271c48f3d3a2dd2": "Szukaj umiejętności…",
+  "b88b05b787245ee3": "Działające sesje zachowują swoje umiejętności do ponownego uruchomienia.",
+  "e295489262c5a7be": "Nie ma jeszcze umiejętności",
+  "14bf29b3d6de2280": "Żadna umiejętność nie pasuje do wyszukiwania.",
+  "e59856a251390a12": "Wczytywanie umiejętności…",
+  "db2f35ec0c88f8d7": "Nie udało się zapisać umiejętności",
+  "b1d67bda565a1764": "Umiejętność się zmieniła",
   "4167f1bf8f061fad": "Nie udało się zapisać ustawień.",
   "3de25d9875977472": "Dostawcy kontroli wersji",
   "fafcf022ae34940d": "Skanuj ponownie",
@@ -8822,6 +8837,81 @@
   "bea831d808c58a30": "Aktualizacja serwera nie powiodła się:",
   "806f44c2bf6a1aa6": "Narzędzia T3 Code",
   "4794fd5ae2302a97": ["Zawsze dozwolone: ", ["count"]],
+  "de2443dc5e4627b7": "Użyj małych liter, cyfr i pojedynczych łączników, maksymalnie 64 znaki.",
+  "4ce05e98c5bf0667": "Wpisz opis i instrukcje.",
+  "dd16f98f1a5bca28": "Ta umiejętność już nie istnieje.",
+  "fb28cfbebfc02826": "Umiejętność o tej nazwie już istnieje.",
+  "cae395be601b0960": ["Nic nie zostało zmienione. Przeszkadzają te elementy:\n", ["paths"]],
+  "29c5e14f5b1e6b51": "Ta umiejętność zmieniła się na dysku od czasu jej otwarcia.",
+  "c2608cd932457a3d": "Zmiana się nie powiodła.",
+  "4ca8763dfb5a50bd": "Zaktualizuj serwer tego środowiska, aby zarządzać umiejętnościami.",
+  "3006530149c1e769": "Żądanie nie dotarło. Spróbuj ponownie.",
+  "5d76268dc6134cd5": "Brakuje pliku SKILL.md.",
+  "82998c70e16f3f20": "Nagłówek pliku SKILL.md jest uszkodzony.",
+  "89216f89e189747c": "Nie można odczytać pliku SKILL.md.",
+  "08a856826ca1124d": [
+    "Przed przełączeniem przenieś lub usuń jeden z tych elementów:\n",
+    ["paths"]
+  ],
+  "b9456fe3cf7827c1": ["Brak dowiązania dla: ", ["agents"], "."],
+  "684297d4ae548840": ["Nadal dostępna dla ", ["agents"], " z osobnej kopii."],
+  "2f61e7c8def77f6e": ["Zainstalowano z ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " umiejętność nie ma wszystkich dowiązań."],
+        "few": [["count"], " umiejętności nie mają wszystkich dowiązań."],
+        "many": [["count"], " umiejętności nie ma wszystkich dowiązań."],
+        "other": [["count"], " umiejętności nie ma wszystkich dowiązań."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "Spowoduje to usunięcie całego folderu ",
+    ["name"],
+    ", w tym ponad ",
+    ["count"],
+    " innych plików, oraz jego dowiązań."
+  ],
+  "26f221a8706a875c": ["Spowoduje to usunięcie folderu ", ["name"], " i jego dowiązań."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Spowoduje to usunięcie całego folderu ",
+          ["name"],
+          ", w tym ",
+          ["count"],
+          " innego pliku, oraz jego dowiązań."
+        ],
+        "few": [
+          "Spowoduje to usunięcie całego folderu ",
+          ["name"],
+          ", w tym ",
+          ["count"],
+          " innych plików, oraz jego dowiązań."
+        ],
+        "many": [
+          "Spowoduje to usunięcie całego folderu ",
+          ["name"],
+          ", w tym ",
+          ["count"],
+          " innych plików, oraz jego dowiązań."
+        ],
+        "other": [
+          "Spowoduje to usunięcie całego folderu ",
+          ["name"],
+          ", w tym ",
+          ["count"],
+          " innego pliku, oraz jego dowiązań."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "Nie udało się zsynchronizować danych środowiska.",
   "1f18ce565b54190e": [
     [
@@ -13342,6 +13432,23 @@
   "1019f7f4e0084b01": "Odrzucić zmiany?",
   "93ba9bd4e6aea7c1": "Twoje niezapisane zmiany zostaną utracone.",
   "30276660969a337e": "Kontynuuj edycję",
+  "9267c11000828f1e": "Wczytaj plik ponownie",
+  "d5e1c6c72495f2ed": "Nadpisz",
+  "05715bafdf5f2cd8": "Usunąć umiejętność?",
+  "677009503864c57d": "Nie udało się usunąć umiejętności",
+  "c70a06f2afdc2285": "Brak połączenia. Zapiszesz po jego przywróceniu.",
+  "1360e0e75516895a": "Małe litery, cyfry i pojedyncze łączniki.",
+  "1efcf9bf4e8e18bd": "Mówi agentom, kiedy używać tej umiejętności.",
+  "0f64f80cbdb331a0": [
+    "Zainstalowano z ",
+    ["source"],
+    ". Aktualizacja z tego źródła może nadpisać Twoje zmiany."
+  ],
+  "0e41d5b23fff4d46": "Instrukcje",
+  "a754bb75d18d893a": "Inne pliki",
+  "0f572a3a7d844d33": "I więcej plików.",
+  "d1b3eb8864c7054e": "Utwórz umiejętność",
+  "39a4a8353437f584": "Usuń umiejętność",
   "a96c8598ac960564": "Odrzuć zmiany",
   "ca125bcb6f054c11": "Połącz środowisko, aby utworzyć zaplanowane zadanie.",
   "6736b8861264ef69": "Żadne środowiska nie pasują do bieżących filtrów. Zmień filtry, aby utworzyć zadanie.",
@@ -13393,6 +13500,11 @@
     },
     " i nie mogą być tu zmienione."
   ],
+  "b800d7ff9eb63ab0": "Brak połączenia. Zapiszesz po jego przywróceniu.",
+  "6d4c951e53c6a5d9": "Inne pliki",
+  "a34863d5d808e579": "I więcej plików.",
+  "b0a5e48bd76d0b63": "Połącz się ze środowiskiem, aby zarządzać umiejętnościami.",
+  "48c9f7a8987e8cc2": "Wczytywanie umiejętności…",
   "ce2136b36f87b655": "Połącz to środowisko, aby zmienić jego ustawienia.",
   "982f001ae8ae0e6c": "Dodaj dynamiczne przepływy pracy do aplikacji mobilnej",
   "1b3952af39e1aec8": "Układ",

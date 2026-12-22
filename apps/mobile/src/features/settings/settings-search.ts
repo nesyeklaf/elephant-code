@@ -116,6 +116,7 @@ const SETTINGS_SEARCH_TERMS = {
     msg({ context: "settings search keyword" })`templates`,
     "$prompt",
   ],
+  SettingsSkills: [msg({ context: "settings search keyword" })`agent skills`, "SKILL.md", "$skill"],
   SettingsScheduledTasks: [
     msg({ context: "settings search keyword" })`automations`,
     msg({ context: "settings search keyword" })`schedule`,

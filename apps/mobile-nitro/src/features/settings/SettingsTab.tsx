@@ -38,6 +38,7 @@ import { PromptEditScreen, PromptsScreen } from "./PromptsScreen.tsx";
 import { ProvidersScreen } from "./ProvidersScreen.tsx";
 import { ScheduledTaskBranchScreen, ScheduledTaskThreadScreen } from "./ScheduledTaskPickers.tsx";
 import { ScheduledTaskScreen, ScheduledTasksScreen } from "./ScheduledTasksScreen.tsx";
+import { SkillEditScreen, SkillsScreen } from "./SkillsScreen.tsx";
 import { HomeWidgetsScreen } from "./HomeWidgetsScreen.tsx";
 import { SERVER_SETTINGS_TITLES, ServerSettingsScreen } from "./ServerSettingsScreen.tsx";
 import { SettingsScreen } from "./SettingsScreen.tsx";
@@ -82,6 +83,8 @@ const StandardCloudVoiceScreen = standardSettings(CloudVoiceScreen);
 const StandardProvidersScreen = standardSettings(ProvidersScreen);
 const StandardPromptsScreen = standardSettings(PromptsScreen);
 const StandardPromptEditScreen = standardSettings(PromptEditScreen);
+const StandardSkillsScreen = standardSettings(SkillsScreen);
+const StandardSkillEditScreen = standardSettings(SkillEditScreen);
 const StandardSourceControlProviderScreen = standardSettings(SourceControlProviderScreen);
 const StandardIssueTrackerScreen = standardSettings(IssueTrackerScreen);
 const StandardScheduledTasksScreen = standardSettings(ScheduledTasksScreen);
@@ -214,6 +217,17 @@ export function SettingsTab() {
         options={({ route }) => ({
           title: route.params.promptName === null ? m(msg("New prompt")) : m(msg("Edit prompt")),
         })}
+      />
+      <SettingsStack.Screen
+        name="Skills"
+        component={StandardSkillsScreen}
+        getId={() => "Skills"}
+        options={{ title: m(msg("Skills")) }}
+      />
+      <SettingsStack.Screen
+        name="SkillEdit"
+        component={StandardSkillEditScreen}
+        options={({ route }) => ({ title: route.params.skillName ?? m(msg("New skill")) })}
       />
       <SettingsStack.Screen
         name="ServerSettings"

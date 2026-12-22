@@ -2736,6 +2736,7 @@
   "c1f15438a2629bc7": "Aktiverad",
   "732147fca729ea83": "Skapa uppgift",
   "bfea440b9c1f4c9d": "Spara ändringar",
+  "de289b93408bc7f1": "Spara som färdighet",
   "b4469e52bfc7794c": "Delete prompt",
   "9356ebdd147d1485": "Rotera URL:en?",
   "5711fad64864f5bd": "Den nuvarande URL:en slutar fungera omedelbart.",
@@ -2971,6 +2972,8 @@
   "756e50298584a443": "reusable prompts",
   "0017ae4bce1c731b": "snippets",
   "c46614d1ae82c5a1": "templates",
+  "3625049ca3119da9": "Färdigheter",
+  "51c1c47ad1499bef": "agentfärdigheter",
   "c51b91f33e09ec5c": "standardarbetsyta",
   "732ee0e54c1a3a7a": "standardbehörigheter",
   "be92b27f88d00bca": "strömning av svar",
@@ -3028,12 +3031,24 @@
   "fe315230bfb476ef": "Transkriberingsmodeller",
   "5dcbe777fa8e5518": "Molnleverantörer",
   "52d6b111871f17ec": "Edit prompt",
+  "1c3502410de7989a": "Ny färdighet",
   "0fbd3d602ac34d33": "Leverantör",
   "24c9086f53cbbcf3": "Ärendehanterare",
   "7fb67bd2033ffe8f": "Schemalagd uppgift",
   "91f39260b17d267c": "Licensmeddelande",
   "49cdf81a7cacba8c": "Juridiskt",
   "7ab6ee084822c3f4": ["Konfigurera ", ["product"]],
+  "04d4716ec72cf59c": "Anslut till en miljö för att hantera färdigheter.",
+  "e748c6dfba65cf54": "Det gick inte att ändra färdigheterna",
+  "8e78454ccd2ecee5": ["Vissa mappar kunde inte läsas:\n", ["paths"]],
+  "44f2dcc3deb65578": "Reparera länkar",
+  "d271c48f3d3a2dd2": "Sök färdigheter…",
+  "b88b05b787245ee3": "Pågående sessioner behåller sina färdigheter tills de startas om.",
+  "e295489262c5a7be": "Inga färdigheter än",
+  "14bf29b3d6de2280": "Inga färdigheter matchar sökningen.",
+  "e59856a251390a12": "Läser in färdigheter…",
+  "db2f35ec0c88f8d7": "Det gick inte att spara färdigheten",
+  "b1d67bda565a1764": "Färdigheten har ändrats",
   "4167f1bf8f061fad": "Inställningarna kunde inte sparas.",
   "3de25d9875977472": "Leverantörer av versionshantering",
   "fafcf022ae34940d": "Sök igen",
@@ -8019,6 +8034,62 @@
   "bea831d808c58a30": "Serveruppdateringen misslyckades:",
   "806f44c2bf6a1aa6": "T3 Code-verktyg",
   "4794fd5ae2302a97": ["Alltid tillåtna: ", ["count"]],
+  "de2443dc5e4627b7": "Använd små bokstäver, siffror och enkla bindestreck, högst 64 tecken.",
+  "4ce05e98c5bf0667": "Ange en beskrivning och instruktioner.",
+  "dd16f98f1a5bca28": "Färdigheten finns inte längre.",
+  "fb28cfbebfc02826": "Det finns redan en färdighet med det namnet.",
+  "cae395be601b0960": ["Inget ändrades. Följande ligger i vägen:\n", ["paths"]],
+  "29c5e14f5b1e6b51": "Färdigheten har ändrats på disken sedan du öppnade den.",
+  "c2608cd932457a3d": "Ändringen misslyckades.",
+  "4ca8763dfb5a50bd": "Uppdatera miljöns server för att hantera färdigheter.",
+  "3006530149c1e769": "Begäran gick inte igenom. Försök igen.",
+  "5d76268dc6134cd5": "SKILL.md saknas.",
+  "82998c70e16f3f20": "Huvudet i SKILL.md är trasigt.",
+  "89216f89e189747c": "SKILL.md kan inte läsas.",
+  "08a856826ca1124d": ["Flytta eller ta bort en av dessa innan du växlar:\n", ["paths"]],
+  "b9456fe3cf7827c1": ["Inte länkad för ", ["agents"], "."],
+  "684297d4ae548840": ["Fortfarande tillgänglig för ", ["agents"], " från en separat kopia."],
+  "2f61e7c8def77f6e": ["Installerad från ", ["source"], "."],
+  "6149b593d6d89b7a": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " färdighet saknar länkar."],
+        "other": [["count"], " färdigheter saknar länkar."]
+      }
+    ]
+  ],
+  "b8072ef97be1dcce": [
+    "Hela mappen ",
+    ["name"],
+    ", med fler än ",
+    ["count"],
+    " andra filer, och dess länkar tas bort."
+  ],
+  "26f221a8706a875c": ["Mappen ", ["name"], " och dess länkar tas bort."],
+  "2021ff909d617c5f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [
+          "Hela mappen ",
+          ["name"],
+          ", med ",
+          ["count"],
+          " annan fil, och dess länkar tas bort."
+        ],
+        "other": [
+          "Hela mappen ",
+          ["name"],
+          ", med ",
+          ["count"],
+          " andra filer, och dess länkar tas bort."
+        ]
+      }
+    ]
+  ],
   "7d58eea9b7b3617b": "Kunde inte synkronisera miljöns data.",
   "1f18ce565b54190e": [
     [
@@ -12219,6 +12290,23 @@
   "1019f7f4e0084b01": "Kasta ändringarna?",
   "93ba9bd4e6aea7c1": "Dina osparade ändringar går förlorade.",
   "30276660969a337e": "Fortsätt redigera",
+  "9267c11000828f1e": "Läs in filen igen",
+  "d5e1c6c72495f2ed": "Skriv över",
+  "05715bafdf5f2cd8": "Ta bort färdigheten?",
+  "677009503864c57d": "Det gick inte att ta bort färdigheten",
+  "c70a06f2afdc2285": "Inte ansluten. Du kan spara när anslutningen är tillbaka.",
+  "1360e0e75516895a": "Små bokstäver, siffror och enkla bindestreck.",
+  "1efcf9bf4e8e18bd": "Talar om för agenter när färdigheten ska användas.",
+  "0f64f80cbdb331a0": [
+    "Installerad från ",
+    ["source"],
+    ". En uppdatering därifrån kan skriva över dina ändringar."
+  ],
+  "0e41d5b23fff4d46": "Instruktioner",
+  "a754bb75d18d893a": "Andra filer",
+  "0f572a3a7d844d33": "Och fler filer.",
+  "d1b3eb8864c7054e": "Skapa färdighet",
+  "39a4a8353437f584": "Ta bort färdighet",
   "a96c8598ac960564": "Kasta ändringar",
   "ca125bcb6f054c11": "Anslut en miljö för att skapa en schemalagd uppgift.",
   "6736b8861264ef69": "Inga miljöer matchar de aktuella filtren. Ändra filtren för att skapa en uppgift.",
@@ -12270,6 +12358,11 @@
     },
     " och kan inte ändras här."
   ],
+  "b800d7ff9eb63ab0": "Inte ansluten. Du kan spara när anslutningen är tillbaka.",
+  "6d4c951e53c6a5d9": "Andra filer",
+  "a34863d5d808e579": "Och fler filer.",
+  "b0a5e48bd76d0b63": "Anslut till en miljö för att hantera färdigheter.",
+  "48c9f7a8987e8cc2": "Läser in färdigheter…",
   "ce2136b36f87b655": "Anslut den här miljön för att ändra dess inställningar.",
   "982f001ae8ae0e6c": "Lägg till dynamiska arbetsflöden i mobilappen",
   "1b3952af39e1aec8": "Layout",
