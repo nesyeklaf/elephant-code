@@ -21918,6 +21918,7 @@
   "b8800fc503214780": "Modifier le skill",
   "b818ef003da6f1ae": "Skill",
   "d4b3fe97dd0501a8": "Instructions",
+  "6c473e464d976d83": "Skill créé",
   "fc54d2660eaa4264": "Créer le skill",
   "b3097cdde89cd182": [
     "Installé depuis ",
@@ -21970,7 +21971,7 @@
   "89216f89e189747c": "SKILL.md est illisible.",
   "ce5f6ff810ff3a1b": ["Ce nom est pris à plusieurs endroits : ", ["paths"]],
   "c0903a2580dac489": ["Liens manquants pour ", ["agents"], "."],
-  "56de52977115c376": ["Toujours disponible pour ", ["agents"], " via une copie propre."],
+  "cfd1873025557a63": ["Toujours disponible pour ", ["agents"], " via une copie propre."],
   "145c6e2972c8b09f": [
     "Mettez à jour T3 Code sur ",
     {

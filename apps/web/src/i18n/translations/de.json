@@ -21878,6 +21878,7 @@
   "b8800fc503214780": "Skill bearbeiten",
   "b818ef003da6f1ae": "Skill",
   "d4b3fe97dd0501a8": "Anweisungen",
+  "6c473e464d976d83": "Skill erstellt",
   "fc54d2660eaa4264": "Skill erstellen",
   "b3097cdde89cd182": [
     "Installiert aus ",
@@ -21930,7 +21931,7 @@
   "89216f89e189747c": "SKILL.md kann nicht gelesen werden.",
   "ce5f6ff810ff3a1b": ["Dieser Name ist an mehr als einem Ort belegt: ", ["paths"]],
   "c0903a2580dac489": ["Links für ", ["agents"], " fehlen."],
-  "56de52977115c376": ["Für ", ["agents"], " weiterhin über eine eigene Kopie verfügbar."],
+  "cfd1873025557a63": ["Für ", ["agents"], " weiterhin über eine eigene Kopie verfügbar."],
   "145c6e2972c8b09f": [
     "Aktualisiere T3 Code auf ",
     {

@@ -32,6 +32,7 @@ import {
 import { Input } from "../ui/input";
 import { Spinner } from "../ui/spinner";
 import { Textarea } from "../ui/textarea";
+import { toastManager } from "../ui/toast";
 
 const isSharedSkillError = Schema.is(SharedSkillError);
 
@@ -81,10 +82,19 @@ export function SkillDialog({
   readonly canEdit: boolean;
   readonly onClose: () => void;
 }) {
+  const [edited, setEdited] = useState(false);
   return (
-    // A click beside the dialog must not throw away typed instructions.
-    <Dialog open disablePointerDismissal onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogPopup className="max-w-2xl">
+    // A click beside the dialog or a stray Escape must not throw away typed text.
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (edited && details.reason === "escape-key") details.cancel();
+        else onClose();
+      }}
+    >
+      <DialogPopup className="max-w-2xl" onInput={() => setEdited(true)}>
         <DialogHeader>
           <DialogTitle>
             {"draft" in target ? <T>New skill</T> : canEdit ? <T>Edit skill</T> : <T>Skill</T>}
@@ -140,8 +150,10 @@ function CreateForm({
     setFailure(null);
     const result = await create({ environmentId, input: { name, description, instructions } });
     setSaving(false);
-    if (result._tag === "Success") onClose();
-    else if (!isAtomCommandInterrupted(result)) {
+    if (result._tag === "Success") {
+      toastManager.add({ type: "success", title: gt`Skill created` });
+      onClose();
+    } else if (!isAtomCommandInterrupted(result)) {
       setFailure(errorMessage(squashAtomCommandFailure(result)));
     }
   };

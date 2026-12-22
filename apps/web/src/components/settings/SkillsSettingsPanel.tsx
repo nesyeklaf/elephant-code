@@ -330,7 +330,7 @@ function SkillNotes({ skill }: { readonly skill: SharedSkill }) {
       ? gt`Missing links for ${{ agents: agentNames(skill.missingLinks) }}.`
       : null,
     skill.ownCopies.length > 0
-      ? gt`Still available to ${{ agents: agentNames(skill.ownCopies) }} through an own copy.`
+      ? gt`Still available to ${{ agents: agentNames(skill.ownCopies) }} through a separate copy.`
       : null,
   ].filter((note) => note !== null);
   if (notes.length === 0 && !skill.source) return null;

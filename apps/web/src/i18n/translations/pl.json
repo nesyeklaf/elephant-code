@@ -23360,6 +23360,7 @@
   "b8800fc503214780": "Edytuj umiejętność",
   "b818ef003da6f1ae": "Umiejętność",
   "d4b3fe97dd0501a8": "Instrukcje",
+  "6c473e464d976d83": "Utworzono umiejętność",
   "fc54d2660eaa4264": "Utwórz umiejętność",
   "b3097cdde89cd182": [
     "Zainstalowano z ",
@@ -23424,7 +23425,7 @@
   "89216f89e189747c": "Nie można odczytać SKILL.md.",
   "ce5f6ff810ff3a1b": ["Ta nazwa jest zajęta w więcej niż jednym miejscu: ", ["paths"]],
   "c0903a2580dac489": ["Brak dowiązań dla: ", ["agents"], "."],
-  "56de52977115c376": ["Nadal dostępna dla: ", ["agents"], ", przez własną kopię."],
+  "cfd1873025557a63": ["Nadal dostępna dla: ", ["agents"], ", przez własną kopię."],
   "145c6e2972c8b09f": [
     "Zaktualizuj T3 Code na ",
     {

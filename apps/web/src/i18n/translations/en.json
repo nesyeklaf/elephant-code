@@ -21542,6 +21542,7 @@
   "b8800fc503214780": "Edit skill",
   "b818ef003da6f1ae": "Skill",
   "d4b3fe97dd0501a8": "Instructions",
+  "6c473e464d976d83": "Skill created",
   "fc54d2660eaa4264": "Create skill",
   "b3097cdde89cd182": [
     "Installed from ",
@@ -21594,7 +21595,7 @@
   "89216f89e189747c": "SKILL.md can't be read.",
   "ce5f6ff810ff3a1b": ["This name is taken in more than one place: ", ["paths"]],
   "c0903a2580dac489": ["Missing links for ", ["agents"], "."],
-  "56de52977115c376": ["Still available to ", ["agents"], " through an own copy."],
+  "cfd1873025557a63": ["Still available to ", ["agents"], " through a separate copy."],
   "145c6e2972c8b09f": [
     "Update T3 Code on ",
     {

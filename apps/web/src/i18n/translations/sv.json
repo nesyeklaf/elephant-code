@@ -21698,6 +21698,7 @@
   "b8800fc503214780": "Redigera färdighet",
   "b818ef003da6f1ae": "Färdighet",
   "d4b3fe97dd0501a8": "Instruktioner",
+  "6c473e464d976d83": "Färdighet skapad",
   "fc54d2660eaa4264": "Skapa färdighet",
   "b3097cdde89cd182": [
     "Installerad från ",
@@ -21750,7 +21751,7 @@
   "89216f89e189747c": "SKILL.md kan inte läsas.",
   "ce5f6ff810ff3a1b": ["Namnet är upptaget på mer än en plats: ", ["paths"]],
   "c0903a2580dac489": ["Länkar saknas för ", ["agents"], "."],
-  "56de52977115c376": ["Fortfarande tillgänglig för ", ["agents"], " via en egen kopia."],
+  "cfd1873025557a63": ["Fortfarande tillgänglig för ", ["agents"], " via en egen kopia."],
   "145c6e2972c8b09f": [
     "Uppdatera T3 Code på ",
     {

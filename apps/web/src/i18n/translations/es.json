@@ -21793,6 +21793,7 @@
   "b8800fc503214780": "Editar skill",
   "b818ef003da6f1ae": "Skill",
   "d4b3fe97dd0501a8": "Instrucciones",
+  "6c473e464d976d83": "Skill creada",
   "fc54d2660eaa4264": "Crear skill",
   "b3097cdde89cd182": [
     "Instalada desde ",
@@ -21845,7 +21846,7 @@
   "89216f89e189747c": "No se puede leer SKILL.md.",
   "ce5f6ff810ff3a1b": ["Este nombre está ocupado en más de un lugar: ", ["paths"]],
   "c0903a2580dac489": ["Faltan enlaces para ", ["agents"], "."],
-  "56de52977115c376": ["Sigue disponible para ", ["agents"], " mediante una copia propia."],
+  "cfd1873025557a63": ["Sigue disponible para ", ["agents"], " mediante una copia propia."],
   "145c6e2972c8b09f": [
     "Actualiza T3 Code en ",
     {
