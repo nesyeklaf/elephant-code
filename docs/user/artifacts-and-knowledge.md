@@ -117,7 +117,7 @@ To share the same knowledge store between T3 Code Elephant and terminal Pi, set 
 
 ### Antigravity
 
-T3 Code detects Antigravity artifact edits automatically without an extra extension. When Antigravity writes or edits a file under `antigravity-acp/brain/<sessionId>/`, the adapter reads inline `ArtifactMetadata` or the companion `<name>.metadata.json` sidecar file and emits a thread artifact update. Files inside `.system_generated/`, `.user_uploaded/`, and `scratch/` are ignored as user-facing artifacts.
+T3 Code detects Antigravity artifact edits automatically without an extra extension. When Antigravity writes or edits a file under the session's `brain/<sessionId>/` directory, the adapter reads inline `ArtifactMetadata` or the companion `<name>.metadata.json` sidecar file and emits a thread artifact update. Files inside `.system_generated/`, `.user_uploaded/`, and `scratch/` are ignored as user-facing artifacts.
 
 On Windows, Antigravity reports some tool update paths with a leading slash such as `/C:/Users/...`. T3 Code normalizes those paths automatically so artifact cards and asset loading work consistently on Windows, macOS, and Linux.
 
@@ -128,7 +128,7 @@ Antigravity sessions read and write shared T3 knowledge items through T3's MCP s
 Thread artifacts live in provider-managed brain directories:
 
 - Pi writes to `~/.pi/agent/brain/<sessionId>/`. Override the root with `T3_PI_BRAIN_DIR` or `PI_CODING_AGENT_DIR`.
-- Antigravity writes to `<GEMINI_HOME>/antigravity-acp/brain/<sessionId>/`, which defaults to `~/.gemini/antigravity-acp/brain/<sessionId>/`.
+- Antigravity writes to `<GEMINI_HOME>/antigravity-acp/brain/<sessionId>/` by default. A [terminal instance](./providers-antigravity.md#continue-a-chat-in-the-terminal) uses `<GEMINI_HOME>/antigravity-cli/brain/<sessionId>/`.
 
 Each artifact file has a sidecar `<name>.metadata.json` storing summary, timestamps, feedback flag, and visibility.
 

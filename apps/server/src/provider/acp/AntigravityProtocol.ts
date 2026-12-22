@@ -4,6 +4,7 @@ import type {
   ThreadArtifactKind,
   UserInputQuestion,
 } from "@t3tools/contracts";
+import type { AntigravityDataDir } from "../antigravityAuthSupport.ts";
 import { isWorkspaceImagePreviewPath } from "@t3tools/shared/filePreview";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import {
@@ -1679,6 +1680,7 @@ function extractAntigravityBrainSegments(
   sessionId: string,
   excludedTopDirs: ReadonlySet<string>,
   excludeMetadataSidecar: boolean,
+  dataDir: AntigravityDataDir,
 ): { readonly relativePath: string; readonly hostPath: string } | undefined {
   const cleanSession = sessionId.trim();
   if (!isSafeBrainSessionId(cleanSession)) return undefined;
@@ -1693,7 +1695,7 @@ function extractAntigravityBrainSegments(
   let brainIndex = -1;
   for (let index = 0; index + 2 < segments.length; index += 1) {
     if (
-      segments[index] === "antigravity-acp" &&
+      segments[index] === dataDir &&
       segments[index + 1] === "brain" &&
       segments[index + 2] === cleanSession
     ) {
@@ -1716,13 +1718,18 @@ function extractAntigravityBrainSegments(
 }
 
 /** True when `rawPath` targets a writable file strictly inside `antigravity-acp/brain/<sessionId>/`. */
-export function isAntigravitySessionBrainPath(rawPath: string, sessionId: string): boolean {
+export function isAntigravitySessionBrainPath(
+  rawPath: string,
+  sessionId: string,
+  dataDir: AntigravityDataDir = "antigravity-acp",
+): boolean {
   return (
     extractAntigravityBrainSegments(
       rawPath,
       sessionId,
       ANTIGRAVITY_BRAIN_EXCLUDED_TOP_DIRS,
       false,
+      dataDir,
     ) !== undefined
   );
 }
@@ -1730,12 +1737,14 @@ export function isAntigravitySessionBrainPath(rawPath: string, sessionId: string
 export function resolveAntigravityBrainArtifactPath(
   rawPath: string,
   sessionId: string,
+  dataDir: AntigravityDataDir = "antigravity-acp",
 ): { readonly relativePath: string; readonly hostPath: string } | undefined {
   return extractAntigravityBrainSegments(
     rawPath,
     sessionId,
     ANTIGRAVITY_ARTIFACT_EXCLUDED_TOP_DIRS,
     true,
+    dataDir,
   );
 }
 
@@ -1854,6 +1863,7 @@ function firstDiffPath(content: unknown): string | undefined {
 export function extractAntigravityBrainArtifact(
   sessionId: string,
   toolCall: Pick<AcpToolCallState, "kind" | "data">,
+  dataDir: AntigravityDataDir = "antigravity-acp",
 ): AntigravityBrainArtifactMatch | undefined {
   if (toolCall.kind !== "edit") return undefined;
   const rawInput =
@@ -1867,7 +1877,7 @@ export function extractAntigravityBrainArtifact(
     firstDiffPath(toolCall.data.content);
   if (candidatePath === undefined) return undefined;
 
-  const resolved = resolveAntigravityBrainArtifactPath(candidatePath, sessionId);
+  const resolved = resolveAntigravityBrainArtifactPath(candidatePath, sessionId, dataDir);
   if (resolved === undefined) return undefined;
 
   const rawMeta = rawInput?.ArtifactMetadata ?? rawInput?.artifactMetadata;

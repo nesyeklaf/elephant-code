@@ -7,6 +7,7 @@ import {
   type OrchestrationV2GetNativeChildWorkResult,
 } from "@t3tools/contracts";
 import { mergeProviderInstanceEnvironment } from "@t3tools/provider-core/server/instanceEnvironment";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
@@ -17,6 +18,7 @@ import * as Schema from "effect/Schema";
 
 import * as ServerConfig from "../config.ts";
 import {
+  antigravityDataDir,
   resolveAntigravityHomePath,
   resolveAntigravityInstanceDirectories,
 } from "../provider/antigravityAuthSupport.ts";
@@ -117,6 +119,8 @@ const make = Effect.gen(function* () {
             Effect.orElseSucceed(() => undefined),
           )
         : undefined;
+      const dataDir = antigravityDataDir(instanceEntry?.environment, yield* HostProcess.Platform);
+      if (dataDir === undefined) return NO_CHILDREN;
       const instanceConfig = Option.getOrUndefined(
         decodeAntigravitySettings(instanceEntry?.config ?? {}),
       );
@@ -143,11 +147,14 @@ const make = Effect.gen(function* () {
         }),
       };
       const primaryChildren = yield* readAntigravityChildWork({
+        dataDir,
         profileDirectory: primaryProfile,
         ...queryInput,
       });
       const children =
-        primaryChildren.length > 0 || primaryProfile === directories.profile
+        dataDir === "antigravity-cli" ||
+        primaryChildren.length > 0 ||
+        primaryProfile === directories.profile
           ? primaryChildren
           : yield* readAntigravityChildWork({
               profileDirectory: directories.profile,

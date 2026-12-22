@@ -1,4 +1,8 @@
-import type { AntigravityAuthMethod, ProviderInstanceId } from "@t3tools/contracts";
+import type {
+  AntigravityAuthMethod,
+  ProviderInstanceEnvironment,
+  ProviderInstanceId,
+} from "@t3tools/contracts";
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { compareEntryNames } from "@t3tools/shared/directoryEntries";
@@ -23,6 +27,8 @@ import { resolveAntigravityUserHome } from "./Drivers/AntigravitySkills.ts";
 export const ANTIGRAVITY_AUTH_STDOUT_PREFIX =
   "Open the following link to authenticate the ACP server: ";
 export const ANTIGRAVITY_AUTH_BROWSER_MARKER = "__T3_ANTIGRAVITY_AUTH_URL__";
+export const ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE =
+  "Run agy login in a terminal, then refresh models.";
 export const ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE =
   "Sign in to Antigravity in Settings before you continue.";
 
@@ -77,7 +83,23 @@ const removedEnvironmentKeys = new Set([
   "CHROME_CRASHPAD_PIPE_NAME",
 ]);
 
+export type AntigravityDataDir = "antigravity-acp" | "antigravity-cli";
+
+export function antigravityDataDir(
+  environment: ProviderInstanceEnvironment | undefined,
+  platform: NodeJS.Platform,
+): AntigravityDataDir | undefined {
+  // Usage and child-work readers have neither the driver's resolved secrets nor its launch environment.
+  const flag = environment?.findLast(
+    ({ name }) =>
+      (platform === "win32" ? name.toUpperCase() : name) === "T3CODE_ANTIGRAVITY_CLI_PROFILE",
+  );
+  if (flag?.sensitive) return undefined;
+  return flag?.value === "1" ? "antigravity-cli" : "antigravity-acp";
+}
+
 export interface AntigravityProfile {
+  readonly dataDir?: AntigravityDataDir;
   readonly platform: NodeJS.Platform;
   readonly geminiHome: string;
   readonly acpDirectory: string;
@@ -257,11 +279,15 @@ function antigravityEnvironment(
       : {}),
     // The 1.5 CLI ignores AGY_ACP_FORCE_FILE_STORAGE and keeps Google sign-ins in one OS keyring
     // entry for every profile, unless it believes it runs over SSH. Sign-in then uses `--login`.
-    ...(auth.authMethod === "oauth-personal"
-      ? { SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0" }
-      : {}),
+    ...(profile.dataDir === "antigravity-cli"
+      ? {}
+      : {
+          AGY_ACP_FORCE_FILE_STORAGE: "1",
+          ...(auth.authMethod === "oauth-personal"
+            ? { SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0" }
+            : {}),
+        }),
     GEMINI_HOME: profile.geminiHome,
-    AGY_ACP_FORCE_FILE_STORAGE: "1",
     // agy's troubleshooting docs specify "true"; the interactive CLI keeps self-updating with "1".
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
     BROWSER: profile.browserCommand,
@@ -306,6 +332,7 @@ export function antigravityUsageEnvironment(
   baseEnv: NodeJS.ProcessEnv,
   home: string | undefined,
   caBundlePath: string | undefined,
+  terminalProfile = false,
 ) {
   const environment: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(baseEnv)) {
@@ -322,8 +349,12 @@ export function antigravityUsageEnvironment(
       ? {}
       : { HOME: home, USERPROFILE: home, AGY_CLI_FORCE_FILE_TOKEN_STORAGE: "1" }),
     // Keep the older storage hint for runtimes that predate AGY_CLI_FORCE_FILE_TOKEN_STORAGE.
-    SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0",
-    AGY_ACP_FORCE_FILE_STORAGE: "1",
+    ...(terminalProfile && home === undefined
+      ? {}
+      : {
+          SSH_CONNECTION: baseEnv.SSH_CONNECTION || "127.0.0.1 0 127.0.0.1 0",
+          AGY_ACP_FORCE_FILE_STORAGE: "1",
+        }),
     AGY_CLI_DISABLE_AUTO_UPDATE: "true",
   };
 }
@@ -505,6 +536,7 @@ export const migrateLegacyAntigravityAcpData = Effect.fn("migrateLegacyAntigravi
 
 export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(function* (input: {
   readonly profileDirectory: string;
+  readonly dataDir?: AntigravityDataDir;
   readonly baseEnv?: NodeJS.ProcessEnv;
   readonly runtimeExecutablePath?: string;
   readonly platform?: NodeJS.Platform;
@@ -543,9 +575,14 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
   }
 
   const geminiHome = path.resolve(input.profileDirectory);
-  const acpDirectory = path.join(geminiHome, "antigravity-acp");
+  const dataDir = input.dataDir ?? "antigravity-acp";
+  const acpDirectory =
+    dataDir === "antigravity-cli"
+      ? path.join(geminiHome, dataDir, "t3code")
+      : path.join(geminiHome, dataDir);
   const caBundlePath = yield* resolveAntigravityCaBundle(platform, input.baseEnv ?? process.env);
   const profile: AntigravityProfile = {
+    dataDir,
     platform,
     geminiHome,
     acpDirectory,
@@ -593,7 +630,7 @@ export const prepareAntigravityProfile = Effect.fn("prepareAntigravityProfile")(
     ),
   );
 
-  // Leave an existing user directory's permissions untouched; only antigravity-acp holds T3's auth state.
+  // Never chmod the terminal's directory or overwrite its settings.json.
   if (!(yield* fs.exists(geminiHome).pipe(Effect.orElseSucceed(() => false)))) {
     yield* fs
       .makeDirectory(geminiHome, { recursive: true })
@@ -645,7 +682,8 @@ export function buildAntigravityAcpSpawnInput(input: {
       input.profile.geminiHome,
       "--app-data-dir",
       // The CLI joins this beneath gemini-dir, including when the value is absolute.
-      "antigravity-acp",
+      input.profile.dataDir ?? "antigravity-acp",
+      ...(input.profile.dataDir === "antigravity-cli" ? ["--cli_dir_name", "t3code"] : []),
       ...(input.logFile === undefined ? [] : ["--log-file", input.logFile]),
     ],
     cwd: input.cwd,

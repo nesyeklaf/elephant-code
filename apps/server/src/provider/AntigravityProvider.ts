@@ -52,6 +52,7 @@ import {
   withUsageAccess,
 } from "@t3tools/provider-core/server/usageLimits";
 
+import { ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE } from "./antigravityAuthSupport.ts";
 import { antigravityThinkingConfig } from "./acp/AntigravityConfig.ts";
 
 const EMPTY_MODEL_CAPABILITIES = createModelCapabilities({ optionDescriptors: [] });
@@ -265,6 +266,7 @@ interface AntigravityProviderOptions {
   /** Republishes the snapshot when something `stampIdentity` reads besides the draft changes. */
   readonly snapshotInputChanges?: Stream.Stream<unknown>;
   readonly canInstall?: boolean;
+  readonly terminalProfile?: boolean;
   readonly auth?: { readonly type: string; readonly label: string };
   /** Modes the last session advertised, saved because initialize alone does not report them. */
   readonly rememberedRuntimeModes?: ReadonlyArray<RuntimeMode>;
@@ -296,12 +298,16 @@ export const makeAntigravityProvider = Effect.fn("makeAntigravityProvider")(func
 ) {
   const usesCredentials =
     options.auth?.type === "gemini-api-key" || options.auth?.type === "agent-platform";
-  const signInMessage = usesCredentials
-    ? `Connect with ${options.auth.label} to use Antigravity and load models.`
-    : SIGN_IN_MESSAGE;
-  const authUncheckedMessage = usesCredentials
-    ? `Antigravity is installed. Connect with ${options.auth.label} to load models.`
-    : AUTH_UNCHECKED_MESSAGE;
+  const signInMessage = options.terminalProfile
+    ? ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE
+    : usesCredentials
+      ? `Connect with ${options.auth.label} to use Antigravity and load models.`
+      : SIGN_IN_MESSAGE;
+  const authUncheckedMessage = options.terminalProfile
+    ? "Refresh models to check the Antigravity terminal sign-in."
+    : usesCredentials
+      ? `Antigravity is installed. Connect with ${options.auth.label} to load models.`
+      : AUTH_UNCHECKED_MESSAGE;
   const checkedAt = DateTime.formatIso(yield* DateTime.now);
   const initialDraft = {
     ...buildServerProvider({

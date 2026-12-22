@@ -1587,6 +1587,48 @@ describe("UsageService", () => {
       }),
   );
 
+  it.effect("selects Antigravity history by instance, not the server environment", () =>
+    Effect.gen(function* () {
+      const { settings, home } = yield* setup;
+      const privateHome = NodePath.join(home, "private");
+      const terminalHome = NodePath.join(home, "terminal");
+      const flag = "T3CODE_ANTIGRAVITY_CLI_PROFILE";
+      const roots = [
+        NodePath.join(privateHome, "antigravity-acp", "conversations"),
+        NodePath.join(terminalHome, "antigravity-cli", "conversations"),
+      ];
+      for (const root of roots) yield* Effect.promise(() => writeAntigravityStep(root));
+      const service = yield* UsageService.make.pipe(
+        Effect.provide(
+          layerService({
+            prefix: "usage-service-antigravity-profile",
+            home,
+            environment: { [flag]: "1" },
+            settings: {
+              ...settings,
+              providerInstances: {
+                [ProviderInstanceId.make("antigravity")]: {
+                  driver: ProviderDriverKind.make("antigravity"),
+                  config: { homePath: privateHome },
+                },
+                [ProviderInstanceId.make("antigravity-terminal")]: {
+                  driver: ProviderDriverKind.make("antigravity"),
+                  config: { homePath: terminalHome },
+                  environment: [{ name: flag, value: "1", sensitive: false }],
+                },
+              },
+            },
+          }),
+        ),
+      );
+      const summary = yield* service.readSummary(WINDOW);
+      const sources = summary.sources.map((source) => source.fingerprint.resolvedHomePath);
+      for (const root of roots) {
+        assert.include(sources, yield* Effect.promise(() => NodeFSP.realpath(root)));
+      }
+    }),
+  );
+
   it.effect("reads Antigravity history from the default instance's T3-managed profile", () =>
     Effect.gen(function* () {
       const { settings, home } = yield* setup;

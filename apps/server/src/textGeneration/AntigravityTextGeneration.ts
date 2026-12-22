@@ -17,7 +17,9 @@ import {
 } from "../provider/acp/AntigravityAcpSupport.ts";
 import { removeAntigravitySessionFiles } from "../provider/acp/AntigravitySessionFiles.ts";
 import {
+  type AntigravityDataDir,
   ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE,
+  ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE,
   isAntigravitySignInRequiredError,
 } from "../provider/antigravityAuthSupport.ts";
 import type * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
@@ -58,6 +60,7 @@ type AntigravityTextRuntime = Pick<
 
 export interface AntigravityTextGenerationOptions {
   readonly profileDirectory: string;
+  readonly dataDir?: AntigravityDataDir;
   readonly defaultModel?: Effect.Effect<string | undefined>;
   readonly makeRuntime: (
     cwd: string,
@@ -125,6 +128,7 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
         yield* Effect.addFinalizer(() =>
           removeAntigravitySessionFiles({
             profileDirectory: options.profileDirectory,
+            dataDir: options.dataDir ?? "antigravity-acp",
             sessionId,
             cwd,
           }).pipe(
@@ -329,7 +333,9 @@ export const makeAntigravityTextGeneration = Effect.fn("makeAntigravityTextGener
                 detail: isProviderSetupError(cause)
                   ? cause.detail
                   : isAntigravitySignInRequiredError(cause)
-                    ? ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE
+                    ? options.dataDir === "antigravity-cli"
+                      ? ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE
+                      : ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE
                     : "Antigravity text generation failed.",
                 cause,
               }),

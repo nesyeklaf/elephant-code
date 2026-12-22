@@ -61,6 +61,7 @@ export {
   legacyAntigravityFamily,
   OPEN_MODEL_ACCESS_RELEASE,
 };
+import type { AntigravityDataDir } from "../antigravityAuthSupport.ts";
 import {
   isAntigravitySessionBrainPath,
   normalizeAntigravityWindowsPath,
@@ -90,6 +91,7 @@ export interface AntigravityAcpRuntimeInput extends Omit<
   /** Client MCP servers whose tools the model sees directly instead of via `call_mcp_tool`. */
   readonly eagerMcpServers?: ReadonlyArray<string>;
   readonly authMethod?: AntigravityAuthMethod;
+  readonly terminalProfile?: boolean;
   /** Servers the profile's own config already loads; agy keeps a session copy as `<name>_<hash>`. */
   readonly profileMcpNames?: ReadonlyArray<string>;
 }
@@ -163,7 +165,8 @@ export const makeAntigravityAcpRuntime = Effect.fn("makeAntigravityAcpRuntime")(
     AcpSessionRuntime.layer({
       ...withoutProfileMcp(input),
       authMethodId: input.authMethod ?? "oauth-personal",
-      authenticateEagerly: true,
+      authenticateEagerly: !input.terminalProfile,
+      authenticateOnAuthRequired: !input.terminalProfile,
       resumeMethod: "resume",
       cancelBehavior: "wait-for-prompt",
       // agy 1.5.22 advertises no mcpCapabilities but accepts the user's HTTP MCP servers.
@@ -373,18 +376,19 @@ function collectAntigravityEditPaths(
 function isAntigravitySessionBrainEditRequest(
   request: EffectAcpSchema.RequestPermissionRequest,
   profileDirectory?: string,
+  dataDir: AntigravityDataDir = "antigravity-acp",
 ): boolean {
   if (request.subject?.type === "command" || request.toolCall.kind !== "edit") return false;
   const sessionId = request.sessionId?.trim();
   if (!sessionId) return false;
   const paths = collectAntigravityEditPaths(request.toolCall);
   if (paths === undefined) return false;
-  if (!paths.every((targetPath) => isAntigravitySessionBrainPath(targetPath, sessionId))) {
+  if (!paths.every((targetPath) => isAntigravitySessionBrainPath(targetPath, sessionId, dataDir))) {
     return false;
   }
   if (profileDirectory === undefined) return true;
   const brainRoot = canonicalPathForBrainContainment(
-    NodePath.join(profileDirectory, "antigravity-acp", "brain", sessionId),
+    NodePath.join(profileDirectory, dataDir, "brain", sessionId),
   );
   if (brainRoot === undefined) return false;
   return paths.every((targetPath) => {
@@ -396,11 +400,11 @@ function isAntigravitySessionBrainEditRequest(
 export function antigravityPermissionDisposition(
   policy: AcpRuntimePolicy,
   request: EffectAcpSchema.RequestPermissionRequest,
-  options?: { readonly profileDirectory?: string },
+  options?: { readonly profileDirectory?: string; readonly dataDir?: AntigravityDataDir },
 ) {
   if (
     unknownRecord(policy.sandboxPolicy)?.type !== "readOnly" &&
-    isAntigravitySessionBrainEditRequest(request, options?.profileDirectory)
+    isAntigravitySessionBrainEditRequest(request, options?.profileDirectory, options?.dataDir)
   ) {
     return "allow";
   }

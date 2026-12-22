@@ -28,6 +28,7 @@ import {
 
 import {
   antigravityUsageEnvironment,
+  type AntigravityDataDir,
   resolveAntigravityCaBundle,
 } from "./antigravityAuthSupport.ts";
 import type { AntigravityInstallationError } from "./AntigravityInstallation.ts";
@@ -133,6 +134,7 @@ function antigravityUsageOutputToLimits(
 
 export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(function* (input: {
   readonly profileDirectory: string;
+  readonly dataDir?: AntigravityDataDir;
   readonly authMethod: AntigravitySettings["authMethod"];
   readonly environment: NodeJS.ProcessEnv;
   /** The executable sessions use, held for the duration of the read. */
@@ -150,7 +152,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     yield* HostProcess.Platform,
     input.environment,
   );
-  const profile = path.join(input.profileDirectory, "antigravity-acp");
+  const profile = path.join(input.profileDirectory, input.dataDir ?? "antigravity-acp");
   const legacy = "antigravity-oauth-token";
   const unified = `${legacy}-unified`;
   const marker = `${unified}-session`;
@@ -234,6 +236,7 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       input.environment,
       token ? usageHome : undefined,
       caBundlePath,
+      input.dataDir === "antigravity-cli",
     );
     const args = ["--log-file", logFile, "usage", "--json"];
     const resolved = yield* resolveSpawnCommand(executable.executablePath, args, { env });

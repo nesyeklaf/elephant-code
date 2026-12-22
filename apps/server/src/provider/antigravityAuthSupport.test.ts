@@ -15,6 +15,7 @@ import {
   ANTIGRAVITY_SIGN_IN_REQUIRED_MESSAGE,
   type AntigravityAuthConfig,
   type AntigravityProfile,
+  antigravityDataDir,
   buildAntigravityAcpSpawnInput,
   isAntigravitySignInRequiredError,
   makeAntigravityStderrHandler,
@@ -37,6 +38,14 @@ const encodeUnknownJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 describe("Antigravity process environment", () => {
+  it("only selects a terminal profile from a plain instance flag, using host name casing", () => {
+    const name = "T3CODE_ANTIGRAVITY_CLI_PROFILE";
+    const flag = { name: name.toLowerCase(), value: "1", sensitive: false };
+    expect(antigravityDataDir([flag], "linux")).toBe("antigravity-acp");
+    expect(antigravityDataDir([flag], "win32")).toBe("antigravity-cli");
+    expect(antigravityDataDir([{ ...flag, name, sensitive: true }], "linux")).toBeUndefined();
+  });
+
   const profile: AntigravityProfile = {
     platform: "linux",
     geminiHome: "/t3/userdata/providers/antigravity/profile",

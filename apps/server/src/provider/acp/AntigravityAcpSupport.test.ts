@@ -689,6 +689,22 @@ describe("readAntigravityProfileMcpNames", () => {
         ),
       ).toBe("allow");
 
+      const cliBrain = path.join(profileDir, "antigravity-cli", "brain", sessionId);
+      yield* fs.makeDirectory(cliBrain, { recursive: true });
+      const cliEdit = makeEditRequest({ rawInput: { Path: path.join(cliBrain, "plan.md") } });
+      const terminal = { profileDirectory: profileDir, dataDir: "antigravity-cli" as const };
+      expect(antigravityPermissionDisposition(defaultPolicy, cliEdit, terminal)).toBe("allow");
+      expect(
+        antigravityPermissionDisposition(defaultPolicy, cliEdit, { profileDirectory: profileDir }),
+      ).not.toBe("allow");
+      expect(
+        antigravityPermissionDisposition(
+          defaultPolicy,
+          makeEditRequest({ rawInput: { Path: planPath } }),
+          terminal,
+        ),
+      ).not.toBe("allow");
+
       // Read-only sandbox must still deny writes even inside the brain directory.
       expect(
         antigravityPermissionDisposition(

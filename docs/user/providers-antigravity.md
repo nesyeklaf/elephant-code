@@ -46,9 +46,20 @@ API keys are stored outside `settings.json`, and ambient `GEMINI_API_KEY` / Goog
 - **Global MCP servers**: Servers in `~/.gemini/config/mcp_config.json` are available in Antigravity threads. A new session gives its profile MCP servers up to 10 seconds to finish starting before the first turn. While that file lists servers, Antigravity does not write titles or commit messages, so T3 Code uses another provider for them when one is ready.
 - **Attachments**: Images go directly to the model; PDFs and text files load as documents; videos and other files pass a saved file path (supported videos go natively to Gemini models). Audio goes directly when your Antigravity version accepts audio input and the file is AAC, FLAC, MP3, M4A or MP4 audio, OGG, WAV, or WebM. Each audio file can be up to 20 MiB, and images, audio, and documents in one message share a 50 MiB limit. Audio that does not meet these limits passes a saved file path.
 
+## Continue a chat in the terminal
+
+By default, T3 Code saves Antigravity conversations under `~/.gemini/antigravity-acp`. To start new chats in the terminal's session store, add a **second** Antigravity instance. Keep the original instance for existing chats. Changing an instance's profile does not move its sessions.
+
+1. On the machine running the T3 Code server, check that `agy acp --help` lists `--cli_dir_name`, then sign in with `agy login`. Use the same operating system account for the terminal and the server.
+2. In **Settings → Providers**, add an Antigravity instance named "Antigravity Terminal". Select **Google account**, use the same `agy` executable as your terminal and leave **GEMINI_HOME path** empty.
+3. In that instance's environment variables, add `T3CODE_ANTIGRAVITY_CLI_PROFILE`. Click the lock to select **Plain text** and enter `1`. Save and refresh models. Manage sign-in and sign-out in the terminal.
+4. Choose this instance for a new chat. After the turn finishes, run `agy conversations list` and then `agy --resume <id>` on the same machine. Avoid writing to the same conversation from both clients at once.
+
+The terminal instance uses `~/.gemini/antigravity-cli/conversations` and keeps its settings under `antigravity-cli/t3code`. The two instances can use different Google accounts. To stop sharing new chats, choose the original instance. You can disable the terminal instance without deleting its history.
+
 ## Multiple accounts and removal
 
-Add a separate Antigravity instance in **Settings → Providers** with its own **GEMINI_HOME path** (for example `~/.gemini-work`) for each Google account (runtimes are shared on disk). Existing threads can only switch between Antigravity instances sharing the same `GEMINI_HOME` directory.
+Add a separate Antigravity instance in **Settings → Providers** with its own **GEMINI_HOME path** (for example `~/.gemini-work`) for each Google account (runtimes are shared on disk). Existing threads can only switch between Antigravity instances sharing the same `GEMINI_HOME` directory and session store.
 
 | Action                              | Effect                                                                  |
 | ----------------------------------- | ----------------------------------------------------------------------- |

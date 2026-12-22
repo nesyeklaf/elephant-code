@@ -176,6 +176,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
     name: string,
     options: {
       readonly loginRequired?: boolean;
+      readonly rejectCliDir?: boolean;
       /** `data` of the agent's "Internal error" response to `session/new`. */
       readonly newSessionErrorData?: unknown;
       readonly initialMode?: string;
@@ -194,6 +195,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
         usageStdout === undefined
           ? `if [ "$3" = "usage" ]; then echo 'Error: unexpected argument "usage".' >&2; exit 1; fi`
           : `if [ "$3" = "usage" ]; then printf '%s\\n' ${shellQuote(usageStdout)}; exit 0; fi`,
+        ...(options.rejectCliDir ? ['echo "Error: unknown flag: --cli_dir_name" >&2; exit 1'] : []),
         ...(options.loginRequired
           ? [`printf '%s\\n' ${shellQuote(ANTIGRAVITY_AUTH_STDOUT_PREFIX + authorizationUrl)}`]
           : []),
@@ -438,6 +440,47 @@ const layerTest = ProviderHostLive.layer.pipe(
 );
 
 it.layer(layerTest)("AntigravityDriver", (it) => {
+  it.effect.skipIf(windowsHost)(
+    "uses the terminal session store only for the opted-in instance and preserves CLI settings",
+    () =>
+      Effect.gen(function* () {
+        const h = yield* makeHarness({
+          environment: [{ name: "T3CODE_ANTIGRAVITY_CLI_PROFILE", value: "1" }],
+        });
+        const cli = h.path.join(h.profileDirectory, "antigravity-cli");
+        yield* h.fs.makeDirectory(cli, { recursive: true });
+        const settings = h.path.join(cli, "settings.json");
+        const original = '{"model":"user-choice"}';
+        yield* h.fs.writeFileString(settings, original);
+        yield* h.refresh();
+        expect(yield* h.fs.readFileString(settings)).toBe(original);
+        expect(h.launches.find((launch) => launch.agent)?.args).toEqual([
+          "acp",
+          "--gemini-dir",
+          h.profileDirectory,
+          "--app-data-dir",
+          "antigravity-cli",
+          "--cli_dir_name",
+          "t3code",
+        ]);
+        expect(yield* h.fs.exists(h.path.join(cli, "t3code", "settings.json"))).toBe(true);
+        expect(h.launches.find((launch) => launch.agent)?.forceFileStorage).toBeUndefined();
+        expect((yield* h.instance.snapshot.getSnapshot).setup?.canAuthenticate).toBe(false);
+        const auth = h.instance.auth;
+        if (!auth) throw new Error("Missing Antigravity auth controller");
+        expect(auth.isLogoutPrompt?.("/logout", false)).toBe(true);
+        expect((yield* Effect.flip(auth.start("owner"))).operation).toBe("start");
+        expect((yield* Effect.flip(auth.logout(Effect.void))).operation).toBe("logout");
+        expect((yield* h.readRequests).map((request) => request.method)).not.toContain(
+          "auth/login",
+        );
+        h.controls.selected = h.signedOut;
+        expect((yield* Effect.flip(h.refresh())).detail).toContain("agy login");
+        h.controls.selected = yield* h.makeExecutable("old", { rejectCliDir: true });
+        expect((yield* Effect.flip(h.refresh())).detail).toContain("--cli_dir_name");
+      }),
+  );
+
   it.effect.skipIf(windowsHost)(
     "refreshes the selected executable and limits form capabilities to chat",
     () =>

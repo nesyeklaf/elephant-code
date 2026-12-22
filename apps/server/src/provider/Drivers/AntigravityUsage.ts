@@ -2,7 +2,7 @@ import { type AntigravitySettings, ProviderInstanceId, UsageReadError } from "@t
 import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import type {
-  ProviderUsageInstance,
+  ProviderUsageScanInput,
   ProviderUsageReader,
   ProviderUsageScan,
 } from "@t3tools/provider-core/server/usage";
@@ -22,6 +22,7 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
 import {
+  antigravityDataDir,
   resolveAntigravityHomePath,
   resolveAntigravityInstanceDirectories,
 } from "../antigravityAuthSupport.ts";
@@ -43,14 +44,9 @@ const decodeCacheFile = Schema.decodeUnknownEffect(
 export class AntigravityUsage extends Context.Service<
   AntigravityUsage,
   {
-    readonly scan: (input: {
-      readonly instances: ReadonlyArray<ProviderUsageInstance<AntigravitySettings>>;
-      /** Configured instances that are off or not allowed; their T3-managed profiles stay unread. */
-      readonly unreadInstanceIds: ReadonlyArray<ProviderInstanceId>;
-      readonly windowStartMs: number;
-      readonly fromMemory?: boolean;
-      readonly maxStaleMs?: number;
-    }) => Effect.Effect<ReadonlyArray<ProviderUsageScan>, UsageReadError>;
+    readonly scan: (
+      input: ProviderUsageScanInput<AntigravitySettings>,
+    ) => Effect.Effect<ReadonlyArray<ProviderUsageScan>, UsageReadError>;
     readonly awaitPersisted: Effect.Effect<void>;
   }
 >()("t3/provider/Drivers/AntigravityUsage") {}
@@ -213,7 +209,7 @@ const make = Effect.gen(function* () {
 
   const scan: AntigravityUsage["Service"]["scan"] = Effect.fn("AntigravityUsage.scan")(function* ({
     instances,
-    unreadInstanceIds,
+    settings,
     windowStartMs,
     fromMemory = false,
     maxStaleMs,
@@ -222,20 +218,27 @@ const make = Effect.gen(function* () {
     if (instances.length === 0) return [];
     yield* ensureLoaded;
     const roots: Array<string> = [];
+    const platform = yield* HostProcess.Platform;
     for (const instance of instances) {
       roots.push(...(yield* dataRoots(instance.environment)));
       const home = yield* resolveAntigravityHomePath({
         homePath: instance.config?.homePath,
         environment: instance.environment,
       }).pipe(Effect.provideService(Path.Path, path));
-      roots.push(path.join(home, "antigravity-acp"));
+      const entry = settings.providerInstances[instance.instanceId];
+      const dataDir = antigravityDataDir(entry?.environment, platform);
+      if (dataDir !== undefined) roots.push(path.join(home, dataDir));
     }
     for (const { instanceId } of instances) {
       roots.push(path.join(yield* profileDirectory(instanceId), "antigravity-acp"));
     }
+    const read = new Set(instances.map(({ instanceId }) => instanceId));
     const unreadProfiles = new Set<string>();
-    for (const instanceId of unreadInstanceIds)
-      unreadProfiles.add(yield* profileDirectory(instanceId));
+    for (const [id, instance] of Object.entries(settings.providerInstances)) {
+      if (instance.driver !== "antigravity") continue;
+      const instanceId = ProviderInstanceId.make(id);
+      if (!read.has(instanceId)) unreadProfiles.add(yield* profileDirectory(instanceId));
+    }
     // Profiles of removed or renamed instances keep their history on disk; keep counting it.
     const profilesDir = path.join(host.paths.stateDir, "providers", "antigravity");
     const profiles = yield* fileSystem.readDirectoryEntries(profilesDir).pipe(
@@ -322,24 +325,5 @@ export const antigravityUsageReader: ProviderUsageReader<AntigravitySettings, An
   provider: "antigravity",
   rateModel: antigravityRateModel,
   awaitPersisted: () => AntigravityUsage.pipe(Effect.flatMap((usage) => usage.awaitPersisted)),
-  scan: ({ instances, settings, windowStartMs, fromMemory, maxStaleMs }) => {
-    const read = new Set(instances.map(({ instanceId }) => instanceId));
-    const unreadInstanceIds = Object.entries(settings.providerInstances)
-      .filter(
-        ([id, instance]) =>
-          instance.driver === "antigravity" && !read.has(ProviderInstanceId.make(id)),
-      )
-      .map(([id]) => ProviderInstanceId.make(id));
-    return AntigravityUsage.pipe(
-      Effect.flatMap((usage) =>
-        usage.scan({
-          instances,
-          unreadInstanceIds,
-          windowStartMs,
-          ...(fromMemory === undefined ? {} : { fromMemory }),
-          ...(maxStaleMs === undefined ? {} : { maxStaleMs }),
-        }),
-      ),
-    );
-  },
+  scan: (input) => AntigravityUsage.pipe(Effect.flatMap((usage) => usage.scan(input))),
 };

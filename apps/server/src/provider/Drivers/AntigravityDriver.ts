@@ -67,7 +67,9 @@ import { isLauncherExecutable } from "../localBinaryProbe.ts";
 import { brokenRuntimeError } from "../providerCompatibility.ts";
 import * as AntigravityUsage from "./AntigravityUsage.ts";
 import {
+  ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE,
   antigravityAuthConfigIssue,
+  antigravityDataDir,
   antigravityAuthLabel,
   antigravityAuthUsesBrowser,
   buildAntigravityAcpSpawnInput,
@@ -352,7 +354,10 @@ function withVersionAdvisory(input: {
 }
 
 // Keep upstream diagnostics in cause; only recognized, fixed text reaches clients.
-function refreshFailureDetail(cause: unknown) {
+function refreshFailureDetail(cause: AcpErrors.AcpError | ProviderSetupError) {
+  if (cause._tag === "AcpProcessExitedError" && cause.stderr?.includes("--cli_dir_name")) {
+    return "Use an agy executable that lists --cli_dir_name in agy acp --help, then refresh models.";
+  }
   return isAcpRequestError(cause) &&
     cause.operation === "receive-response" &&
     isAcpErrorDetails(cause.data) &&
@@ -414,11 +419,23 @@ export const AntigravityDriver: ProviderDriver<
       gcpProject: settings.gcpProject,
       gcpLocation: settings.gcpLocation,
     };
-    const authConfigIssue = antigravityAuthConfigIssue(auth);
+    const hostPlatform = yield* HostProcess.Platform;
+    const dataDir = antigravityDataDir(environment, hostPlatform);
+    if (dataDir === undefined) {
+      return yield* new ProviderDriverError({
+        driver: DRIVER,
+        instanceId,
+        detail: "Set T3CODE_ANTIGRAVITY_CLI_PROFILE as a plain text variable, not a secret.",
+      });
+    }
+    const terminalProfile = dataDir === "antigravity-cli";
+    const authConfigIssue =
+      terminalProfile && auth.authMethod !== "oauth-personal"
+        ? "The Antigravity terminal profile requires the Google account sign-in method."
+        : antigravityAuthConfigIssue(auth);
     const processEnvironment = yield* withVendorCliInstallPath(
       yield* mergeProviderInstanceEnvironment(environment),
     );
-    const hostPlatform = yield* HostProcess.Platform;
     const userHome = resolveAntigravityUserHome(
       hostPlatform,
       processEnvironment,
@@ -446,7 +463,7 @@ export const AntigravityDriver: ProviderDriver<
       userHome,
       platform: hostPlatform,
     }).pipe(Effect.provideService(Path.Path, path));
-    if (settings.homePath.trim() === "") {
+    if (!terminalProfile && settings.homePath.trim() === "") {
       yield* migrateLegacyAntigravityAcpData({
         legacyProfileDirectory: directories.profile,
         targetProfileDirectory: profileDirectory,
@@ -483,13 +500,15 @@ export const AntigravityDriver: ProviderDriver<
       cachedStatus.auth.type === auth.authMethod
         ? { version: cachedStatus.version, slashCommands: cachedStatus.slashCommands }
         : undefined;
-    const retiredTempRoots = [
-      ...new Set([
-        directories.runtimeTemp,
-        path.join(directories.profile, "antigravity-acp", "tmp"),
-        path.join(profileDirectory, "antigravity-acp", "tmp"),
-      ]),
-    ];
+    const retiredTempRoots = terminalProfile
+      ? []
+      : [
+          ...new Set([
+            directories.runtimeTemp,
+            path.join(directories.profile, "antigravity-acp", "tmp"),
+            path.join(profileDirectory, "antigravity-acp", "tmp"),
+          ]),
+        ];
     for (const directory of retiredTempRoots) {
       const removeRetired = yield* retireAntigravityRuntimeTempDirs(directory).pipe(
         Effect.provideService(FileSystem.FileSystem, fileSystem),
@@ -502,7 +521,9 @@ export const AntigravityDriver: ProviderDriver<
       .pipe(Effect.orElseSucceed(() => profileDirectory));
     const continuationIdentity = {
       driverKind: DRIVER,
-      continuationKey: `antigravity:home:${canonicalProfileDirectory}`,
+      continuationKey: terminalProfile
+        ? `antigravity:cli:${canonicalProfileDirectory}`
+        : `antigravity:home:${canonicalProfileDirectory}`,
     };
     const stampIdentity = withInstanceIdentity({
       instanceId,
@@ -608,7 +629,7 @@ export const AntigravityDriver: ProviderDriver<
               ...snapshot,
               setup: {
                 ...snapshot.setup,
-                canAuthenticate: snapshot.setup?.canAuthenticate ?? true,
+                canAuthenticate: !terminalProfile && (snapshot.setup?.canAuthenticate ?? true),
                 canInstall,
               },
             },
@@ -665,6 +686,7 @@ export const AntigravityDriver: ProviderDriver<
       );
       const profile = yield* prepareAntigravityProfile({
         profileDirectory,
+        dataDir,
         baseEnv: processEnvironment,
         auth,
       }).pipe(
@@ -782,6 +804,7 @@ export const AntigravityDriver: ProviderDriver<
       const { makeAntigravityAcpRuntime } = yield* loadAcpSupport;
       const runtime = yield* makeAntigravityAcpRuntime({
         ...runtimeInput,
+        terminalProfile,
         authMethod: auth.authMethod,
         childProcessSpawner: spawner,
         spawn,
@@ -846,6 +869,7 @@ export const AntigravityDriver: ProviderDriver<
       yield* Effect.addFinalizer(() =>
         removeAntigravitySessionFiles({
           profileDirectory,
+          dataDir,
           sessionId,
           cwd,
         }).pipe(
@@ -1116,6 +1140,7 @@ export const AntigravityDriver: ProviderDriver<
 
     const usage = yield* makeAntigravityUsageProbe({
       profileDirectory,
+      dataDir,
       authMethod: auth.authMethod,
       environment: processEnvironment,
       executable: installation.acquire(settings.binaryPath, processEnvironment),
@@ -1163,6 +1188,7 @@ export const AntigravityDriver: ProviderDriver<
       usageAccess,
       clearUsage: usage.clear,
       readAccountEmail: usage.accountEmail,
+      terminalProfile,
       auth: { type: auth.authMethod, label: antigravityAuthLabel(auth.authMethod) },
       ...(rememberedRuntimeModes ? { rememberedRuntimeModes } : {}),
       rememberRuntimeModes: (modes) =>
@@ -1208,6 +1234,20 @@ export const AntigravityDriver: ProviderDriver<
         (snapshot) => snapshot.slashCommands?.some((command) => command.name === "goal") === true,
       ),
     );
+    const discoverSkills = (cwd: string) =>
+      discoverAntigravitySkills({
+        cwd,
+        userHome,
+        profileDirectory,
+        dataDir,
+        // Only the version the last health check read from this executable counts: the
+        // cached status may describe a binary that has since been replaced.
+        expandsHome: antigravityExpandsSkillsConfigHome(activeObservation?.executable.version),
+      }).pipe(
+        Effect.provideService(FileSystem.FileSystem, fileSystem),
+        Effect.provideService(Path.Path, path),
+      );
+
     const orchestrationAdapter = yield* makeLazyProviderAdapter({
       instanceId,
       driver: DRIVER,
@@ -1241,6 +1281,7 @@ export const AntigravityDriver: ProviderDriver<
           defaultModel,
           supportsNativeGoals,
           profileDirectory,
+          dataDir,
           onSessionStarted: (started, cwd, session) =>
             provider
               .onSessionStarted(started, cwd, session)
@@ -1269,6 +1310,7 @@ export const AntigravityDriver: ProviderDriver<
         Effect.flatMap(({ makeAntigravityTextGeneration }) =>
           makeAntigravityTextGeneration({
             profileDirectory,
+            dataDir,
             defaultModel,
             withProcess: authFlow.withProcess,
             makeRuntime: (cwd) =>
@@ -1323,7 +1365,9 @@ export const AntigravityDriver: ProviderDriver<
               driver: DRIVER,
               instanceId,
               detail: isAntigravitySignInRequiredError(cause)
-                ? "Sign in to Antigravity in provider settings before refreshing models."
+                ? terminalProfile
+                  ? ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE
+                  : "Sign in to Antigravity in provider settings before refreshing models."
                 : cause._tag === "ProviderSetupError" &&
                     (cause.operation === "configure" ||
                       cause.operation === "resolve" ||
@@ -1350,18 +1394,7 @@ export const AntigravityDriver: ProviderDriver<
       snapshotForCwd: (cwd) =>
         !enabled
           ? provider.snapshot.getSnapshot
-          : discoverAntigravitySkills({
-              cwd,
-              userHome,
-              profileDirectory,
-              // Only the version the last health check read from this executable counts: the
-              // cached status may describe a binary that has since been replaced.
-              expandsHome: antigravityExpandsSkillsConfigHome(
-                activeObservation?.executable.version,
-              ),
-            }).pipe(
-              Effect.provideService(FileSystem.FileSystem, fileSystem),
-              Effect.provideService(Path.Path, path),
+          : discoverSkills(cwd).pipe(
               Effect.flatMap((skills) => provider.snapshotForCwd(cwd, skills)),
               Effect.mapError(
                 (cause) =>
@@ -1375,7 +1408,27 @@ export const AntigravityDriver: ProviderDriver<
             ),
       orchestrationAdapter,
       textGeneration,
-      auth: authFlow.controller,
+      auth: terminalProfile
+        ? {
+            ...authFlow.controller,
+            start: () =>
+              Effect.fail(
+                new ProviderSetupError({
+                  instanceId,
+                  operation: "start",
+                  detail: ANTIGRAVITY_TERMINAL_SIGN_IN_MESSAGE,
+                }),
+              ),
+            logout: () =>
+              Effect.fail(
+                new ProviderSetupError({
+                  instanceId,
+                  operation: "logout",
+                  detail: "Run agy logout in a terminal to sign out of the shared account.",
+                }),
+              ),
+          }
+        : authFlow.controller,
       invalidateCaches: installation.invalidateUpdateCheck,
       refreshModels,
     } satisfies ProviderInstance;
