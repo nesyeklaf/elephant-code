@@ -289,6 +289,37 @@ export class EventSinkV2 extends Context.Service<EventSinkV2, EventSinkV2Shape>(
   "t3/orchestration-v2/EventSink/EventSinkV2",
 ) {}
 
+/** Whether a thread uses this native session now, or ran a turn in it before it moved on to another. */
+export const isNativeThreadOwned = Effect.fn("EventSink.isNativeThreadOwned")(function* (
+  sql: SqlClient.SqlClient,
+  input: Pick<OrchestrationV2ProviderThread, "driver" | "providerInstanceId" | "appThreadId"> & {
+    readonly nativeThreadId: string | null;
+  },
+) {
+  const owners = yield* sql`
+    SELECT provider_thread_id
+    FROM orchestration_v2_projection_provider_threads
+    WHERE driver = ${input.driver}
+      AND provider_instance_id = ${input.providerInstanceId}
+      AND thread_id IS NOT ${input.appThreadId}
+      AND json_extract(payload_json, '$.nativeThreadRef.nativeId') = ${input.nativeThreadId}
+    UNION ALL
+    SELECT provider_thread_id
+    FROM orchestration_v2_projection_provider_turns
+    WHERE thread_id IS NOT ${input.appThreadId}
+      AND json_extract(payload_json, '$.nativeThreadRef.driver') = ${input.driver}
+      AND json_extract(payload_json, '$.nativeThreadRef.nativeId') = ${input.nativeThreadId}
+    UNION ALL
+    SELECT provider_thread_id
+    FROM orchestration_v2_projection_run_attempts
+    WHERE provider_instance_id = ${input.providerInstanceId}
+      AND thread_id IS NOT ${input.appThreadId}
+      AND json_extract(payload_json, '$.nativeThreadId') = ${input.nativeThreadId}
+    LIMIT 1
+  `;
+  return owners.length > 0;
+});
+
 const layerBase: Layer.Layer<
   EventSinkV2,
   never,
@@ -789,16 +820,11 @@ const layerBase: Layer.Layer<
           // Check ownership in the same transaction that claims the native session.
           const imported = input.unlessNativeThreadOwned;
           if (imported?.nativeThreadRef != null) {
-            const owners = yield* sql`
-              SELECT provider_thread_id
-              FROM orchestration_v2_projection_provider_threads
-              WHERE driver = ${imported.driver}
-                AND provider_instance_id = ${imported.providerInstanceId}
-                AND thread_id IS NOT ${imported.appThreadId}
-                AND json_extract(payload_json, '$.nativeThreadRef.nativeId') = ${imported.nativeThreadRef.nativeId}
-              LIMIT 1
-            `;
-            if (owners.length > 0) return { committed: [], outcomes: [] };
+            const owned = yield* isNativeThreadOwned(sql, {
+              ...imported,
+              nativeThreadId: imported.nativeThreadRef.nativeId,
+            });
+            if (owned) return { committed: [], outcomes: [] };
           }
           // Checkpoint capture can finish after a cohort writer reads its parent run.
           // Merge in this transaction so the event log and projection keep that completion.

@@ -38,6 +38,8 @@ T3 Code scans directories used by Claude Code, Codex, and Pi (turn on Pi under *
 - Git repositories active in the last 30 days with at least three conversations are pre-selected (excluding already-added projects, Codex scratch directories, and `Downloads`). Use **Review all** to customize the selection.
 - Conversations active in the last 30 days are imported so you can continue them in T3 Code.
 
+To import new conversations automatically, turn on **Settings → Labs → Import outside conversations automatically**. T3 Code then checks once a minute and adds a project for each Git repository with recent conversations. Repositories in hidden or temporary folders, or inside another repository, are left out. Threads and projects you delete are not added again. Turning it off keeps what was already added.
+
 ### Import limits
 
 Conversation import is best-effort:

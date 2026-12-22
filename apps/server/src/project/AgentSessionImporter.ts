@@ -14,6 +14,7 @@ import {
   ThreadId,
   TurnItemId,
   type AgentSessionImportInput,
+  type AgentSessionImportSource,
   type AgentSessionImportResult,
   type OrchestrationV2AppThread,
   type OrchestrationV2DomainEvent,
@@ -28,6 +29,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as SqlClient from "effect/sql/SqlClient";
 
 import * as EventSink from "../orchestration-v2/EventSink.ts";
 import * as ImportedHistory from "../orchestration-v2/importedHistory.ts";
@@ -47,6 +49,8 @@ const isProjectionStoreThreadNotFoundError = Schema.is(
 );
 
 const IMPORT_EVENT_PREFIX = "agent-session-import:v2";
+// A session T3 Code just started writes its transcript before its thread records the native id.
+export const AUTOMATIC_IMPORT_QUIET_MS = 60_000;
 const CLAUDE_SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -153,9 +157,38 @@ const make = Effect.gen(function* () {
   const threadCommands = yield* ThreadCommandExecutor.ThreadCommandExecutor;
   const maintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
   const settingsService = yield* ServerSettings.ServerSettingsService;
+  const sql = yield* SqlClient.SqlClient;
   const ceiling = settingsService.managedPolicy?.limits?.maxRuntimeMode;
+
+  const isStillWritten = Effect.fnUntraced(function* (source: AgentSessionImportSource) {
+    const nowMs = DateTime.toEpochMillis(yield* DateTime.now);
+    return nowMs - (source.mtimeMs ?? nowMs) < AUTOMATIC_IMPORT_QUIET_MS;
+  });
+
+  /** Whether an automatic import would add a thread for this session. */
+  const isNewSession = Effect.fn("AgentSessionImporter.isNewSession")(function* (
+    outcome: AgentSessionScanner.AgentSessionRecentThread,
+  ) {
+    if (outcome._tag !== "Importable" || (yield* isStillWritten(outcome.source))) return false;
+    const { source, thread } = outcome;
+    if (
+      thread.source === "claudeAgent" &&
+      !CLAUDE_SESSION_ID_PATTERN.test(thread.providerSessionId)
+    ) {
+      return false;
+    }
+    return !(yield* EventSink.isNativeThreadOwned(sql, {
+      driver: ProviderDriverKind.make(thread.source),
+      providerInstanceId: thread.providerInstanceId,
+      appThreadId: null,
+      nativeThreadId: thread.source === "pi" ? source.filePath : thread.providerSessionId,
+    }));
+  });
+
   const importRecentAgentThreads = Effect.fn("importRecentAgentThreadsV2")(function* (
     input: AgentSessionImportInput,
+    // An automatic import never brings a deleted thread back; only a person asking for one does.
+    { automatic = false }: { readonly automatic?: boolean } = {},
   ) {
     const project = yield* projects.getById(input.projectId).pipe(
       Effect.mapError((cause) => new AgentSessionScanError({ operation: "read-projects", cause })),
@@ -167,6 +200,7 @@ const make = Effect.gen(function* () {
         }),
       ),
     );
+    if (automatic && project.archivedAt !== null) return { importedCount: 0, skippedCount: 0 };
     if (
       input.expectedWorkspaceRoot !== undefined &&
       normalizeProjectPathForComparison(project.workspaceRoot) !==
@@ -205,7 +239,9 @@ const make = Effect.gen(function* () {
       if (Option.isNone(imported) || imported.value.length === 0) return Effect.succeed([]);
       return orchestrator.getThreadRecords(runtime.threadId, []).pipe(
         Effect.map(({ thread }) =>
-          thread.projectId === input.projectId && thread.deletedAt === null ? imported.value : [],
+          thread.projectId === input.projectId && (thread.deletedAt === null || automatic)
+            ? imported.value
+            : [],
         ),
         Effect.catch((cause) =>
           isProjectionStoreThreadNotFoundError(cause.cause)
@@ -237,6 +273,11 @@ const make = Effect.gen(function* () {
           if (importedThreadIds.has(threadId)) {
             yield* runtimes.recordImportedTranscript({ threadId, source }).pipe(Effect.ignore);
           }
+          return;
+        }
+
+        if (automatic && (yield* isStillWritten(source))) {
+          skippedCount += 1;
           return;
         }
 
@@ -284,6 +325,9 @@ const make = Effect.gen(function* () {
             if (existing.value.thread.historyOrigin !== "v1_import") {
               return yield* new AgentSessionThreadModifiedError({ threadId });
             }
+          }
+          if (Option.isSome(existing) && existing.value.thread.deletedAt !== null && automatic) {
+            return null;
           }
           if (Option.isSome(existing) && existing.value.thread.deletedAt === null) {
             // A transcript can change after the import. A thread without runs holds only
@@ -602,7 +646,7 @@ const make = Effect.gen(function* () {
     return yield* commit(messages);
   });
 
-  return { importRecentAgentThreads, importNativeHistory };
+  return { importRecentAgentThreads, importNativeHistory, isNewSession };
 });
 
 type AgentSessionImporterShape = Effect.Success<typeof make>;

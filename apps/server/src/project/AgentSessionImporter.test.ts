@@ -9,6 +9,9 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   MessageId,
+  NodeId,
+  ProviderThreadId,
+  ProviderTurnId,
   RunId,
   ThreadId,
   type ApplicationStoredEvent,
@@ -402,10 +405,46 @@ const makeImporter = Effect.fn(function* (
   const importer = Context.get(context, AgentSessionImporter.AgentSessionImporter);
   return {
     run: importer.importRecentAgentThreads({ projectId }),
+    runAutomatic: importer.importRecentAgentThreads({ projectId }, { automatic: true }),
     importNativeHistory: importer.importNativeHistory,
     published,
   };
 });
+
+it.effect("ignores a session its thread ran in before moving on to another one", () =>
+  Effect.gen(function* () {
+    const sink = yield* EventSink.EventSinkV2;
+    const current = candidate(PI_MODEL_SELECTION, "current", "pi");
+    const superseded = candidate(PI_MODEL_SELECTION, "superseded", "pi");
+    const threadId = yield* seedOwner(current);
+    const driver = ProviderDriverKind.make("pi");
+    yield* sink.write({
+      events: [
+        {
+          id: EventId.make("superseded:turn"),
+          type: "provider-turn.updated",
+          threadId,
+          driver,
+          occurredAt: now,
+          payload: {
+            id: ProviderTurnId.make("superseded:turn"),
+            providerThreadId: ProviderThreadId.make("superseded:provider-thread"),
+            nodeId: NodeId.make("superseded:node"),
+            runAttemptId: null,
+            nativeTurnRef: null,
+            nativeThreadRef: { driver, nativeId: nativeId(superseded), strength: "strong" },
+            ordinal: 1,
+            status: "completed",
+            startedAt: now,
+            completedAt: now,
+          },
+        },
+      ],
+    });
+    const { run } = yield* makeImporter([current, superseded]);
+    expect((yield* run).importedCount).toBe(0);
+  }).pipe(Effect.provide(persistence)),
+);
 
 it.effect(
   "ignores owned sessions, including archived and deleted threads, but imports other instances and unowned sessions",
@@ -676,6 +715,38 @@ it.effect("re-import brings back a deleted import thread with its continued tran
       messages: ["Fix it", "Fixed", "Continue in the terminal", "Continued in the terminal"],
     });
   }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
+it.effect(
+  "an automatic import waits for a quiet transcript and never restores a deleted thread",
+  () =>
+    Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const sink = yield* EventSink.EventSinkV2;
+      const session = candidate(CODEX_MODEL_SELECTION, "automatic");
+      const threadId = importId(session);
+      const importer = yield* makeImporter([session]);
+
+      expect(yield* importer.runAutomatic).toEqual({ importedCount: 0, skippedCount: 1 });
+      yield* TestClock.adjust("2 minutes");
+      expect(yield* importer.runAutomatic).toEqual({ importedCount: 1, skippedCount: 0 });
+
+      const { thread } = yield* projections.getThreadRecords(threadId, []);
+      yield* sink.write({
+        events: [
+          {
+            id: EventId.make(`${threadId}:deleted`),
+            type: "thread.deleted",
+            threadId,
+            providerInstanceId: thread.providerInstanceId,
+            occurredAt: now,
+            payload: { ...thread, deletedAt: now, updatedAt: now },
+          },
+        ],
+      });
+      expect(yield* importer.runAutomatic).toEqual({ importedCount: 0, skippedCount: 0 });
+      expect((yield* projections.getThreadRecords(threadId, [])).thread.deletedAt).not.toBeNull();
+    }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
 
 it.effect("re-import leaves an import thread that has runs at its stored messages", () =>

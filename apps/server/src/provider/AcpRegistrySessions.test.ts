@@ -291,6 +291,7 @@ it.effect(
             importRecentAgentThreads: () => Effect.die("unused"),
             importNativeHistory: ({ threadId, workspaceRoot }) =>
               Effect.sync(() => repaired.push({ threadId, workspaceRoot })).pipe(Effect.as(1)),
+            isNewSession: () => Effect.succeed(false),
           }),
         ),
       ).pipe(Layer.provideMerge(baseLayer));

@@ -128,6 +128,7 @@ function LabsSettings() {
         <WorkflowsRow />
         <WorkflowSkippedRunsRow />
         <BackgroundCompactionRow />
+        <AgentSessionSyncRow />
         <McpGatewayRow />
         <SimlockHostsRow />
         <FastWorktreeCheckoutRow />
@@ -418,6 +419,31 @@ function BackgroundCompactionRow() {
             updateSettings({ backgroundCompactionEnabled: Boolean(checked) })
           }
           aria-label={gt`Background compaction`}
+        />
+      }
+    />
+  );
+}
+
+function AgentSessionSyncRow() {
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  const gt = useGT();
+  return (
+    <SettingsRow
+      serverScoped
+      {...searchableSetting("agent-session-sync")}
+      settingKeys={["agentSessionSyncEnabled"]}
+      description={gt`Claude Code, Codex and Pi conversations from the last 30 days that you started outside T3 Code appear here as settled threads. Their Git repositories are added as projects. Turning it off keeps what was added.`}
+      control={
+        <ScopedSwitch
+          settingKeys={["agentSessionSyncEnabled"]}
+          checked={settings.agentSessionSyncEnabled}
+          onCheckedChange={(checked) =>
+            updateSettings({ agentSessionSyncEnabled: Boolean(checked) })
+          }
+          aria-label={gt`Import outside conversations automatically`}
         />
       }
     />

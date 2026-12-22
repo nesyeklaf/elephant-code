@@ -2088,6 +2088,27 @@ describe("parseAgentSessionTranscript", () => {
     expect(thread?.title).toBe("Rename the fixture constant.");
   });
 
+  it("does not import a Pi session that an orchestrator started for a subagent", () => {
+    const parse = (...entries: ReadonlyArray<{ type: string; customType: string }>) =>
+      AgentSessionScanner.parseAgentSessionTranscript({
+        contents: [
+          encodeTranscriptRecord({ type: "session", id: "pi-session" }),
+          ...entries.map((entry) => encodeTranscriptRecord(entry)),
+          encodeTranscriptRecord({ type: "message", message: { role: "user", content: "Hi" } }),
+          encodeTranscriptRecord({
+            type: "message",
+            message: { role: "assistant", content: [{ type: "text", text: "Hello" }] },
+          }),
+        ].join("\n"),
+        source: "pi",
+        providerInstanceId: ProviderInstanceId.make("pi"),
+        fallbackSessionId: "fallback",
+        lastActiveAtMs: Date.parse("2026-08-24T12:00:00.000Z"),
+      });
+    expect(parse()?.messages).toHaveLength(2);
+    expect(parse({ type: "custom", customType: "pichamber.orchestration.lineage" })).toBeNull();
+  });
+
   it("uses the request as the Pi import title after expanded files or skills", () => {
     const skill =
       '<skill name="fixture-review" location="/fixture/skills/fixture-review/SKILL.md">\nReferences are relative to /fixture/skills/fixture-review.\n\nReview the fixture.\n</skill>';

@@ -671,6 +671,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "agent-session-sync",
+    title: msg("Import outside conversations automatically"),
+    to: "/settings/labs",
+    scope: "environment-defaults",
+    searchTerms: [msg("beta sync import sessions threads projects terminal cli claude codex pi")],
+  },
+  {
     id: "mcp-gateway-beta",
     title: msg("MCP gateway"),
     to: "/settings/labs",
